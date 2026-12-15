@@ -977,7 +977,9 @@ const hwSel=(L,id)=>{const P=getProd(L.productId);return `<select id="${id}">${L
 const clipList=c=>c?(Array.isArray(c)?c:[c]):[];
 /* ───── 쉐이커 키링(플슈님 11/30): 2T 3장(앞판·중간판·뒷판)을 겹쳐 6T. 위 타공 = 키링 타공(O링), 아래 타공 = 쉐이커 전용(나사, Ø2.88 · 고리 Ø8).
    중간판: 흔들리는 공간(앞판 그림의 투명한 창을 0.5mm 줄인 모양, 앞판이 없으면 칼선 안쪽으로 테두리만 남김)을 뚫고, 그 안에 파츠를 넣음. 공간과 파츠 칼선에는 위·아래 가운데에 0.4mm 브릿지(안 자르는 곳)를 남겨 판에 붙어 있게 함 */
-const SK={bridge:0.4,partMg:0.5,gap:1,shrink:0.5,h2r:1.44,h2R:4,panelGap:11};
+const SK={bridge:0.4,partMg:0.5,gap:1,shrink:0.5,h2r:1.44,h2R:4,panelGap:11,wall:2.5};
+/* 흔들리는 공간 직접 그리기(플슈님 12/15, 인형뽑기형 1215-14): 칼선 그리기 도구를 그대로 쓰되, 그린 모양은 L.skc.shapes(공간)에 담음. 바깥 칼선에서 2.5mm(SK.wall) 안쪽·아래 나사 타공 둘레는 비우지 않음 */
+const SHL=L=>S.cdCav&&isSK(L)&&!(L.ss&&catOf(getProd(L.productId)).sst)?(L.skc||(L.skc={shapes:[],shUndo:[]})):L;
 const isSK=L=>{const P=L&&getProd(L.productId);return !!P&&P.kind==='쉐이커'};
 const has2=L=>!!chainBelow(L)||(isSK(L)&&!(L.ss&&catOf(getProd(L.productId)).sst)),h2r=L=>isSK(L)?SK.h2r:SET.holeR,h2R=L=>isSK(L)?SK.h2R:SET.ringR;
 /* 쉐링 인쇄 면 칸: 판마다 한 줄 + 옆에서 본 그림(왼쪽이 보는 쪽). 스마트스토어 옵션 3·4·5번과 같음 */
@@ -1498,12 +1500,19 @@ function skPart(id,size){const im=getImg(id);if(!im)return null;const key=id+'|'
  const d0=dilate(body,gw,gh,SK.partMg/c),cr=Math.min(1.5,Math.max(w,h)*0.08)/c,cut=fillHoles(erode(dilate(d0,gw,gh,cr),gw,gh,cr),gw,gh),mmf=u=>(u-pad+0.5)*c;let ls=contours(cut,gw,gh).map(l=>l.map(q=>[mmf(q[0]),mmf(q[1])])).sort((p,q)=>Math.abs(area(q))-Math.abs(area(p)));
  if(!ls.length)return null;let poly=rdp(skSmooth(ls[0]),0.02);if(area(poly)<0)poly.reverse();
  const r={w,h,poly,area:Math.abs(area(poly))};if(skPartCache.size>200)skPartCache.clear();skPartCache.set(key,r);return r}
+function skWinMask(L,G){const sk=skOf(L);if(!sk.front||!getImg(sk.front)||!G.A)return null;const {c,ox,gw,gh,W,H}=G.A,im=getImg(sk.front),f=skFit(im,W,H,L),cv=mkCanvas(gw,gh),cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im.cv,im.bb.x0,im.bb.y0,im.bb.w,im.bb.h,ox+f.x/c,ox+f.y/c,f.w/c,f.h/c);
+ const d=cx.getImageData(0,0,gw,gh).data,fb=new Uint8Array(gw*gh);for(let i=0;i<fb.length;i++)fb[i]=d[i*4+3]>8?1:0;const fl=fillHoles(fb,gw,gh),win=new Uint8Array(gw*gh);let n=0;for(let i=0;i<win.length;i++)if(fl[i]&&!fb[i]){win[i]=1;n++}return n*c*c>20?win:null}
+function skWinPolys(L,G){const win=skWinMask(L,G);if(!win)return [];const {c,ox,gw,gh}=G.A;return contours(win,gw,gh).map(l=>l.map(q=>[(q[0]-ox+0.5)*c,(q[1]-ox+0.5)*c])).filter(l=>Math.abs(area(l))>4).map(l=>rdp(skSmooth(l),0.05))}
 function skRegionMask(L,G){const A=G.A,{c,ox,gw,gh,W,H}=A,sk=skOf(L);let m=null,how='inset',hasWin=false;
  if(G.ss){/* 쉐이커 스탠드: 흔들리는 공간 = 템플릿의 분홍 선(가챠는 창 안쪽) */const poly=(G.ss.reg||G.ss.win).slice();if(area(poly)<0)poly.reverse();const mask=ssRaster(poly,c,ox,gw,gh);let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;for(const q of poly){bx0=Math.min(bx0,q[0]);by0=Math.min(by0,q[1]);bx1=Math.max(bx1,q[0]);by1=Math.max(by1,q[1])}
   return {poly,mask,how:'tpl',hasWin:false,box:[bx0,by0,bx1,by1],area:Math.abs(area(poly)),sim:G.ss.sim||null,noCut:!G.ss.reg}}
  if(sk.front&&getImg(sk.front)){const im=getImg(sk.front),f=skFit(im,W,H,L),cv=mkCanvas(gw,gh),cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im.cv,im.bb.x0,im.bb.y0,im.bb.w,im.bb.h,ox+f.x/c,ox+f.y/c,f.w/c,f.h/c);
   const d=cx.getImageData(0,0,gw,gh).data,fb=new Uint8Array(gw*gh);for(let i=0;i<fb.length;i++)fb[i]=d[i*4+3]>8?1:0;const fl=fillHoles(fb,gw,gh),win=new Uint8Array(gw*gh);let n=0;for(let i=0;i<win.length;i++)if(fl[i]&&!fb[i]){win[i]=1;n++}
-  hasWin=n*c*c>20;if(hasWin&&sk.space!=='inset'){m=erode(win,gw,gh,SK.shrink/c);how='window'}}
+  hasWin=n*c*c>20;if(hasWin&&sk.space!=='inset'&&sk.space!=='draw'){m=erode(win,gw,gh,SK.shrink/c);how='window'}}
+ if(sk.space==='draw'){const shs=((L.skc&&L.skc.shapes)||[]).map(sh=>shapeMM(sh,W));how='draw';
+  if(shs.length){const sc=mkCanvas(gw,gh),sx=sc.getContext('2d',{willReadFrequently:true});sx.setTransform(1/c,0,0,1/c,ox,ox);drawShapes(sx,shs);const sd=sx.getImageData(0,0,gw,gh).data,lim=erode(A.cut,gw,gh,SK.wall/c);m=new Uint8Array(gw*gh);
+   const h2=G.hole2,kr=h2?(h2.R||SK.h2R)+1:0;for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const i=y*gw+x;if(sd[i*4+3]>100&&lim[i]){if(h2){const X=(x-ox+0.5)*c,Y=(y-ox+0.5)*c;if(Math.hypot(X-h2.x,Y-h2.y)<kr)continue}m[i]=1}}}
+  else return {poly:null,empty:true,how,hasWin}}
  if(!m){m=erode(A.cut,gw,gh,Math.max(1,+sk.inset||4)/c)}
  /* 가장 큰 덩어리만 */
  const ls=contours(m,gw,gh).map(l=>l.map(q=>[(q[0]-ox+0.5)*c,(q[1]-ox+0.5)*c])).filter(l=>Math.abs(area(l))>4).sort((p,q)=>Math.abs(area(q))-Math.abs(area(p)));
@@ -1536,14 +1545,15 @@ function skPack(L,G,R){const A=G.A,{c,ox,gw,gh}=A,sk=skOf(L),pc=0.5,[bx0,by0,bx1
    for(const [a,b2] of pm.cells)occ[(best.j+b2)*cw+best.i+a]=1;placed.push([best.x,best.y]);out.push({idx:t.idx,img:t.q.img,g,x:best.x,y:best.y,ok:true})}
   res={parts:out.sort((a,b)=>a.idx-b.idx),size:base,fail};if(!fail||+sk.size>0)break;base*=0.9}
  return res}
-function skGeom(L,G){const sk=skOf(L),A=G.A,key=[A.key,G.B.key||'',JSON.stringify(sk),...sk.parts.map(q=>{const im=getImg(q.img);return im?im.ver:0}),sk.front&&getImg(sk.front)?getImg(sk.front).ver:0].join('|');
+function skGeom(L,G){const sk=skOf(L),A=G.A,key=[A.key,G.B.key||'',JSON.stringify(sk),sk.space==='draw'?JSON.stringify((L.skc&&L.skc.shapes)||[])+'|'+(G.hole2?[G.hole2.x,G.hole2.y].join(','):''):'',...sk.parts.map(q=>{const im=getImg(q.img);return im?im.ver:0}),sk.front&&getImg(sk.front)?getImg(sk.front).ver:0].join('|');
  if(L._SK&&L._SK.key===key){G.sk=L._SK.v;return}
  const R=skRegionMask(L,G),v={P:G.skP,R,warn:[],front:sk.front&&getImg(sk.front)?sk.front:null};
- if(!R){v.warn.push('흔들리는 공간을 만들 수 없어요 — 그림이 너무 작거나 테두리 폭이 너무 넓어요.');v.parts=[];v.ropen=[]}
+ if(R&&R.empty){v.R=null;v.warn.push('흔들리는 공간을 직접 그려 주세요 — "공간 그리기"를 누르고 사각형·붓으로 그려요.');v.parts=[];v.ropen=[]}
+ else if(!R){v.warn.push(sk.space==='draw'?'그린 공간이 너무 작아요 — 바깥 칼선에서 2.5mm 안쪽까지만 비울 수 있어요.':'흔들리는 공간을 만들 수 없어요 — 그림이 너무 작거나 테두리 폭이 너무 넓어요.');v.parts=[];v.ropen=[]}
  else{v.ropen=R.noCut?[]:skBridge(R.poly,G.ss?SST.bridge:SK.bridge);const pk=skPack(L,G,R);v.size=pk.size;
   v.parts=pk.parts.map(t=>{const poly=t.g.poly.map(q=>[q[0]+t.x-t.g.w/2,q[1]+t.y-t.g.h/2]);return {...t,poly,open:skBridge(poly,SK.bridge)}});
   if(pk.fail)v.warn.push(`파츠 ${pk.fail}개가 흔들리는 공간에 들어가지 않아요. 파츠 크기를 줄이거나 개수를 줄여 주세요.`);
-  if(sk.front&&R.how!=='window'&&!G.ss)v.warn.push('앞판 그림에 투명한 창(여백)이 없어서, 흔들리는 공간을 칼선 안쪽 테두리 기준으로 만들었어요.');
+  if(sk.front&&R.how!=='window'&&R.how!=='draw'&&!G.ss)v.warn.push('앞판 그림에 투명한 창(여백)이 없어서, 흔들리는 공간을 칼선 안쪽 테두리 기준으로 만들었어요.');
   if(!sk.parts.length)v.warn.push('파츠 그림을 넣어 주세요(기본 5개).')}
  L._SK={key,v};G.sk=v}
 function geom(L){
@@ -2032,12 +2042,12 @@ view.addEventListener('change',e=>{if(S.step!==2||e.target.id!=='wok')return;con
 view.addEventListener('toggle',e=>{if(e.target.id==='guide')S.guideOpen=e.target.open},true);
 document.addEventListener('dragover',e=>{if(S.step===2&&e.dataTransfer.types.includes('Files'))e.preventDefault()});
 document.addEventListener('drop',e=>{if(S.step===2&&e.dataTransfer.files.length){e.preventDefault();addFiles(e.dataTransfer.files)}});
-function shUndo(L){const pr=L.shUndo&&L.shUndo.pop();if(pr==null){toast('더 되돌릴 게 없어요');return}L.shapes=JSON.parse(pr);if(S.csel!=null&&S.csel>=L.shapes.length)S.csel=null;shCommit(L)}
+function shUndo(L){const pr=SHL(L).shUndo&&SHL(L).shUndo.pop();if(pr==null){toast('더 되돌릴 게 없어요');return}SHL(L).shapes=JSON.parse(pr);if(S.csel!=null&&S.csel>=SHL(L).shapes.length)S.csel=null;shCommit(L)}
 /* 직원 모드: Ctrl+Shift+A (또는 주소 끝 ?staff) — 레이어·작업 기준값은 직원에게만 보임 */
 
 window.addEventListener('keydown',e=>{if(S.step!==4||S.view!=='2d'||!S.cdraw)return;const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable))return;const L=getLink(S.selLink);if(!L)return;
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();shUndo(L);return}
- if((e.key==='Delete'||e.key==='Backspace')&&S.csel!=null&&L.shapes&&L.shapes[S.csel]){e.preventDefault();shPush(L);L.shapes.splice(S.csel,1);S.csel=null;shCommit(L);return}
+ if((e.key==='Delete'||e.key==='Backspace')&&S.csel!=null&&SHL(L).shapes&&SHL(L).shapes[S.csel]){e.preventDefault();shPush(L);SHL(L).shapes.splice(S.csel,1);S.csel=null;shCommit(L);return}
  if(e.key==='Enter'&&S.ct==='pen'&&S.penFinish){e.preventDefault();S.penFinish();return}
  if(e.key==='Escape'){if(S.penPts&&S.penPts.length){S.penPts.length=0;draw2D()}else if(S.csel!=null){S.csel=null;draw2D()}}});
 window.addEventListener('keydown',e=>{if(S.step!==2||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.key.toLowerCase()!=='z')return;const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.isContentEditable))return;
@@ -2129,7 +2139,7 @@ function r4(){
  view.innerHTML=`<div class="ws"><aside class="pane l"><div class="pt">작업 항목 <span class="c">${S.links.length}</span></div><div class="scrollY"><div class="list">${groups}</div></div></aside>
  <section class="stage${L&&hwNeed(L)&&!isDT(L)&&!isSS(L)?' hwon':''}">${L&&isDT(L)?`<div class="szbar"><label>크기<div class="seg" role="group" aria-label="크기">${['S','M','L'].map(k=>`<button data-dtz="${k}" aria-pressed="${(L.dtf||'S')===k}" title="${DTF[k]}×${DTF[k]}mm">${k} <small>${DTF[k]}mm</small></button>`).join('')}</div></label><span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="${DTF.unit}" step="${DTF.unit}"><i>매</i></span></label><span class="hint sm" style="margin:0">${DTF.unit}매 단위로 만들어요</span></div>`:L&&isSS(L)?(()=>{const T=ssTpl(L);return `<div class="szbar"><label>모양<div class="seg" role="group" aria-label="모양"><button data-sshape="sq" aria-pressed="${T.shape==='sq'}">사각형</button><button data-sshape="cf" aria-pressed="${T.shape==='cf'}">관형</button></div></label><span class="dv"></span><label>크기<div class="seg" role="group" aria-label="크기"><button data-ssize="R" aria-pressed="${T.size==='R'}" title="60×110mm">R</button><button data-ssize="L" aria-pressed="${T.size==='L'}" title="80×150mm">L</button></div></label><span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="1"><i>개</i></span></label></div>`})():L?`<div class="szbar"><label>크기<div class="seg" role="group" aria-label="크기 기준">${Object.entries(SZM).map(([k,t])=>`<button data-szm="${k}" aria-pressed="${(L.sizeMode||'sum')===k}" title="${k==='sum'?'가로+세로 합':k==='w'?'가로 길이':'세로 길이'}">${t}</button>`).join('')}</div><span class="bx"><input type="number" id="s_sum" step="0.1" value="${nfmt(sizeVal(L))}" min="1" max="900"><i>mm</i></span></label>${isRoom(L)?'':`<span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="1"><i>개</i></span></label>`}</div>${hwNeed(L)?`<div class="hwbar"><label class="hwq${L.hw?'':' need'}">부자재 <b class="req">필수</b>${hwSel(L,'s_hwb')}</label><span class="hint sm" style="margin:0">${L.hw?(L.hw==='none'?'아크릴만 보내 드려요':'고른 부자재를 달아서 보내 드려요'):'필요 없으면 "선택 안 함"을 골라 주세요'}</span></div>`:''}${sizeAskHTML(L)}`:''}<div class="chips" id="chips"${needSize(L)?' hidden':''}></div><div class="board" id="board"></div>
   <div class="tb"><div class="seg" role="group" aria-label="보기">${L?`<button data-v="2d" aria-pressed="${S.view==='2d'}">2D</button>${isDT(L)?'':`<button data-v="3d" aria-pressed="${S.view==='3d'}" title="완성된 모습을 돌려 보고, 500원 동전과 크기를 비교해요">${RP?'3D 조립':'3D 미리보기'}</button>`}<button data-v="all" aria-pressed="${S.view==='all'}">모아 보기</button>${isDio(L)?`<button data-v="dio" aria-pressed="${S.view==='dio'}">디오라마</button>`:''}`:''}${RP?`<button data-v="rarr" aria-pressed="${S.view==='rarr'}">스탠드 배치</button><button data-v="room" aria-pressed="${S.view==='room'}">${esc(RT(RP).nm)} 판</button>${L?'':`<button data-v="3d" aria-pressed="${S.view==='3d'}">3D 조립</button>`}`:''}</div>
- ${RP&&S.view==='3d'?`<span class="dv"></span><label><input type="checkbox" id="w3d" ${S.w3d?'checked':''}>화이트 강조</label><span class="dv"></span><label><input type="checkbox" id="d3d" ${S.d3d!==false?'checked':''}>문 열기</label><span class="dv"></span><label class="tbsel">비교<select id="v3cmp">${[['coin','500원 동전'],['card','신용카드'],['none','없음']].map(([v,t])=>`<option value="${v}" ${cmpOf()===v?'selected':''}>${t}</option>`).join('')}</select></label><span class="dv"></span><span class="tbt">끌어서 돌려 보고, 휠로 확대해요</span>`:S.view==='room'?roomTB():S.view==='rarr'?`<span class="dv"></span><span class="tbt">홈(초록 칸)이나 스탠드를 끌어 자리를 옮겨요 · 눌러서 고르면 위의 크기 칸으로 크기를 바꿀 수 있어요</span>`:S.view==='all'?`<span class="dv"></span><span class="tbt">모서리 ◢ 를 끌면 비율 그대로 커지고 작아져요 · 점선 가이드는 위아래로 옮길 수 있어요</span>`:S.view==='2d'?`<span class="dv"></span><label><input type="checkbox" id="wht" ${S.white?'checked':''}>화이트</label>${L&&isSS(L)?'':`<span class="dv"></span><button class="btn sm ${S.cdraw?'pri':'ghost'}" id="cdraw" title="붓·점·사각형·원으로 칼선을 직접 더해요">${S.cdraw?'칼선 그리기 끝내기':'칼선 그리기'}</button>`}`:`<span class="dv"></span><button class="btn sm ghost" id="v3front">앞면</button><button class="btn sm ghost" id="v3back">뒷면</button><span class="dv"></span><label class="tbsel">비교<select id="v3cmp">${[['coin','500원 동전'],['card','신용카드'],['none','없음']].map(([v,t])=>`<option value="${v}" ${cmpOf()===v?'selected':''}>${t}</option>`).join('')}</select></label>`}</div></section>
+ ${RP&&S.view==='3d'?`<span class="dv"></span><label><input type="checkbox" id="w3d" ${S.w3d?'checked':''}>화이트 강조</label><span class="dv"></span><label><input type="checkbox" id="d3d" ${S.d3d!==false?'checked':''}>문 열기</label><span class="dv"></span><label class="tbsel">비교<select id="v3cmp">${[['coin','500원 동전'],['card','신용카드'],['none','없음']].map(([v,t])=>`<option value="${v}" ${cmpOf()===v?'selected':''}>${t}</option>`).join('')}</select></label><span class="dv"></span><span class="tbt">끌어서 돌려 보고, 휠로 확대해요</span>`:S.view==='room'?roomTB():S.view==='rarr'?`<span class="dv"></span><span class="tbt">홈(초록 칸)이나 스탠드를 끌어 자리를 옮겨요 · 눌러서 고르면 위의 크기 칸으로 크기를 바꿀 수 있어요</span>`:S.view==='all'?`<span class="dv"></span><span class="tbt">모서리 ◢ 를 끌면 비율 그대로 커지고 작아져요 · 점선 가이드는 위아래로 옮길 수 있어요</span>`:S.view==='2d'?`<span class="dv"></span><label><input type="checkbox" id="wht" ${S.white?'checked':''}>화이트</label>${L&&isSS(L)?'':`<span class="dv"></span><button class="btn sm ${S.cdraw?'pri':'ghost'}" id="cdraw" title="붓·점·사각형·원으로 칼선을 직접 더해요">${S.cdraw?(S.cdCav&&SHL(L)!==L?'공간 그리기 끝내기':'칼선 그리기 끝내기'):'칼선 그리기'}</button>`}`:`<span class="dv"></span><button class="btn sm ghost" id="v3front">앞면</button><button class="btn sm ghost" id="v3back">뒷면</button><span class="dv"></span><label class="tbsel">비교<select id="v3cmp">${[['coin','500원 동전'],['card','신용카드'],['none','없음']].map(([v,t])=>`<option value="${v}" ${cmpOf()===v?'selected':''}>${t}</option>`).join('')}</select></label>`}</div></section>
  <aside class="pane r"><div class="pt ptr"><span class="ptl">속성</span>${L?`<b class="ptn" title="${esc(getImg(L.imageId).name)}">${esc(fname(getImg(L.imageId).name))}</b>`:RP?`<b class="ptn">${esc(RT(RP).nm)} 판 전체</b>`:''}</div><div class="scrollY" id="det">${S.staff?'':`<div class="autoinfo">${ic('ok')}<div><b>알아서 맞춰 뒀어요</b>칼선·받침대·화이트는 아카굿즈 기준에 맞게 자동으로 정했어요. <b>그대로 주문해도 돼요.</b> 바꾸고 싶을 때만 아래 항목을 열어 보세요.</div></div>`}${L?settingsHTML(L):RP?roomSetHTML(RP):''}</div>
  <div class="export">${S.staff?`<label class="field">파일 이름 앞에 붙일 말 (선택 · 캐릭터 이름 등)<input id="job" value="${esc(S.job)}" placeholder="예: 캐릭터 이름"></label>`:`<input id="job" type="hidden" value="${esc(S.job)}">`}<div class="hint" id="fnprev" style="margin:0"></div>
  <div class="ordsteps"><b>주문은 이 순서로 해 주세요</b>
@@ -2189,8 +2199,9 @@ function settingsHTML(L){
   <label class="bpup" style="margin-top:8px"><input type="file" id="sk_ffile" accept="image/png,image/jpeg,image/webp" hidden>${ic('upload')}<span>${sk.front?'다른 앞판 그림 올리기':'앞판 그림 올리기'}<small>투명한 창(여백)이 있는 PNG</small></span></label>
   ${G.ss?(sk.front&&getImg(sk.front)?`<div class="field" style="margin-top:8px">앞판 그림 맞춤<div class="seg" role="group" style="width:100%"><button data-ssffit="cover" aria-pressed="${getImg(sk.front).fitUsed==='cover'}">꽉 채우기</button><button data-ssffit="contain" aria-pressed="${getImg(sk.front).fitUsed==='contain'}">그림 전체 보이기</button></div></div><p class="hint">작업판의 <b>앞판</b> 그림을 끌어 자리를 옮길 수 있어요.${(+sk.fdx||+sk.fdy)?' <button class="btn ghost sm" data-ssffit="reset">옮긴 자리 되돌리기</button>':''}</p>`:''):sk.front&&getImg(sk.front)?(()=>{const fm=skFit(getImg(sk.front),G.W,G.H,L).mode,mv=(+sk.fdx||0)||(+sk.fdy||0);return `<div class="field" style="margin-top:8px">앞판 그림 자리<div class="seg" role="group" style="width:100%"><button data-skfm="canvas" aria-pressed="${fm==='canvas'}">원본 위치 그대로</button><button data-skfm="fit" aria-pressed="${fm==='fit'}">판에 맞춰 넣기</button></div></div>
   <p class="hint">${fm==='canvas'?'뒷판과 같은 캔버스에 그린 그림이라 그린 자리 그대로 겹쳤어요.':'앞판 그림을 판 크기에 맞춰 가운데에 넣었어요.'} 작업판의 <b>앞판</b> 그림을 끌어 옮길 수 있어요.${mv?' <button class="btn ghost sm" data-skfm="reset">옮긴 위치 되돌리기</button>':''}</p>`})():''}
-  ${K.R&&K.R.hasWin?`<div class="field" style="margin-top:8px">흔들리는 공간<div class="seg" role="group" style="width:100%"><button data-sksp="window" aria-pressed="${K.R.how==='window'}">앞판 창에 맞추기</button><button data-sksp="inset" aria-pressed="${K.R.how!=='window'}">테두리 안쪽 비우기</button></div></div>`:''}
-  ${G.ss?`<p class="hint">흔들리는 공간은 템플릿 모양 그대로예요${G.ss.gacha?'(가챠는 창 → 다이얼 → 아래 출구로 이어져요)':''}.</p>`:K.R&&K.R.how==='window'?`<p class="hint">앞판 그림의 투명한 창을 ${SK.shrink}mm 줄여 흔들리는 공간을 만들었어요.</p>`:`<label class="field" style="margin-top:8px">흔들리는 공간 테두리 폭 (mm)<input type="number" id="sk_inset" min="2" max="15" step="0.5" value="${+sk.inset||4}"></label><p class="hint">칼선에서 이만큼 안쪽까지 테두리로 남기고, 나머지를 흔들리는 공간으로 비워요.</p>`}</div>
+  ${G.ss?'':(()=>{const sp=sk.space==='draw'?'draw':K.R&&K.R.how==='window'?'window':'inset',hw=(K.R&&K.R.hasWin)||skWinMask(L,G);return `<div class="field" style="margin-top:8px">흔들리는 공간<div class="seg" role="group" style="width:100%">${hw?`<button data-sksp="window" aria-pressed="${sp==='window'}">앞판 창에 맞추기</button>`:''}<button data-sksp="inset" aria-pressed="${sp==='inset'}">테두리 안쪽 비우기</button><button data-sksp="draw" aria-pressed="${sp==='draw'}">직접 그리기</button></div></div>`})()}
+  ${!G.ss&&sk.space==='draw'?`<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn sm ${S.cdraw&&S.cdCav?'pri':''}" id="skcav">${S.cdraw&&S.cdCav?'공간 그리기 끝내기':'공간 그리기'}</button>${skWinMask(L,G)?'<button class="btn sm ghost" id="skcavwin" title="앞판 그림의 투명한 창 모양을 그려 놓고 시작해요">앞판 창 모양 불러오기</button>':''}</div><p class="hint">사각형·붓으로 파츠가 흔들릴 공간을 그려요. 인형뽑기처럼 창 뒤로 이어진 길(ㄴ자)도 만들 수 있어요. 겹쳐 그리면 하나로 합쳐지고, 바깥 칼선에서 ${SK.wall}mm 안쪽과 아래 나사 타공 둘레는 자동으로 남겨요.</p>`:''}
+  ${G.ss?`<p class="hint">흔들리는 공간은 템플릿 모양 그대로예요${G.ss.gacha?'(가챠는 창 → 다이얼 → 아래 출구로 이어져요)':''}.</p>`:sk.space==='draw'?'':K.R&&K.R.how==='window'?`<p class="hint">앞판 그림의 투명한 창을 ${SK.shrink}mm 줄여 흔들리는 공간을 만들었어요.</p>`:`<label class="field" style="margin-top:8px">흔들리는 공간 테두리 폭 (mm)<input type="number" id="sk_inset" min="2" max="15" step="0.5" value="${+sk.inset||4}"></label><p class="hint">칼선에서 이만큼 안쪽까지 테두리로 남기고, 나머지를 흔들리는 공간으로 비워요.</p>`}</div>
   <div class="sec">파츠 <span class="c">${np}</span><span class="sp"></span><button class="btn ghost sm" id="sk_auto">자동 배치</button></div><div class="ib">
   ${sk.parts.map((q,i)=>{const im=getImg(q.img),pp=(K.parts||[]).find(t=>t.idx===i);return `<div class="skrow"><img src="${im?im.cropURL:''}" alt=""><span class="skn">${im?esc(fname(im.name)):'(없는 그림)'}${pp&&!pp.ok?' <em class="skbad">안 들어감</em>':pp&&pp.man?' <em>직접 옮김</em>':''}</span><input type="number" min="3" max="40" step="0.5" data-skpsz="${i}" value="${q.size?f1(+q.size):''}" placeholder="${f1(K.size||10)}" title="긴 변 (mm)"><button class="btn ghost sm" data-skrm="${i}" aria-label="빼기">✕</button></div>`}).join('')||'<p class="hint" style="margin:0">아직 파츠가 없어요.</p>'}
   <div class="grid2" style="margin-top:8px"><label class="field">파츠 추가<select id="sk_add"><option value="">+ 올린 그림에서 고르기</option>${opts(null,sk.parts.map(q=>q.img))}</select></label><label class="field">모든 파츠 크기 (긴 변 mm)<input type="number" id="sk_size" min="3" max="40" step="0.5" value="${sk.size?f1(+sk.size):''}" placeholder="자동 ${f1(K.size||10)}"></label></div>
@@ -2302,13 +2313,15 @@ view.addEventListener('click',e=>{if(S.step!==4)return;
  {const da=e.target.closest('[data-dal]');if(da){const L0=getLink(S.selLink);if(L0&&isDio(L0)){dioAlign(getProd(L0.productId),da.dataset.dal);refresh4()}return}}
  {const dl=e.target.closest('[data-dlay]');if(dl){const [lid,dir]=dl.dataset.dlay.split(':').map(Number),L0=getLink(lid);if(L0){dioMove(getProd(L0.productId),lid,dir);refresh4()}return}
   const db=e.target.closest('[data-dbp]');if(db){const L0=getLink(S.selLink);if(L0&&isDio(L0)){const D=dioOf(getProd(L0.productId));if(db.dataset.dbp==='1'){if(!D.print){const guess=S.images.find(i=>/받침|바닥|base/i.test(i.name));D.print={img:guess?guess.id:null,fit:'cover'}}}else D.print=null;refresh4()}return}}
- if(e.target.closest('#cdraw')){S.cdraw=!S.cdraw;S.ct=S.ct||'brush';S.cw=S.cw||'M';S.csel=null;S.penPts=[];render();return}
+ if(e.target.closest('#skcav')){const on=!(S.cdraw&&S.cdCav);S.cdraw=on;S.cdCav=on;S.view='2d';S.ct=S.ct&&S.ct!=='pen'?S.ct:'rect';S.cw=S.cw||'M';S.csel=null;S.penPts=[];render();return}
+ if(e.target.closest('#skcavwin')){const L0=getLink(S.selLink);if(L0){const G0=geom(L0),W0=G0.W,ps=skWinPolys(L0,G0);if(!ps.length){toast('앞판 그림에 투명한 창이 없어요');return}S.cdCav=true;S.cdraw=true;S.view='2d';S.ct='sel';shPush(L0);const T=SHL(L0);T.shapes=(T.shapes||[]).concat(ps.map(pl=>({t:'poly',pts:pl.map(q=>[q[0]/W0,q[1]/W0]),lw:0})));S.csel=null;shCommit(L0);toast(`앞판 창 ${ps.length}개를 불러왔어요 — 사각형·붓으로 창끼리 이어 주세요`)}return}
+ if(e.target.closest('#cdraw')){S.cdraw=!S.cdraw;S.cdCav=false;S.ct=S.ct||'brush';S.cw=S.cw||'M';S.csel=null;S.penPts=[];render();return}
  {const L0=getLink(S.selLink);if(L0){const ct=e.target.closest('[data-ct]');if(ct){if(S.penFinish&&S.ct==='pen')S.penFinish();S.ct=ct.dataset.ct;S.penPts=[];draw2D();return}
   const cw=e.target.closest('[data-cw]');if(cw){S.cw=cw.dataset.cw;draw2D();return}
   const al=e.target.closest('[data-al]');if(al){const G0=geom(L0);shAlign(L0,al.dataset.al,G0.W,G0.H);return}
   const ca=e.target.closest('[data-ca]');if(ca){const k=ca.dataset.ca;
-   if(k==='del'&&S.csel!=null){shPush(L0);L0.shapes.splice(S.csel,1);S.csel=null;shCommit(L0)}
-   if(k==='clear'){shPush(L0);L0.shapes=[];S.csel=null;shCommit(L0);toast('그린 칼선을 모두 지웠어요','되돌리기',()=>{shUndo(L0)})}
+   if(k==='del'&&S.csel!=null){shPush(L0);SHL(L0).shapes.splice(S.csel,1);S.csel=null;shCommit(L0)}
+   if(k==='clear'){shPush(L0);SHL(L0).shapes=[];S.csel=null;shCommit(L0);toast('그린 칼선을 모두 지웠어요','되돌리기',()=>{shUndo(L0)})}
    if(k==='undo')shUndo(L0);return}}}
  /* 내보내기·주문 단추는 고른 항목이 없어도(룸 판 전체만 고른 상태) 눌려야 함 */
  {const id0=e.target.closest('button')?.id;if(id0==='xpdf'||id0==='xzip'||id0==='xss'||id0==='xc24'||id0==='xord'||id0==='xai'){
@@ -2364,7 +2377,7 @@ view.addEventListener('change',e=>{if(S.step!==4)return;const L=getLink(S.selLin
  if(t.id==='s_chain'){const v=+t.value||null;L.chainBelow=v;if(!v)L.hole2=null;L._A=null;L._B=null;render();toast(v?'아래에 키링을 이었어요 — 아래 타공이 생겼어요':'줄줄이 연결을 풀었어요');return}
  if(t.id==='s_cring'){L.chainRing=t.value;render();return}
  if(t.id==='s_hw'||t.id==='s_hwb'){L.hw=t.value;render();toast(t.value==='none'?'부자재를 뺐어요':'부자재를 골랐어요 — 주문 안내에 함께 들어가요');return}
- if(t.id==='cr_r'){const L1=getLink(S.selLink),sh=L1&&L1.shapes&&L1.shapes[S.csel];let v=+t.value;if(sh&&isFinite(v)){v=Math.max(0.5,Math.min(50,v));shPush(L1);sh.r=v;shCommit(L1)}return}
+ if(t.id==='cr_r'){const L1=getLink(S.selLink),sh=L1&&SHL(L1).shapes&&SHL(L1).shapes[S.csel];let v=+t.value;if(sh&&isFinite(v)){v=Math.max(0.5,Math.min(50,v));shPush(L1);sh.r=v;shCommit(L1)}return}
  if(t.id==='bp_file'&&L.basePrint&&t.files&&t.files.length){bpUpload(L,t.files);return}
  if(t.id==='s_bpimg'&&L.basePrint){L.basePrint={...L.basePrint,img:+t.value||null};refresh4();return}
  if(t.id==='s_bpfit'&&L.basePrint){L.basePrint={...L.basePrint,fit:t.value};refresh4();return}
@@ -2402,29 +2415,29 @@ function shapeSVG(o,i,on){const c=`csh${o.t==='line'?' line':''}${on?' on':''}`,
  const d=o.pts.map((p,k)=>(k?'L':'M')+p[0].toFixed(2)+' '+p[1].toFixed(2)).join('')+(o.t==='poly'?'Z':'');
  return o.t==='line'?`<path ${a} d="${d}${o.pts.length===1?'l0.01 0':''}" stroke-width="${o.lw}" stroke-linecap="round" stroke-linejoin="round"/>`:`<path ${a} d="${d}"/>`}
 const CT_TIP={sel:'칼선을 눌러 고르고 끌어서 옮겨요. Delete로 지워요.',brush:'끌어서 칠하듯 그어요. 삐뚤어도 규칙대로 매끄럽게 다듬어요.',pen:'점을 콕콕 찍고, 첫 점을 다시 누르거나 Enter·더블클릭으로 마쳐요.',rect:'끌어서 그려요. Shift를 누르면 정사각형.',ell:'끌어서 그려요. Shift를 누르면 정원.'};
-function cdbarHTML(L){const has=S.csel!=null&&(L.shapes||[])[S.csel],n=(L.shapes||[]).length,dis=has?'':'disabled';
- return `<div class="cdbar" id="cdbar"><div class="lb">도구</div><div class="seg" role="group" aria-label="칼선 그리기 도구">${Object.entries(CT_NM).map(([k,t])=>`<button data-ct="${k}" aria-pressed="${S.ct===k}"${k==='sel'?' style="grid-column:1/-1"':''}>${t}</button>`).join('')}</div>
+function cdbarHTML(L){const has=S.csel!=null&&(SHL(L).shapes||[])[S.csel],n=(SHL(L).shapes||[]).length,dis=has?'':'disabled';
+ return `<div class="cdbar" id="cdbar">${S.cdCav&&SHL(L)!==L?'<div class="lb" style="color:#7A3FD0;font-weight:700">흔들리는 공간 그리기</div>':''}<div class="lb">도구</div><div class="seg" role="group" aria-label="칼선 그리기 도구">${Object.entries(CT_NM).map(([k,t])=>`<button data-ct="${k}" aria-pressed="${S.ct===k}"${k==='sel'?' style="grid-column:1/-1"':''}>${t}</button>`).join('')}</div>
  ${S.ct==='brush'||S.ct==='pen'?`<div class="lb">굵기</div><div class="seg c3" role="group" aria-label="굵기">${[['S','가늘게'],['M','보통'],['L','굵게']].map(([k,t])=>`<button data-cw="${k}" aria-pressed="${S.cw===k}" title="${CW[k]}mm">${t}</button>`).join('')}</div>`:''}
  <div class="tip">${CT_TIP[S.ct]||''}</div>
  ${has&&has.t==='rect'?`<div class="lb">모서리 라운드</div><div class="g2" style="align-items:center"><input type="number" id="cr_r" min="0.5" max="50" step="0.5" value="${has.r!=null?has.r:SET.rectR}" style="height:28px;width:100%;padding:0 6px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:12px"><span class="hint" style="margin:0">mm (0.5 이상)</span></div>`:''}
  <div class="lb">그림 기준 정렬${has?'':' (칼선을 고르세요)'}</div><div class="g2"><button class="btn sm ghost" data-al="c" ${dis}>가운데</button><button class="btn sm ghost" data-al="cx" ${dis}>가로 가운데</button></div><div class="g2"><button class="btn sm ghost" data-al="t" ${dis}>위</button><button class="btn sm ghost" data-al="b" ${dis}>아래</button><button class="btn sm ghost" data-al="l" ${dis}>왼쪽</button><button class="btn sm ghost" data-al="r" ${dis}>오른쪽</button></div>
- <div class="lb">편집</div><div class="g3"><button class="btn sm ghost" data-ca="del" ${dis} title="선택한 칼선 지우기 (Delete)">지우기</button><button class="btn sm ghost" data-ca="undo" ${L.shUndo&&L.shUndo.length?'':'disabled'} title="되돌리기 (Ctrl+Z)">되돌리기</button><button class="btn sm ghost" data-ca="clear" ${n?'':'disabled'}>모두</button></div></div>`}
-function shPush(L){(L.shUndo=L.shUndo||[]).push(JSON.stringify(L.shapes||[]));if(L.shUndo.length>40)L.shUndo.shift()}
-function shCommit(L){L._A=null;L._B=null;refresh4()}
+ <div class="lb">편집</div><div class="g3"><button class="btn sm ghost" data-ca="del" ${dis} title="선택한 칼선 지우기 (Delete)">지우기</button><button class="btn sm ghost" data-ca="undo" ${SHL(L).shUndo&&SHL(L).shUndo.length?'':'disabled'} title="되돌리기 (Ctrl+Z)">되돌리기</button><button class="btn sm ghost" data-ca="clear" ${n?'':'disabled'}>모두</button></div></div>`}
+function shPush(L){const T=SHL(L);(T.shUndo=T.shUndo||[]).push(JSON.stringify(T.shapes||[]));if(T.shUndo.length>40)T.shUndo.shift()}
+function shCommit(L){L._A=null;L._B=null;L._SK=null;refresh4()}
 function shMove(sh,dx,dy){if(sh.pts)sh.pts=sh.pts.map(p=>[p[0]+dx,p[1]+dy]);else{sh.x+=dx;sh.y+=dy}}
-function shAlign(L,k,W,H){const sh=L.shapes[S.csel];if(!sh)return;const b=shapeBox(shapeMM(sh,W)),cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;let dx=0,dy=0;
+function shAlign(L,k,W,H){const sh=SHL(L).shapes[S.csel];if(!sh)return;const b=shapeBox(shapeMM(sh,W)),cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;let dx=0,dy=0;
  if(k==='c'||k==='cx')dx=W/2-cx;if(k==='c')dy=H/2-cy;if(k==='t')dy=-b[1];if(k==='b')dy=H-b[3];if(k==='l')dx=-b[0];if(k==='r')dx=W-b[2];
  shPush(L);shMove(sh,dx/W,dy/W);shCommit(L)}
-function setupCutDraw(board,L,G,u){const sv=$('#sv',board),W=G.W,pv=$('#cpvg',board);sv.classList.toggle('seltool',S.ct==='sel');
- const pt=ev=>{const p=sv.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());return [q.x,q.y]};
- const add=sh=>{shPush(L);(L.shapes=L.shapes||[]).push(sh);S.csel=L.shapes.length-1;shCommit(L)};
+function setupCutDraw(board,L,G,u){const sv=$('#sv',board),W=G.W,pv=$('#cpvg',board),off=SHL(L)!==L&&G.skP?G.skP:0;sv.classList.toggle('seltool',S.ct==='sel');
+ const pt=ev=>{const p=sv.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());return [q.x+off,q.y]};
+ const add=sh=>{shPush(L);const T=SHL(L);(T.shapes=T.shapes||[]).push(sh);S.csel=T.shapes.length-1;shCommit(L)};
  const lw=CW[S.cw]||6,N=v=>v/W;
  if(S.ct==='sel'){let drag=null;
   sv.onpointerdown=ev=>{if(ev.button!==0)return;const t=ev.target.closest('[data-sh]');if(!t){if(!ev.target.closest('#hh,#th')&&S.csel!=null){S.csel=null;draw2D()}return}
    ev.preventDefault();ev.stopPropagation();const i=+t.dataset.sh;if(S.csel!==i){S.csel=i;sv.querySelectorAll('.csh').forEach(e=>e.classList.toggle('on',+e.dataset.sh===i));const bar=$('#cdbar',board);if(bar)bar.outerHTML=cdbarHTML(L)}
    sv.setPointerCapture(ev.pointerId);drag={p:pt(ev),i,el:t,moved:false}};
   sv.onpointermove=ev=>{if(!drag)return;const q=pt(ev),dx=q[0]-drag.p[0],dy=q[1]-drag.p[1];if(Math.hypot(dx,dy)>0.2)drag.moved=true;drag.el.setAttribute('transform',`translate(${dx} ${dy})`)};
-  sv.onpointerup=ev=>{if(!drag)return;const q=pt(ev),d=drag;drag=null;if(!d.moved){d.el.removeAttribute('transform');return}shPush(L);shMove(L.shapes[d.i],N(q[0]-d.p[0]),N(q[1]-d.p[1]));shCommit(L)};return}
+  sv.onpointerup=ev=>{if(!drag)return;const q=pt(ev),d=drag;drag=null;if(!d.moved){d.el.removeAttribute('transform');return}shPush(L);shMove(SHL(L).shapes[d.i],N(q[0]-d.p[0]),N(q[1]-d.p[1]));shCommit(L)};return}
  const dov=$('#dov',board);if(!dov)return;
  if(S.ct==='pen'){const P=S.penPts||(S.penPts=[]);
   const show=m=>{const all=m?P.concat([m]):P;if(!all.length){pv.innerHTML='';return}const d=all.map((p,k)=>(k?'L':'M')+p[0]+' '+p[1]).join('');
@@ -3109,9 +3122,9 @@ function draw2D(){
   o+=`<g id="bgrp"><g id="bplate" transform="translate(${-b.sx} ${-b.sy})"><path d="${svgD(basePath(b,t.x,baseY))}" fill="light-dark(rgba(255,255,255,.8),rgba(255,255,255,.2))" stroke="${CUT}" stroke-width="${1.5*u}"/>${bpc?`<image href="${bpc.url}" x="${t.x-b.w/2}" y="${baseY-b.h/2}" width="${b.w}" height="${b.h}" preserveAspectRatio="none" pointer-events="none"/><path d="${svgD(basePath(b,t.x,baseY))}" fill="none" stroke="${CUT}" stroke-width="${1.5*u}" pointer-events="none"/>`:''}</g><rect pointer-events="none" x="${t.x-b.slotW/2}" y="${baseY-b.slotH/2}" width="${b.slotW}" height="${b.slotH}" rx="${SET.slotR}" fill="none" stroke="${getProd(L.productId).joint?'#7FB23A':'var(--slot)'}" stroke-width="${1.5*u}"/>`;
   o+=`<text pointer-events="none" x="${t.x-b.sx}" y="${baseY-b.sy+b.h/2+4.5}" font-size="${13*u}" text-anchor="middle" fill="currentColor">받침대 ${b.shape==='F'?'그림 모양 약 '+f1(b.realW)+' × '+f1(b.realH):b.w+' × '+b.h} mm${b.sx||b.sy?` · 홈 ${b.sx?(b.sx>0?'오른쪽 ':'왼쪽 ')+f1(Math.abs(b.sx)):''}${b.sx&&b.sy?' · ':''}${b.sy?(b.sy>0?'앞 ':'뒤 ')+f1(Math.abs(b.sy)):''}mm`:''}</text></g>`}}
  o+=`<text x="${(bx0+bx1)/2}" y="${vy0-pad-1.5}" font-size="${13*u}" text-anchor="middle" fill="currentColor" class="tn">${f1(bx1-bx0)} × ${f1(by1-by0)} mm</text>`;
- if(S.cdraw){o+=`<rect x="0" y="0" width="${G.W}" height="${G.H}" fill="none" stroke="#1E5BFF" stroke-opacity=".35" stroke-dasharray="${2*u} ${2*u}" stroke-width="${u}" pointer-events="none"/>`;
-  (L.shapes||[]).forEach((sh,i)=>{o+=shapeSVG(shapeMM(sh,G.W),i,i===S.csel)});
-  o+=`<g id="cpvg"></g>`;if(S.ct!=='sel')o+=`<rect id="dov" x="${vx0-pad-400}" y="${vy0-pad-400}" width="${vw+800}" height="${vh+800}" fill="transparent" style="cursor:crosshair"/>`}
+ if(S.cdraw){const cvOff=SHL(L)!==L&&G.skP?-G.skP:0;/* 공간 그리기는 가운데(중간판) 위에 */o+=`<g id="cdg" transform="translate(${cvOff} 0)"><rect x="0" y="0" width="${G.W}" height="${G.H}" fill="none" stroke="${cvOff?'#7A3FD0':'#1E5BFF'}" stroke-opacity=".35" stroke-dasharray="${2*u} ${2*u}" stroke-width="${u}" pointer-events="none"/>`;
+  (SHL(L).shapes||[]).forEach((sh,i)=>{o+=shapeSVG(shapeMM(sh,G.W),i,i===S.csel)});
+  o+=`<g id="cpvg"></g></g>`;if(S.ct!=='sel')o+=`<rect id="dov" x="${vx0-pad-400}" y="${vy0-pad-400}" width="${vw+800}" height="${vh+800}" fill="transparent" style="cursor:crosshair"/>`}
  o+='</svg>';
  board.innerHTML=o+(S.cdraw?cdbarHTML(L):'')+`<div class="z4"><button class="btn sm ghost" id="z4out" title="축소">−</button><button class="btn sm ghost" id="z4fit" title="화면에 맞추기">${Math.round((S.v4?S.v4.z:1)*100)}%</button><button class="btn sm ghost" id="z4in" title="확대">+</button></div>`;
  setupZoom4(board);
