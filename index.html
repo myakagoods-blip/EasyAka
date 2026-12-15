@@ -178,6 +178,7 @@ details.tipd{margin:-18px 0 24px;font-size:13px;color:var(--t2)}details.tipd sum
 .bpup small{display:block;font-weight:400;font-size:12px;color:var(--t3,#888);margin-top:2px}
 .ssbtn{background:#03C75A!important;color:#fff!important;border-color:#03C75A!important}
 .ssbtn:hover{filter:brightness(.95)}
+.c24btn{grid-column:2;background:#111!important;color:#fff!important;border-color:#111!important}.c24btn:hover{filter:brightness(1.25)}
 .ssm{position:fixed;inset:0;background:rgba(20,20,20,.38);display:grid;place-items:center;z-index:50;animation:ssfade .2s ease-out}
 @keyframes ssfade{from{opacity:0}}
 .ssm .box{width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;background:var(--bg-panel,#fff);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:22px 22px 18px}
@@ -2126,7 +2127,7 @@ function r4(){
  <div class="export">${S.staff?`<label class="field">파일 이름 앞에 붙일 말 (선택 · 캐릭터 이름 등)<input id="job" value="${esc(S.job)}" placeholder="예: 캐릭터 이름"></label>`:`<input id="job" type="hidden" value="${esc(S.job)}">`}<div class="hint" id="fnprev" style="margin:0"></div>
  <div class="ordsteps"><b>주문은 이 순서로 해 주세요</b>
   <div class="os"><i>1</i>${ADM&&S.staff?`<button class="btn pri lg" id="xpdf">${ic('dl')}작업 파일(PDF) 저장</button>`:`<button class="btn pri lg" id="xord">${ic('dl')}주문 파일 저장</button>`}</div>
-  <div class="os"><i>2</i><button class="btn ssbtn lg" id="xss">${ic('cart')}스마트스토어에서 주문</button></div>
+  <div class="os"><i>2</i><button class="btn ssbtn lg" id="xss">${ic('cart')}스마트스토어에서 주문</button><button class="btn lg c24btn" id="xc24">${ic('cart')}자사몰에서 주문</button></div>
   <div class="os"><i>3</i><a class="btn lg" id="xmail" href="mailto:akagoods@naver.com?subject=${encodeURIComponent('성함_연락처_주문번호')}&body=${encodeURIComponent('1번에서 저장한 '+(ADM&&S.staff?'PDF 파일':'주문 파일(.zip)')+'을 그대로 첨부해 주세요.\n\n성함:\n연락처:\n주문번호:\n요청사항:')}" target="_blank" rel="noopener">메일로 ${ADM&&S.staff?'PDF':'주문 파일'} 보내기</a></div>
   <small>3번: 1번에서 저장한 ${ADM&&S.staff?'PDF를':'<b>주문 파일(.zip)</b>을 압축을 풀지 말고 그대로'} 첨부해 akagoods@naver.com 으로 보내 주세요. 메일 제목은 <b>성함_연락처_주문번호</b>예요(주문번호는 2번 주문을 마치면 나와요).</small></div>
  ${ADM&&S.staff?`<button class="btn pri" id="xai" title="레이어가 나뉜 일러스트 파일로 만들어 고른 폴더(예: 4. 작업파일)에 넣어요. 접수용 PC의 작업파일 도우미가 일러스트로 만들어요">일러스트(.ai)로 만들기</button><button class="btn" id="xzip">레이어별 PDF로 내보내기</button><button class="btn ghost" id="xord">주문 파일로 저장 (나중에 다시 열기)</button>`:''}</div></aside></div>`;
@@ -2303,11 +2304,11 @@ view.addEventListener('click',e=>{if(S.step!==4)return;
    if(k==='clear'){shPush(L0);L0.shapes=[];S.csel=null;shCommit(L0);toast('그린 칼선을 모두 지웠어요','되돌리기',()=>{shUndo(L0)})}
    if(k==='undo')shUndo(L0);return}}}
  /* 내보내기·주문 단추는 고른 항목이 없어도(룸 판 전체만 고른 상태) 눌려야 함 */
- {const id0=e.target.closest('button')?.id;if(id0==='xpdf'||id0==='xzip'||id0==='xss'||id0==='xord'||id0==='xai'){
+ {const id0=e.target.closest('button')?.id;if(id0==='xpdf'||id0==='xzip'||id0==='xss'||id0==='xc24'||id0==='xord'||id0==='xai'){
    /* 저장·주문 전에: 크기를 아직 안 정한 항목, 화이트 확인이 안 된 그림이 있으면 먼저 그쪽으로 안내 */
    const ns=S.links.find(needSize);if(ns){S.selLink=ns.id;toast('크기를 먼저 정해 주세요');render();return}
    const nw=S.links.map(l=>S.images.find(i=>i.id===(l.srcId||l.imageId))).find(i=>i&&!whiteOK(i));if(nw){S.selImg=nw.id;S.step=2;toast('화이트 확인이 남은 그림이 있어요');render();return}
-   if(id0==='xss'){openSS();return}if(id0==='xord'){orderSave();return}if(id0==='xai'){if(typeof exportAI==='function')exportAI();return}if(typeof exportPDF==='function')exportPDF(id0==='xzip');return}}
+   if(id0==='xss'){openSS();return}if(id0==='xc24'){openSS('c24');return}if(id0==='xord'){orderSave();return}if(id0==='xai'){if(typeof exportAI==='function')exportAI();return}if(typeof exportPDF==='function')exportPDF(id0==='xzip');return}}
  const L=getLink(S.selLink);if(!L)return;const id=e.target.closest('button')?.id;
  if(id==='s_hreset'){L.hole=null;L._B=null;refresh4()}
  if(id==='s_h2reset'){L.hole2=null;L._A=null;L._B=null;refresh4()}
@@ -2494,6 +2495,9 @@ view.addEventListener('drop',e=>{const u=e.target.closest&&e.target.closest('#bp
    상품 페이지를 열어 주고 "어떤 옵션을 고르면 되는지"를 실제 옵션 이름 그대로 알려 줌.
    (상품 번호·옵션 이름은 2026-11-26 스마트스토어 기준 — 상품 옵션을 바꾸면 여기도 고쳐야 함) */
 const SS_STORE='https://smartstore.naver.com/akagoods/products/';
+/* 카페24 자사몰 상품 번호 (스마트스토어 상품번호 → 카페24 product_no, 12/15 자사몰 전체상품 기준) */
+const C24_SHOP='https://akagoods.co.kr/product/detail.html?product_no=',C24_P={'5929785575':30,'12112026096':56,'9328907070':99,'13771715734':82,'11202859655':46,'12205315547':57,'9712038778':100,'10643716891':42,'11528438382':48,'7988013716':175,'13454771151':73,'11620241946':52,'13376907573':65,'13258123905':61,'6449666887':97,'9931058104':102,'13452740291':71,'11043611223':120,'11044148007':127,'10790585011':44,'13403137353':69};
+const c24Url=no=>C24_P[no]?C24_SHOP+C24_P[no]:null;
 const SS_P={
  k3:{no:'5929785575',nm:'3T 일반 아크릴 키링 40mm~140mm',min:40,max:140,print:true,g:['1. 이미지 크기','2. 인쇄 방식','3. 제작 수량 (원하는 수량만큼 입력)'],qt:'(개당 단가)',extra:'7. 추가비용'},
  k3L:{no:'12112026096',nm:'3T 일반 아크릴 키링 160mm~240mm',min:160,max:240,print:true,g:['1. 이미지 크기','2. 인쇄 방식','3. 제작 수량'],qt:'(개당 단가)',extra:'추가비용',check:true},
@@ -2570,16 +2574,16 @@ function ssDio(P){const lay=dioLayout(P);if(!lay)return null;const {D,b,parts}=l
  if(two)warn.push('양면 디오라마는 옵션 이름이 조금 다를 수 있어요. 상품 페이지에서 확인해 주세요.');
  extra.push(['수량','',`수량 칸에 <em>${qty}</em> 입력 (디오라마 세트 수)`]);
  return {L:parts[0].L,P,G:parts[0].G,sp,sum:0,step:0,qty,rows,extra,warn,url:SS_STORE+sp.no,name:'디오라마',dio:true,n:parts.length}}
-function openSS(){let items=[];try{items=S.links.filter(l=>!isDio(l)&&!isRoom(l)).map(ssItem);for(const P of S.products)if(P.kind==='디오라마'){const it=ssDio(P);if(it)items.push(it)}for(const P of S.products)if(isRoomP(P))items.push(ssRoom(P))}catch(e){console.error(e);toast('주문 안내를 만들지 못했어요');return}
+function openSS(mode){const c24=mode==='c24';let items=[];try{items=S.links.filter(l=>!isDio(l)&&!isRoom(l)).map(ssItem);for(const P of S.products)if(P.kind==='디오라마'){const it=ssDio(P);if(it)items.push(it)}for(const P of S.products)if(isRoomP(P))items.push(ssRoom(P))}catch(e){console.error(e);toast('주문 안내를 만들지 못했어요');return}
  if(!items.length){toast('연결된 항목이 없어요');return}
- const d=document.createElement('div');d.className='ssm';d.setAttribute('role','dialog');d.setAttribute('aria-label','스마트스토어 주문 안내');
- d.innerHTML=`<div class="box"><h2>스마트스토어에서 이렇게 주문해 주세요</h2><p class="sub">아래 <b>상품 페이지 열기</b>를 누르고, <b style="color:#03A54A">초록색</b>으로 적힌 옵션을 위에서부터 그대로 고른 뒤 결제해 주세요. (네이버 정책상 이지아카가 옵션을 대신 골라 드릴 수는 없어요.)</p>
+ const d=document.createElement('div');d.className='ssm';d.setAttribute('role','dialog');d.setAttribute('aria-label',c24?'자사몰 주문 안내':'스마트스토어 주문 안내');
+ d.innerHTML=`<div class="box"><h2>${c24?'아카굿즈 자사몰':'스마트스토어'}에서 이렇게 주문해 주세요</h2><p class="sub">아래 <b>상품 페이지 열기</b>를 누르고, <b style="color:#03A54A">초록색</b>으로 적힌 옵션을 위에서부터 그대로 고른 뒤 결제해 주세요. ${c24?'(옵션 이름이 조금 다르게 보이면 가장 비슷한 것을 골라 주세요.)':'(네이버 정책상 이지아카가 옵션을 대신 골라 드릴 수는 없어요.)'}</p>
  ${items.map((t,i)=>`<div class="it"><h3>${i+1}. ${t.room?esc(t.name)+' 세트':t.dio?'디오라마 세트':esc(fname(getImg(t.L.imageId).name))} <small>${esc(t.P.name)} · ${t.P.side}${t.dio||t.room?` · 스탠드 ${t.n}개 · ${t.qty}세트`:`${catOf(t.P).joint?' · '+(t.P.joint?'접합':'비접합'):''} · ${t.G&&t.G.ss?t.G.ss.nm:`크기 합 ${Math.round(t.sum)}mm`} · ${t.qty}개`}</small></h3>
   <p class="pn">상품: ${esc(t.sp.nm)}</p>
   <ol>${t.rows.map(r=>`<li><b>${esc(r[0])}</b><span>${r[1]?`<em>${esc(r[1])}</em>`:''}${r[2]?`${r[1]?' · ':''}${r[2]}`:''}</span></li>`).join('')}
   ${t.extra.map(r=>`<li><b>${esc(r[0])}</b><span>${r[1]?`<em>${esc(r[1])}</em> · ${esc(r[2])}`:r[2]}</span></li>`).join('')}</ol>
   ${t.warn.map(w=>`<p class="warn">⚠ ${esc(w)}</p>`).join('')}
-  <div class="go"><a href="${t.url}" target="_blank" rel="noopener">상품 페이지 열기 ↗</a><button class="btn sm ghost" data-sscopy="${i}">옵션 복사</button></div></div>`).join('')}
+  <div class="go">${c24?(c24Url(t.sp.no)?`<a href="${c24Url(t.sp.no)}" target="_blank" rel="noopener">자사몰 상품 페이지 열기 ↗</a>`:'<span class="warn">자사몰에 아직 없는 상품이에요</span>'):`<a href="${t.url}" target="_blank" rel="noopener">상품 페이지 열기 ↗</a>`}<button class="btn sm ghost" data-sscopy="${i}">옵션 복사</button></div></div>`).join('')}
  <div class="end"><p><b>주문을 마친 뒤</b> 이지아카에서 저장한 ${ADM&&S.staff?'PDF':'주문 파일(.zip)'}를 메일(akagoods@naver.com)로 보내 주세요.<br>메일 제목: 성함_연락처_주문번호 <a class="mailgo" href="mailto:akagoods@naver.com?subject=${encodeURIComponent('성함_연락처_주문번호')}" target="_blank" rel="noopener">메일 쓰기 ↗</a></p><button class="btn pri" data-ssclose>닫기</button></div></div>`;
  document.body.appendChild(d);
  const close=()=>{d.remove();document.removeEventListener('keydown',esc1)},esc1=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esc1);
