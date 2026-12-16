@@ -521,7 +521,9 @@ details.std summary{font-size:14px;height:40px}
 .sirg{display:flex;align-items:center;gap:8px}.sirg input{flex:1}.sirg span{font-size:12px;color:var(--t3);width:38px;text-align:right}.sift{display:flex;gap:6px}
 @media (max-width:900px){.siwrap{grid-template-columns:1fr}}
 .awork{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 16px}.awork .asec{margin-bottom:0}.awork .hint{margin:0 0 12px}
-.adm .col{max-width:1120px}.admh{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.admb{display:flex;gap:8px;flex:none}.admb2{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.adm .col{max-width:1120px}.adm.adm-si .col{max-width:min(2100px,calc(100vw - 40px))}.adm-si .siwrap{grid-template-columns:minmax(0,1fr) 340px}
+.sizoom{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:13px;color:var(--muted)}.sizoom button{min-width:34px;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-weight:700;cursor:pointer}.sizoom button:hover{background:#F4F6F8}.sizoom b{min-width:52px;text-align:center;color:var(--text)}
+.adm-si .sicv{overflow:auto;max-height:calc(100vh - 120px)}.admh{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.admb{display:flex;gap:8px;flex:none}.admb2{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
 .admt{font-weight:700;color:#E0262C}
 .asec{background:var(--bg-panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:18px 0}.asec h2{font-size:17px;margin:0 0 14px}
 .asec .promo{margin:0 0 14px}.asec .bnr{margin:0 0 14px}
@@ -1873,7 +1875,7 @@ function imgItem(img,sel,drag){const [mw,mh]=maxMM(img);
 function r2(){
  const img=getImg(S.selImg)||S.images[0];if(img)S.selImg=img.id;
  if(img&&!img._seen){img._seen=1;S.mode=whiteNeed(img)?'left':'transp';S.ghostOff=false}
- view.innerHTML=`<div class="ws"><aside class="pane l"><div class="pt">파일 <span class="c">${S.images.length}</span><span class="sp"></span>${S.images.length?'<button class="delall" id="delall" title="불러온 파일을 모두 지워요">모두 지우기</button>':''}<label class="ib-btn" title="파일 추가" aria-label="파일 추가">${ic('plus')}<input type="file" id="fin" multiple accept="image/png,image/jpeg,image/webp" hidden></label></div>
+ view.innerHTML=`<div class="ws"><aside class="pane l"><div class="pt">파일 <span class="c">${S.images.length}</span><span class="sp"></span>${S.images.length?'<button class="delall" id="delall" title="불러온 파일을 모두 지워요">모두 지우기</button>':''}${ADM&&S.staff?`<button class="ib-btn" title="공유 폴더에서 고객을 찾아 원본파일을 가져와요" aria-label="고객 폴더에서 가져오기" onclick="custPick()">📁</button>`:''}<label class="ib-btn" title="파일 추가" aria-label="파일 추가">${ic('plus')}<input type="file" id="fin" multiple accept="image/png,image/jpeg,image/webp" hidden></label></div>
  <div class="scrollY"><div class="list">${S.images.map(i=>imgItem(i,i.id===S.selImg)).join('')}</div></div></aside>
  <section class="stage">${img?`<div class="board" id="board"></div>
   <div class="tb"><div class="seg" role="group" aria-label="보기"><button data-mode="transp" aria-pressed="${S.mode==='transp'}">원본</button><button data-mode="left" aria-pressed="${S.mode==='left'}">화이트 보기</button></div>${S.mode==='left'?`<button class="ghtg" data-ghtg aria-pressed="${!S.ghostOff}" title="흰 부분 밑에 비치는 원본 그림을 켜고 꺼요">${ic('eye')}원본 그림 ${S.ghostOff?'끔':'켬'}</button><button class="ghtg" data-semired aria-pressed="${!!S.semiRed}" title="반투명한 곳(덜 지워진 곳)을 빨갛게 표시해요">반투명 빨간 표시 ${S.semiRed?'켬':'끔'}</button>`:''}<span class="dv"></span>
@@ -1881,7 +1883,7 @@ function r2(){
   ${S.tool==='brush'||S.tool==='erase'?`<div class="seg" role="group" aria-label="붓 크기">${[['S','작게'],['M','보통'],['L','크게']].map(([k,t])=>`<button data-bs="${k}" aria-pressed="${S.bsize===k}">${t}</button>`).join('')}</div>`:''}
   <button class="ib-btn" id="pundo2" title="채우기 되돌리기 (Ctrl+Z)" aria-label="채우기 되돌리기" ${img.pundo&&img.pundo.length?'':'disabled'}>${ic('undo')}</button><span class="dv"></span>
   <button class="ib-btn" data-z="-" aria-label="축소">${ic('minus')}</button><span class="zv tn">${Math.round(S.zoom*100)}%</span><button class="ib-btn" data-z="+" aria-label="확대">${ic('plus')}</button><button class="ib-btn" data-z="0" aria-label="화면에 맞춤">${ic('fit')}</button></div>`
-  :`<label class="drop" for="fin2"><div><span class="gl">${ic('upload')}</span><strong>그림 파일을 끌어다 놓거나 <u>찾아보기</u></strong>여러 장을 한 번에 올릴 수 있어요<small>배경이 투명한 PNG가 가장 좋아요 · 배경이 남아 있으면 올린 뒤에 알려 드려요</small></div><input type="file" id="fin2" multiple accept="image/png,image/jpeg,image/webp" hidden></label>`}</section>
+  :`<label class="drop" for="fin2"><div><span class="gl">${ic('upload')}</span><strong>그림 파일을 끌어다 놓거나 <u>찾아보기</u></strong>여러 장을 한 번에 올릴 수 있어요<small>배경이 투명한 PNG가 가장 좋아요 · 배경이 남아 있으면 올린 뒤에 알려 드려요</small>${ADM&&S.staff?`<button type="button" class="btn" style="margin:18px auto 0;display:inline-flex" onclick="event.preventDefault();event.stopPropagation();custPick()">📁 공유 폴더에서 고객 찾아 가져오기</button>`:''}</div><input type="file" id="fin2" multiple accept="image/png,image/jpeg,image/webp" hidden></label>`}</section>
  <aside class="pane r"><div class="pt">그림 확인</div><div class="scrollY" id="det">${img?detailHTML(img):'<p class="hint" style="padding:12px 16px">파일을 올리면 해상도, 크기, 배경 상태를 검사해요.</p>'}</div></aside></div>`;
  view.querySelectorAll('input[type=file]').forEach(i=>i.onchange=()=>addFiles(i.files));if(img)drawHoleThumbs(img);
  if(img)drawPreview(img);
@@ -2106,7 +2108,7 @@ view.addEventListener('click',e=>{if(S.step!==2&&S.step!==3)return;
  const d=e.target.closest('[data-delimg]');if(d){e.preventDefault();e.stopPropagation();removeImages([+d.dataset.delimg]);return}
  const a=e.target.closest('#delall');if(a){e.preventDefault();e.stopPropagation();
   if(!a.classList.contains('arm')){a.classList.add('arm');a.textContent='한 번 더 누르면 모두 지워요';clearTimeout(delArm);delArm=setTimeout(()=>{if(a.isConnected){a.classList.remove('arm');a.textContent='모두 지우기'}},3000);return}
-  clearTimeout(delArm);removeImages(S.images.map(i=>i.id))}},true);
+  clearTimeout(delArm);S.custH=null;removeImages(S.images.map(i=>i.id))}},true);
 view.addEventListener('keydown',e=>{const d=e.target.closest&&e.target.closest('[data-delimg]');if(d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();removeImages([+d.dataset.delimg])}},true);
 view.addEventListener('dragend',()=>document.body.classList.remove('dragging'));
 view.addEventListener('dragover',e=>{const rc=e.target.closest('.rpc,.rsz');if(rc&&e.dataTransfer.types.includes('text/x-img')){e.preventDefault();rc.classList.add('over');return}const dz=e.target.closest('.dz');if(dz&&S.step===3&&e.dataTransfer.types.includes('text/x-img')){e.preventDefault();dz.classList.add('over')}});
