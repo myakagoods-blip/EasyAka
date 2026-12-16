@@ -1835,7 +1835,7 @@ function r1(){
    ${p.id&&rows.length>1?`<button class="ib-btn rm" data-rm="${p.id}" aria-label="이 옵션 빼기">${ic('x')}</button>`:''}${p.id&&!done(p)?'<em>옵션을 마저 골라 주세요</em>':''}</div>`).join('')}
   ${c.kind==='쉐이커'||c.kind==='DTF'?'':`<button class="more" data-more="${c.name}" ${!on||open?'disabled':''}>다른 옵션</button>`}</article>`};
  const ok=S.products.filter(done);
- view.innerHTML=`<div class="page pg1"><div class="col">${bannerHTML()}${promoHTML()}<h1>어떤 상품을 만드시나요?</h1><p class="lead">만들 상품의 사진을 누르면 <b>기본 옵션</b>으로 담겨요. 옵션은 카드 아래 버튼으로 바꿀 수 있어요.</p>
+ view.innerHTML=`<div class="page pg1"><div class="col">${bannerHTML()}${promoHTML()}${ADM&&S.staff?custStep1HTML():''}<h1>어떤 상품을 만드시나요?</h1><p class="lead">만들 상품의 사진을 누르면 <b>기본 옵션</b>으로 담겨요. 옵션은 카드 아래 버튼으로 바꿀 수 있어요.</p>
  ${(()=>{/* 왼쪽 묶음 탭 + 오른쪽 그 묶음 카드만(플슈님 11/30 — 첫 화면이 한눈에 들어오게). 탭 옆 숫자 = 그 묶음에서 담은 상품 수 */
   if(!PGROUPS.some(g=>g.k===S.grp1))S.grp1=PGROUPS[0].k;const anim=S._g1a!==S.grp1;S._g1a=S.grp1;let ci=0;const g=PGROUPS.find(q=>q.k===S.grp1),cnt=k=>S.products.filter(p=>done(p)&&(CATALOG.find(c=>c.name===p.name)||{}).grp===k).length,half=k=>S.products.some(p=>!done(p)&&p.side!=null&&(CATALOG.find(c=>c.name===p.name)||{}).grp===k);
   const first=!S._g1first;S._g1first=1;
@@ -2109,7 +2109,7 @@ view.addEventListener('click',e=>{if(S.step!==2&&S.step!==3)return;
  const d=e.target.closest('[data-delimg]');if(d){e.preventDefault();e.stopPropagation();removeImages([+d.dataset.delimg]);return}
  const a=e.target.closest('#delall');if(a){e.preventDefault();e.stopPropagation();
   if(!a.classList.contains('arm')){a.classList.add('arm');a.textContent='한 번 더 누르면 모두 지워요';clearTimeout(delArm);delArm=setTimeout(()=>{if(a.isConnected){a.classList.remove('arm');a.textContent='모두 지우기'}},3000);return}
-  clearTimeout(delArm);S.custH=null;S.custOrder=null;removeImages(S.images.map(i=>i.id))}},true);
+  clearTimeout(delArm);S.custH=null;S.custOrder=null;S.ordMode=null;removeImages(S.images.map(i=>i.id))}},true);
 view.addEventListener('keydown',e=>{const d=e.target.closest&&e.target.closest('[data-delimg]');if(d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();removeImages([+d.dataset.delimg])}},true);
 view.addEventListener('dragend',()=>document.body.classList.remove('dragging'));
 view.addEventListener('dragover',e=>{const rc=e.target.closest('.rpc,.rsz');if(rc&&e.dataTransfer.types.includes('text/x-img')){e.preventDefault();rc.classList.add('over');return}const dz=e.target.closest('.dz');if(dz&&S.step===3&&e.dataTransfer.types.includes('text/x-img')){e.preventDefault();dz.classList.add('over')}});
