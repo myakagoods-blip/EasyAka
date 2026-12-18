@@ -3283,11 +3283,14 @@ function draw2D(){
   ndp.onpointermove=ev=>{if(!st)return;const off=Math.round(Math.max(-n.lim,Math.min(n.lim,st[1]-(pt(ev).x-st[0])))*10)/10;L.ndTab=off;const cx=G.slot.x-off,bp=ndBasePath(n.D,off);ndp.setAttribute('d',svgD(movePath(bp.path,cx,n.by)));const ld=$('#ndl',board);if(ld&&bp.lead)ld.setAttribute('d',`M${bp.lead.start[0]+cx} ${bp.lead.start[1]+n.by}L${bp.lead.corner[0]+cx} ${bp.lead.corner[1]+n.by}`);for(const id of ['#ndtx','#ndtx2']){const t=$(id,board);if(t)t.setAttribute('x',cx)}};
   ndp.onpointerup=()=>{if(!st)return;st=null;refresh4()}}
  /* (12/18) 바닥 띠 좌우 끝 끌기: 끄는 동안은 점선으로 보여 주고, 손을 떼면 다시 계산 */
- for(const fh of board.querySelectorAll('.fh')){const sd=+fh.dataset.fs;let on=false,gl=null,f0=null,gx=0;
+ for(const fh of board.querySelectorAll('.fh')){const sd=+fh.dataset.fs;let on=false,gl=null,f0=null,gx=0,pv=null,busy=false,dirty=false;
+  /* (12/18 플슈님) 끄는 동안 바뀔 칼선 전체를 빨간 점선으로 미리 보여 줌 — 계산이 무거워 한 번에 하나씩만 */
+  const prev=()=>{clearTimeout(busy);busy=setTimeout(()=>{try{if(on&&pv){L._A=null;L._B=null;const g=geom(L);pv.setAttribute('d',g.loops.map(l=>svgD(LP(l))).join(''))}}catch(e){console.warn(e)}},120)}; /* 끌다가 잠깐 멈추면(0.12초) 계산 — 끄는 손이 버벅이지 않게 */
   fh.onpointerdown=ev=>{ev.stopPropagation();fh.setPointerCapture(ev.pointerId);on=true;const F=geom(L).A.flat;f0=F;gx=(sd?F.x1:F.x0)-pt(ev).x;if(L.flatX0==null||L.flatX1==null){L.flatX0=F.x0;L.flatX1=F.x1}
-   gl=document.createElementNS('http://www.w3.org/2000/svg','line');gl.setAttribute('stroke','#E11D74');gl.setAttribute('stroke-dasharray','3 2');gl.setAttribute('stroke-width','0.6');gl.setAttribute('y1',F.y);gl.setAttribute('y2',F.y);gl.setAttribute('x1',L.flatX0);gl.setAttribute('x2',L.flatX1);fh.parentNode.appendChild(gl)};
-  fh.onpointermove=ev=>{if(!on)return;const x=pt(ev).x+gx;if(sd)L.flatX1=Math.max(+L.flatX0+8,x);else L.flatX0=Math.min(+L.flatX1-8,x);gl.setAttribute('x1',L.flatX0);gl.setAttribute('x2',L.flatX1);fh.setAttribute('transform',`translate(${(sd?L.flatX1:L.flatX0)-(sd?f0.x1:f0.x0)} 0)`)};
-  fh.onpointerup=()=>{if(!on)return;on=false;L.flatX0=Math.round(L.flatX0*10)/10;L.flatX1=Math.round(L.flatX1*10)/10;L._A=null;L._B=null;refresh4();toast(`바닥 폭을 ${f1(L.flatX1-L.flatX0)}mm로 바꿨어요 · 끝을 두 번 누르면 자동으로 돌아가요`)};
+   gl=document.createElementNS('http://www.w3.org/2000/svg','line');gl.setAttribute('stroke','#E11D74');gl.setAttribute('stroke-dasharray','3 2');gl.setAttribute('stroke-width','0.6');gl.setAttribute('y1',F.y);gl.setAttribute('y2',F.y);gl.setAttribute('x1',L.flatX0);gl.setAttribute('x2',L.flatX1);fh.parentNode.appendChild(gl);
+   pv=document.createElementNS('http://www.w3.org/2000/svg','path');pv.setAttribute('fill','none');pv.setAttribute('stroke','#E11D2A');pv.setAttribute('stroke-dasharray','3 2');pv.setAttribute('stroke-width','0.7');pv.setAttribute('stroke-linecap','round');pv.setAttribute('pointer-events','none');pv.id='fpv';fh.parentNode.appendChild(pv)};
+  fh.onpointermove=ev=>{if(!on)return;const x=pt(ev).x+gx;if(sd)L.flatX1=Math.max(+L.flatX0+8,x);else L.flatX0=Math.min(+L.flatX1-8,x);gl.setAttribute('x1',L.flatX0);gl.setAttribute('x2',L.flatX1);fh.setAttribute('transform',`translate(${(sd?L.flatX1:L.flatX0)-(sd?f0.x1:f0.x0)} 0)`);prev()};
+  fh.onpointerup=()=>{if(!on)return;on=false;clearTimeout(busy);L.flatX0=Math.round(L.flatX0*10)/10;L.flatX1=Math.round(L.flatX1*10)/10;L._A=null;L._B=null;refresh4();toast(`바닥 폭을 ${f1(L.flatX1-L.flatX0)}mm로 바꿨어요 · 끝을 두 번 누르면 자동으로 돌아가요`)};
   fh.ondblclick=ev=>{ev.stopPropagation();L.flatX0=null;L.flatX1=null;L._A=null;L._B=null;refresh4();toast('바닥 폭을 자동으로 돌렸어요')}}
  const th=$('#th',board);if(th){let off=null,raf=0;
   const x0=G.tab.x,hds=[...board.querySelectorAll('.hd')];
