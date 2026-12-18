@@ -992,12 +992,12 @@ const isCB=L=>{const P=L&&getProd(L.productId);return !!P&&P.kind==='코롯토'}
 const selfStand=L=>{const P=L&&getProd(L.productId);return !!(L&&P&&(P.kind==='코롯토'||(L.selfStand&&P.kind==='키링'&&P.thick===5)))};
 /* 3D 크기 비교 물체: 500원 동전 / 신용카드 / 없음 */
 const cmpOf=()=>S.cmp||(S.coin===false?'none':'coin');
-const hwOf=L=>HW.find(h=>h.k===(L.hw||'none'))||HW[0];
+const hwOf=L=>(noHole(L)?null:HW.find(h=>h.k===(L.hw||'none')))||HW[0];
 const chainable=L=>{const P=L&&getProd(L.productId),c=P&&catOf(P);return !!c&&c.kind==='키링'&&c.thick!==5};
 const chainBelow=L=>{if(!L||!L.chainBelow||!chainable(L))return null;const B=getLink(L.chainBelow);return B&&B!==L&&chainable(B)?B:null};
 const chainAbove=L=>S.links.find(o=>o!==L&&chainBelow(o)===L)||null;
 /* 부자재 필수 선택(플슈님 12/15): 키링·쉐이커 키링은 '선택 안 함'이든 부자재든 고객이 꼭 직접 골라야 주문으로 넘어감. 줄줄이 아래 키링은 제외 */
-const hwNeed=L=>{const P=L&&getProd(L.productId);if(!P)return false;if(P.kind==='키링')return !chainAbove(L);if(P.kind==='쉐이커')return !isSS(L);return false},hwUnset=L=>hwNeed(L)&&!L.hw;
+const hwNeed=L=>{const P=L&&getProd(L.productId);if(!P)return false;if(P.kind==='키링')return !chainAbove(L)&&!noHole(L);if(P.kind==='쉐이커')return !isSS(L);return false},hwUnset=L=>hwNeed(L)&&!L.hw;
 const hwSel=(L,id)=>{const P=getProd(L.productId);return `<select id="${id}">${L.hw?'':'<option value="" selected disabled hidden>꼭 골라 주세요</option>'}${HW.map(h=>`<option value="${h.k}" ${L.hw===h.k?'selected':''}>${esc(P&&P.thick===5&&h.nm5?h.nm5:h.nm)}${h.p?` (+${h.p}원)`:''}</option>`).join('')}</select>`};
 const clipList=c=>c?(Array.isArray(c)?c:[c]):[];
 /* ───── 쉐이커 키링(플슈님 11/30): 2T 3장(앞판·중간판·뒷판)을 겹쳐 6T. 위 타공 = 키링 타공(O링), 아래 타공 = 쉐이커 전용(나사, Ø2.88 · 고리 Ø8).
@@ -1006,7 +1006,9 @@ const SK={bridge:0.4,partMg:0.5,gap:1,shrink:0.5,h2r:1.44,h2R:4,panelGap:11,wall
 /* 흔들리는 공간 직접 그리기(플슈님 12/15, 인형뽑기형 1215-14): 칼선 그리기 도구를 그대로 쓰되, 그린 모양은 L.skc.shapes(공간)에 담음. 바깥 칼선에서 2.5mm(SK.wall) 안쪽·아래 나사 타공 둘레는 비우지 않음 */
 const SHL=L=>S.cdCav&&isSK(L)&&!(L.ss&&catOf(getProd(L.productId)).sst)?(L.skc||(L.skc={shapes:[],shUndo:[]})):L;
 const isSK=L=>{const P=L&&getProd(L.productId);return !!P&&P.kind==='쉐이커'};
-const has2=L=>!!chainBelow(L)||(isSK(L)&&!(L.ss&&catOf(getProd(L.productId)).sst)),h2r=L=>isSK(L)?SK.h2r:SET.holeR,h2R=L=>isSK(L)?SK.h2R:SET.ringR;
+/* (12/18 플슈님) 키링 타공 빼기·추가: noHole = 타공 없이(줄줄이 아래에 매달린 키링은 뺄 수 없음), addHole = 아래쪽에 타공 1개 더(줄줄이의 아래 타공과 같은 자리·같은 규칙) */
+const isKey=L=>{const P=L&&getProd(L.productId);return !!P&&P.kind==='키링'},noHole=L=>!!(L&&L.noHole&&isKey(L)&&!chainAbove(L)),addHoleOn=L=>!!(L&&L.addHole&&isKey(L)&&!noHole(L));
+const has2=L=>!noHole(L)&&(!!chainBelow(L)||addHoleOn(L)||(isSK(L)&&!(L.ss&&catOf(getProd(L.productId)).sst))),h2r=L=>isSK(L)?SK.h2r:SET.holeR,h2R=L=>isSK(L)?SK.h2R:SET.ringR;
 /* 쉐링 인쇄 면 칸: 판마다 한 줄 + 옆에서 본 그림(왼쪽이 보는 쪽). 스마트스토어 옵션 3·4·5번과 같음 */
 function skSideHTML(L,P,sk){const fs=sk.front?(sk.frontSide==='양면'?'양면':'단면'):'없음',ps=sk.partsSide==='양면'?'양면':'단면',bs=P.side==='양면'?'양면':'단면',
  btn=(a,v,on,dis)=>`<button ${a}="${v}" aria-pressed="${on}"${dis?' class="off"':''}>${v==='없음'?'인쇄 없음':v}</button>`,
@@ -1156,7 +1158,7 @@ function chainOptions(L){/* 아래에 이을 수 있는 키링: 자기 자신·�
 function geomA(L){
  const SSx=isSS(L)?(ssSync(L),ssTpl(L)):null;
  const img=getImg(L.imageId),P=getProd(L.productId),stand=P.kind==='스탠드'||P.kind==='디오라마'||P.kind==='룸';
- let key=[SSx?'ss'+SSx.id:L.sum,img.ver,img.pver||0,P.kind==='쉐이커'&&L.sk&&L.sk.front?'skf'+L.sk.front+(getImg(L.sk.front)||{}).ver+[L.sk.fmode,L.sk.fdx,L.sk.fdy].join(','):'',stand,marginOf(L),L.whiteHoles||'small',L.whiteMode||'',JSON.stringify(SET),JSON.stringify(L.shapes||[]),L.noJoin?1:0,L.noBay?1:0,L.standHole?1:0,L.hole?L.hole.x.toFixed(2)+','+L.hole.y.toFixed(2):'-',has2(L)&&L.hole2?'c'+L.hole2.x.toFixed(2)+','+L.hole2.y.toFixed(2):chainBelow(L)?'c':'-',isCB(L)&&L.roly?'roly':'',P.kind==='누들'?(L.slot?'s'+L.slot.x.toFixed(2)+','+L.slot.y.toFixed(2):'s'+(L.slotMode||'a')+ndD(L)):'',stand&&L.flatX0!=null&&L.flatX1!=null?'f'+(+L.flatX0).toFixed(2)+','+(+L.flatX1).toFixed(2):''].join('|');if(L._A&&L._A.key===key)return L._A;
+ let key=[SSx?'ss'+SSx.id:L.sum,img.ver,img.pver||0,P.kind==='쉐이커'&&L.sk&&L.sk.front?'skf'+L.sk.front+(getImg(L.sk.front)||{}).ver+[L.sk.fmode,L.sk.fdx,L.sk.fdy].join(','):'',stand,marginOf(L),L.whiteHoles||'small',L.whiteMode||'',JSON.stringify(SET),JSON.stringify(L.shapes||[]),L.noJoin?1:0,L.noBay?1:0,L.standHole?1:0,noHole(L)?'nh':'',L.hole?L.hole.x.toFixed(2)+','+L.hole.y.toFixed(2):'-',has2(L)&&L.hole2?'c'+L.hole2.x.toFixed(2)+','+L.hole2.y.toFixed(2):chainBelow(L)?'c':'-',isCB(L)&&L.roly?'roly':'',P.kind==='누들'?(L.slot?'s'+L.slot.x.toFixed(2)+','+L.slot.y.toFixed(2):'s'+(L.slotMode||'a')+ndD(L)):'',stand&&L.flatX0!=null&&L.flatX1!=null?'f'+(+L.flatX0).toFixed(2)+','+(+L.flatX1).toFixed(2):''].join('|');if(L._A&&L._A.key===key)return L._A;
  const {W,H}=dims(L),c=Math.max(0.1,Math.max(W,H)/1400),shs=(L.shapes||[]).map(sh=>shapeMM(sh,W));
  let ext=isCB(L)&&L.roly?Math.max(14,Math.max(W,H)*0.6):14;/* 오뚝이 타원이 격자 밖으로 잘리지 않게 */if(P.kind==='누들'){ext=28;if(L.slot){const ex=ND.w/2+ND.edge+9,ey=ND.h/2+ND.edge+9;ext=Math.max(ext,ex-L.slot.x,L.slot.x+ex-W,ey-L.slot.y,L.slot.y+ey-H)}}for(const sh of shs){const b=shapeBox(sh);ext=Math.max(ext,-b[0]+6,-b[1]+6,b[2]-W+6,b[3]-H+6)}
  const ox=Math.ceil(Math.min(ext,200)/c);
@@ -1172,7 +1174,7 @@ function geomA(L){
  let cut=fillHoles(erode(dl0,gw,gh,g),gw,gh);
  /* 쉐이커 스탠드: 칼선은 그림과 상관없이 템플릿(뒷판) 모양 그대로 */if(SSx)cut=ssRaster(SSx.plates.b.p,c,ox,gw,gh);
  /* 타공: 키링은 늘, 스탠드는 "키링 타공 넣기"를 고른 경우. 타공 가운데가 그림 안이면 내부 타공(추가 100원) */
- const wantHole=(!stand||!!L.standHole)&&P.kind!=='코롯토'&&P.kind!=='누들'&&!SSx;let inHole=null,inHole2=null,inSlot=false,slotClip=null;
+ const wantHole=(!stand||!!L.standHole)&&P.kind!=='코롯토'&&P.kind!=='누들'&&!SSx&&!noHole(L);let inHole=null,inHole2=null,inSlot=false,slotClip=null;
  if(wantHole){if(!L.hole)L.hole=defaultHole({c,ox,gw,gh,body,W,mm});
   const hx=Math.round(L.hole.x/c+ox-0.5),hy=Math.round(L.hole.y/c+ox-0.5),fb=fillHoles(body,gw,gh);
   if(hx>=0&&hy>=0&&hx<gw&&hy<gh&&fb[hy*gw+hx])inHole={x:L.hole.x,y:L.hole.y,clip:SET.holeR+SET.inClear};
@@ -1384,7 +1386,7 @@ function mergeRings(r,R,err){const n=r.length,TAU=2*Math.PI,which=r.map(q=>{for(
  return {path:{start,segs},merged,joints}}
 function geomB(L){
  const A=geomA(L),stand=A.stand;
- const nh=stand||isCB(L)||isND(L)||isSS(L)||isDT(L);if(!nh&&!L.hole)L.hole=defaultHole(A);
+ const nh=stand||isCB(L)||isND(L)||isSS(L)||isDT(L)||noHole(L);if(!nh&&!L.hole)L.hole=defaultHole(A);
  const key=A.key+'|'+(selfStand(L)?'ss|':'')+(isCB(L)&&L.roly?'roly|':'')+(nh?'':`${L.hole.x.toFixed(2)},${L.hole.y.toFixed(2)},${L.merge}`+(has2(L)&&L.hole2?`|${L.hole2.x.toFixed(2)},${L.hole2.y.toFixed(2)}`:''));
  if(L._B&&L._B.key===key)return L._B;
  const {gw,gh,c,ox,mm}=A,err=A.rect?0.02:(SIMP3.test(getProd(L.productId).kind)?0.3:SET.simp),toMM=l=>l.map(q=>[mm(q[0]),mm(q[1])]);
@@ -1625,7 +1627,7 @@ function skGeom(L,G){const sk=skOf(L),A=G.A,key=[A.key,G.B.key||'',JSON.stringif
 function geom(L){
  const A=geomA(L),B=geomB(L),G={dio:isDio(L)||isRoom(L),A,B,W:A.W,H:A.H,stand:A.stand,notes:A.notes.concat(L.szNote&&L.szNote[0]==='w'?[L.szNote[1]]:[]),infos:A.infos.concat(L.szNote&&L.szNote[0]==='i'?[L.szNote[1]]:[]),loops:B.loops.map(l=>({p:l.p,cn:l.cn,path:l.path})),ringMerged:B.ringMerged,ndTip:B.ndTip||null};
  const SSx=isSS(L)?ssTpl(L):null;
- if((!A.stand||L.standHole)&&!isCB(L)&&!isND(L)&&!SSx&&!isDT(L)){G.hole={x:L.hole.x,y:L.hole.y,r:SET.holeR,R:SET.ringR,internal:!!A.inHole};if(A.stand&&!A.inHole)G.ringMerged=true;if(A.inHole)G.ringMerged=false}
+ if((!A.stand||L.standHole)&&!isCB(L)&&!isND(L)&&!SSx&&!isDT(L)&&!noHole(L)){G.hole={x:L.hole.x,y:L.hole.y,r:SET.holeR,R:SET.ringR,internal:!!A.inHole};if(A.stand&&!A.inHole)G.ringMerged=true;if(A.inHole)G.ringMerged=false}
  if(!A.stand&&has2(L)&&L.hole2){G.hole2={x:L.hole2.x,y:L.hole2.y,r:h2r(L),R:h2R(L),internal:!!A.inHole2,below:chainBelow(L),screw:isSK(L)};G.ring2Merged=!A.inHole2&&!!B.ring2Merged}
  /* 고객이 칼선을 직접 고치면 주문 옵션 크기 = 칼선 가로+세로 합(촉·고리 제외) */
  if((L.shapes||[]).length&&A.cutBox){const cw=A.cutBox[2]-A.cutBox[0],ch=A.cutBox[3]-A.cutBox[1];G.opt={w:cw,h:ch,sum:Math.ceil(cw+ch)}}
@@ -2293,7 +2295,8 @@ function settingsHTML(L){
  <dl class="kv" style="margin-top:10px"><dt>상품</dt><dd>${esc(plabel(P))}</dd><dt>그림</dt><dd>${f1(G.W)} × ${f1(G.H)} mm</dd><dt>칼선 포함</dt><dd>${f1(G.bbox[2]-G.bbox[0])} × ${f1(G.bbox[3]-G.bbox[1])} mm</dd>${G.opt?`<dt>주문 옵션</dt><dd><b>합 ${G.opt.sum}mm</b> (칼선 ${f1(G.opt.w)}×${f1(G.opt.h)})</dd>`:''}</dl>${G.opt?`<p class="hint">칼선을 직접 고쳐서 크기가 바뀌었어요. 주문 옵션은 칼선 가로+세로 합(촉·고리 제외, 올림)으로 계산하고 파일 이름에도 붙여요.</p>`:''}</div>`;
  if(G.stand)o+=`<div class="sec">키링 타공</div><div class="ib"><label class="cb"><input type="checkbox" id="s_shole" ${L.standHole?'checked':''}>스탠드에 키링 타공 넣기</label>${L.standHole?'':'<p class="hint">고객이 원하면 스탠드에도 고리 타공을 넣을 수 있어요.</p>'}</div>`;
  if(G.hole){o+=`<div class="sec">타공${G.hole.internal?' · 내부 타공':''}<span class="sp"></span><button class="btn ghost sm" id="s_hcx" title="높이는 그대로 두고 좌우 가운데로">가로 가운데</button><button class="btn ghost sm" id="s_hreset" title="맨 위 가운데로">위 가운데</button></div><div class="ib"><div class="grid2"><label class="field">X (mm)<input type="number" step="0.1" id="s_hx" value="${f1(G.hole.x)}"></label><label class="field">Y (mm)<input type="number" step="0.1" id="s_hy" value="${f1(G.hole.y)}"></label></div>
-  ${!G.stand&&!G.hole.internal?`<label class="cb" style="margin-top:10px"><input type="checkbox" id="s_merge" ${L.merge?'checked':''}>고리를 칼선과 합치기</label>`:''}${G.hole.internal?`<div class="iss w" style="margin-top:8px">${ic('alert')}<div><b>내부 타공 (추가 100원)</b>타공이 그림 안에 있어요. 타공 둘레 ${SET.inClear}mm는 그림을 비우고, 화이트는 그보다 ${G.stand?SET.inS:SET.inK}mm 안쪽까지만 들어가요.</div></div>`:''}<p class="hint">작업판의 타공을 끌어서 옮길 수도 있어요. 그림 안으로 옮기면 내부 타공이 돼요.</p></div>`}
+  ${!G.stand&&!G.hole.internal?`<label class="cb" style="margin-top:10px"><input type="checkbox" id="s_merge" ${L.merge?'checked':''}>고리를 칼선과 합치기</label>`:''}${G.hole.internal?`<div class="iss w" style="margin-top:8px">${ic('alert')}<div><b>내부 타공 (추가 100원)</b>타공이 그림 안에 있어요. 타공 둘레 ${SET.inClear}mm는 그림을 비우고, 화이트는 그보다 ${G.stand?SET.inS:SET.inK}mm 안쪽까지만 들어가요.</div></div>`:''}${isKey(L)&&!G.stand?`<div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">${chainAbove(L)?'':'<button class="btn sm" id="s_hoff">타공 빼기</button>'}${chainBelow(L)?'':`<button class="btn sm" id="s_hadd">${L.addHole?'추가한 타공 빼기':'타공 1개 추가'}</button>`}</div>${chainAbove(L)?'<p class="hint">줄줄이로 위 키링에 매달린 키링이라 타공을 뺄 수 없어요.</p>':''}${addHoleOn(L)&&G.hole2&&!chainBelow(L)?`<p class="hint" style="margin-top:8px"><b>추가 타공</b>이 아래쪽에 생겼어요. 작업판에서 끌어 옮기거나 ${chainable(L)?'아래 "줄줄이 키링" 칸에서':'여기서'} 자리를 숫자로 정할 수 있어요.</p>${chainable(L)?'':`<div class="grid2"><label class="field">추가 타공 X (mm)<input type="number" step="0.1" id="s_h2x" value="${f1(G.hole2.x)}"></label><label class="field">추가 타공 Y (mm)<input type="number" step="0.1" id="s_h2y" value="${f1(G.hole2.y)}"></label></div>`}`:''}`:''}<p class="hint">작업판의 타공을 끌어서 옮길 수도 있어요. 그림 안으로 옮기면 내부 타공이 돼요.</p></div>`}
+ else if(noHole(L))o+=`<div class="sec">타공</div><div class="ib"><p class="hint" style="margin:0 0 8px"><b>타공 없이</b> 만들어요. 고리·부자재를 달 수 없어요.</p><button class="btn sm" id="s_hon">타공 넣기</button></div>`;
  if(G.sk){const sk=skOf(L),K=G.sk,opts=(sel,ex)=>S.images.filter(i=>i.id!==L.imageId&&i.id!==L.srcId&&!(ex||[]).includes(i.id)).map(i=>`<option value="${i.id}" ${sel===i.id?'selected':''}>${esc(fname(i.name))}</option>`).join(''),np=sk.parts.length;
   o+=skSideHTML(L,P,sk);o+=`<div class="sec">${G.ss?'앞판':'쉐이커 키링 · 앞판'}</div><div class="ib">${K.warn.map(w=>`<div class="iss w" style="margin-bottom:8px">${ic('alert')}<div>${w}</div></div>`).join('')}
   ${G.ss?`<p class="hint" style="margin:0 0 8px">앞판은 기본이 <b>투명</b>이에요. 그림을 넣으면 인쇄 영역 안에 인쇄돼요(추가금).${G.ss.gacha?' 가챠는 출구 홈과 손잡이 구멍 둘레 2mm를 비워요.':''}</p>`:`<p class="hint" style="margin:0 0 8px">2T 3장을 겹쳐요: <b>앞판</b>(투명 또는 인쇄) · <b>중간판</b>(흔들리는 공간 + 파츠) · <b>뒷판</b>(지금 그림). 위 타공은 O링, 아래 타공(Ø2.88)은 나사로 고정해요.</p>`}
@@ -2341,9 +2344,9 @@ function settingsHTML(L){
    return ch.length>1?`<p class="hint" style="margin:0 0 8px"><b>${ch.length}단 줄줄이</b>: ${ch.map(x=>x===L?`<b>${nm(x)}</b>`:nm(x)).join(' → ')}<br>더 길게 이으려면 맨 아래 키링을 골라 "아래에 이을 키링"을 정해 주세요.</p>`:''})()}
   <label class="field">아래에 이을 키링<select id="s_chain"><option value="0">잇지 않음</option>${opts.map(x=>`<option value="${x.id}" ${bl===x?'selected':''}>${nm(x)}</option>`).join('')}</select></label>
   ${G.hole2?`<div class="grid2" style="margin-top:8px"><label class="field">아래 타공 X (mm)<input type="number" step="0.1" id="s_h2x" value="${f1(G.hole2.x)}"></label><label class="field">아래 타공 Y (mm)<input type="number" step="0.1" id="s_h2y" value="${f1(G.hole2.y)}"></label></div>
-  <label class="field" style="margin-top:8px">O링 연결<select id="s_cring"><option value="silver" ${(L.chainRing||'silver')==='silver'?'selected':''}>실버 O링으로 연결</option><option value="gold" ${L.chainRing==='gold'?'selected':''}>골드 O링으로 연결</option><option value="none" ${L.chainRing==='none'?'selected':''}>타공만 추가 (연결 안 함)</option></select></label>
+  <label class="field" style="margin-top:8px${bl?'':';display:none'}">O링 연결<select id="s_cring"><option value="silver" ${(L.chainRing||'silver')==='silver'?'selected':''}>실버 O링으로 연결</option><option value="gold" ${L.chainRing==='gold'?'selected':''}>골드 O링으로 연결</option><option value="none" ${L.chainRing==='none'?'selected':''}>타공만 추가 (연결 안 함)</option></select></label>
   ${G.hole2.internal?`<div class="iss w" style="margin-top:8px">${ic('alert')}<div><b>내부 타공 (추가 100원)</b>아래 타공이 그림 안에 있어요.</div></div>`:''}
-  ${(+bl.qty||1)!==(+L.qty||1)?`<div class="iss w" style="margin-top:8px">${ic('alert')}<div><b>수량이 달라요</b>이 키링 ${+L.qty||1}개, 아래 키링 ${+bl.qty||1}개예요. 줄줄이로 잇는 개수를 확인해 주세요.</div></div>`:''}`:''}
+  ${bl&&(+bl.qty||1)!==(+L.qty||1)?`<div class="iss w" style="margin-top:8px">${ic('alert')}<div><b>수량이 달라요</b>이 키링 ${+L.qty||1}개, 아래 키링 ${+bl.qty||1}개예요. 줄줄이로 잇는 개수를 확인해 주세요.</div></div>`:''}`:''}
   <p class="hint">3단·4단처럼 계속 이을 수 있어요. 위 타공은 부자재(고리)나 윗 키링 O링용, 아래 타공은 다음 키링과 잇는 O링용이에요. 아래 타공도 끌어서 옮길 수 있어요. 3D에서 이어진 모습을 볼 수 있어요.</p></div>`}
  if(G.stand){const t=G.tab,b=G.baseP;
   o+=`<div class="sec">촉<span class="sp"></span><button class="btn ghost sm" id="s_treset">자동 위치</button></div><div class="ib"><div class="grid2"><label class="field">폭<select id="s_tabw"><option value="0">자동 (${t.auto?t.w:'-'}mm)</option>${[5,10,15,20,30].map(v=>`<option value="${v}" ${!t.auto&&t.w===v?'selected':''}>${v} mm</option>`).join('')}</select></label><label class="field">X 가운데 (mm)<input type="number" step="0.1" id="s_tx" value="${f1(t.x)}"></label></div>
@@ -2433,7 +2436,9 @@ view.addEventListener('click',e=>{if(S.step!==4)return;
    if(id0==='xss'||id0==='xc24'||id0==='xord'){const nh=S.links.find(hwUnset);if(nh){S.selLink=nh.id;if(S.view!=='2d'&&S.view!=='3d')S.view='2d';render();toast('부자재를 골라 주세요 — 필요 없으면 "선택 안 함"을 골라요');setTimeout(()=>{const q=document.getElementById('s_hwb');if(q){q.closest('.hwq')?.classList.add('shake');q.focus()}},60);return}}
    if(id0==='xss'){openSS();return}if(id0==='xc24'){openSS('c24');return}if(id0==='xord'){orderSave();return}if(id0==='xai'){if(typeof exportAI==='function')exportAI();return}if(typeof exportPDF==='function')exportPDF(id0==='xzip');return}}
  const L=getLink(S.selLink);if(!L)return;const id=e.target.closest('button')?.id;
- if(id==='s_hreset'){L.hole=null;L._B=null;refresh4()}
+ if(id==='s_hoff'||id==='s_hon'){L.noHole=id==='s_hoff';if(L.noHole){L.addHole=false;L.chainBelow=null}L.hole2=null;L._A=null;L._B=null;render();toast(L.noHole?'타공을 뺐어요 — 고리·부자재 없이 만들어요':'타공을 다시 넣었어요');return}
+  if(id==='s_hadd'){L.addHole=!L.addHole;L.hole2=null;L._A=null;L._B=null;render();toast(L.addHole?'아래쪽에 타공을 하나 더 넣었어요 — 끌어서 옮길 수 있어요':'추가한 타공을 뺐어요');return}
+  if(id==='s_hreset'){L.hole=null;L._B=null;refresh4()}
  if(id==='s_h2reset'){L.hole2=null;L._A=null;L._B=null;refresh4()}
  if(id==='s_bpreset'&&L.basePrint){const b2={...L.basePrint};delete b2.dx;delete b2.dy;delete b2.z;L.basePrint=b2;refresh4();toast('받침대 그림을 처음 자리·크기로 되돌렸어요')}
  if(id==='s_hcx'&&L.hole){L.hole={...L.hole,x:dims(L).W/2};L._B=null;refresh4()}
@@ -2681,6 +2686,8 @@ function ssItem(L){const P=getProd(L.productId),G=geom(L),{W,H}=dims(L),sum=G.op
  if(sp.cb){if(L.cbFront)extra.push(['4. 인쇄면 옵션(미선택시후면인쇄)','아크릴 전면에 인쇄','1개']);if(L.roly)extra.push(['6. 하단 칼선 라운드 변경','변경할 이미지 개수 만큼 추가','1개']);if(marginOf(L)===4)extra.push(['5. 칼선 여백 확장','칼선 여백 4mm로 확장 (주문 수량과 동일하게 추가)',`${qty}개`])}
  {const h=hwOf(L);if(!stand&&P.kind==='키링'&&h.k!=='none'&&!chainAbove(L))extra.push(['4. 부자재조립(미선택시아크릴만발송)',P.thick===5&&h.nm5?h.nm5:h.nm,`${qty}개`])}
  /* 줄줄이: 아래에 키링을 다는 키링마다 — O링으로 이어 주면 "O링 연결 1회", 고객이 직접 이으면 "타공만 추가". 3단·4단은 이어지는 곳마다 1회씩 */
+ if(G.hole2&&!G.hole2.below&&addHoleOn(L)){extra.push(['8. 줄줄이 키링 변경','줄줄이 키링 변경(타공만 추가)',`${qty}개`]);if(G.hole2.internal)extra.push([sp.extra,'추가비용 (100원) — 추가 내부 타공',`${qty}개`])}
+ if(noHole(L))warn.push('타공 없이 만드는 키링이에요. 주문할 때 요청사항에 "타공 없음"이라고 적어 주세요.');
  if(G.hole2&&G.hole2.below){if(L.chainRing==='none')extra.push(['8. 줄줄이 키링 변경','줄줄이 키링 변경(타공만 추가)',`${qty}개`]);
   else extra.push(['8. 줄줄이 키링 변경',`줄줄이 키링 ${L.chainRing==='gold'?'골드':'실버'} O링 연결 1회(원하시는 개수대로 추가)`,`${qty}개`]);
   if(G.hole2.internal)extra.push([sp.extra,'추가비용 (100원) — 아래 내부 타공',`${qty}개`]);
@@ -3198,7 +3205,7 @@ function draw2D(){
  if(G.hole){const h=G.hole;if(!G.ringMerged&&!h.internal)o+=`<circle cx="${h.x}" cy="${h.y}" r="${h.R}" fill="none" stroke="${CUT}" stroke-width="${1.5*u}"/>`;
   o+=`<g id="hc" transform="translate(0 0)"><circle cx="${h.x}" cy="${h.y}" r="${h.r}" fill="var(--canvas)" stroke="none"/><path d="${svgD(holeSegs(h)).replace(/Z$/,'')}" fill="none" stroke="#F08A00" stroke-width="${1.5*u}"/></g><circle class="h" id="hh" cx="${h.x}" cy="${h.y}" r="${h.R+0.8}" fill="transparent" stroke="${A}" stroke-width="${u}"/>`}
  if(G.hole2){const h=G.hole2;if(!G.ring2Merged&&!h.internal)o+=`<circle cx="${h.x}" cy="${h.y}" r="${h.R}" fill="none" stroke="${CUT}" stroke-width="${1.5*u}"/>`;
-  o+=`<g id="hc2"><circle cx="${h.x}" cy="${h.y}" r="${h.r}" fill="var(--canvas)" stroke="none"/><path d="${svgD(holeSegs(h)).replace(/Z$/,'')}" fill="none" stroke="#F08A00" stroke-width="${1.5*u}"/></g><circle class="h" id="hh2" cx="${h.x}" cy="${h.y}" r="${h.R+0.8}" fill="transparent" stroke="${A}" stroke-width="${u}"/><text x="${h.x+h.R+2}" y="${h.y+1.2}" font-size="${11*u}" fill="currentColor" opacity=".7">${h.below?'아래: '+esc(fname(getImg(h.below.imageId).name)):'나사 타공 Ø'+(h.r*2).toFixed(2)}</text>`}
+  o+=`<g id="hc2"><circle cx="${h.x}" cy="${h.y}" r="${h.r}" fill="var(--canvas)" stroke="none"/><path d="${svgD(holeSegs(h)).replace(/Z$/,'')}" fill="none" stroke="#F08A00" stroke-width="${1.5*u}"/></g><circle class="h" id="hh2" cx="${h.x}" cy="${h.y}" r="${h.R+0.8}" fill="transparent" stroke="${A}" stroke-width="${u}"/><text x="${h.x+h.R+2}" y="${h.y+1.2}" font-size="${11*u}" fill="currentColor" opacity=".7">${h.below?'아래: '+esc(fname(getImg(h.below.imageId).name)):h.screw?'나사 타공 Ø'+(h.r*2).toFixed(2):'추가 타공'}</text>`}
  if(G.sk){const K=G.sk,P2=K.P,FL='light-dark(rgba(255,255,255,.8),rgba(255,255,255,.2))',ob=[G.hole,G.hole2].filter(Boolean),hl=dx=>ob.map(h=>`<path d="${svgD(holeSegs({...h,x:h.x+dx})).replace(/Z$/,'')}" fill="none" stroke="#F08A00" stroke-width="${1.5*u}"/>`).join(''),
    od=l=>{let d=`M${l[0][0].toFixed(3)} ${l[0][1].toFixed(3)}`;for(let i=1;i<l.length;i++)d+=`L${l[i][0].toFixed(3)} ${l[i][1].toFixed(3)}`;return d},yl=G.bbox[3]+7;
   const fi=K.front?getImg(K.front):null,ff=fi?skFit(fi,G.W,G.H,L):null,SSp=G.ss?G.ss.plates:null,cF=SSp?svgD(SSp.f.path):cutD,cM=SSp?svgD(SSp.m.path):cutD,ldp=pl=>pl&&pl.lead?`<path d="M${pl.lead.start[0]} ${pl.lead.start[1]}L${pl.lead.corner[0]} ${pl.lead.corner[1]}" stroke="${CUT}" stroke-width="${1.5*u}" fill="none"/>`:'',
@@ -3639,13 +3646,13 @@ function itemNameOrd(L){const o=S.custOrder,img=getImg(L.imageId),P=getProd(L.pr
   const size=G&&G.dtf?`${G.dtf.k}${G.dtf.s}x${G.dtf.s}`:it&&it.step?`${it.step}mm`:G&&G.ss?G.ss.nm.replace(/\s/g,''):it&&it.sum?`${Math.round(it.sum)}mm`:'';
   let nm=safe(fname(img.name));const pp=nm.split('_');if(/^\d{4}-\d{2}$/.test(pp[0])&&pp.length>=4&&/\d+\s*개$/.test(pp[pp.length-1])){const mid=pp.slice(1,-1);const si=mid.findIndex(t=>/^\d{2,3}\s*mm/i.test(t)||/^[SML]\d+x\d+$/.test(t));nm=(si>=0?mid.slice(si+1):mid.slice(1)).join('_')||mid.join('_')}
   else nm=nm.replace(/^\d{4}-\d{2}[_\s-]*/,'').replace(/[_\s-]*\d{2,3}\s*mm\s*(이하)?/gi,'').replace(/[_\s-]*\d+\s*개$/,'');nm=nm||'이미지';
-  const ex=[G&&G.hole&&G.hole.internal?'내부타공':'',G&&G.hole2&&G.hole2.below?'줄줄이':'',G&&G.sk?`파츠${(G.sk.parts||[]).length}`:''].filter(Boolean);
+  const ex=[G&&G.hole&&G.hole.internal?'내부타공':'',G&&G.hole2&&G.hole2.below?'줄줄이':'',noHole(L)?'타공없음':'',addHoleOn(L)&&!chainBelow(L)?'타공추가':'',G&&G.sk?`파츠${(G.sk.parts||[]).length}`:''].filter(Boolean);
   const q=G&&G.dtf?`${L.qty}매`:`${isRoomP(P)?(roomOf(P).qty||1):L.qty}개`;
   return [o.no,prod,size,nm+(ex.length?`(${ex.join(',')})`:''),q].filter(Boolean).join('_')}finally{itemName._in=false}}
 function itemName(L){if(typeof S!=='undefined'&&S.custOrder&&S.custOrder.no){const n=itemNameOrd(L);if(n)return n}const img=getImg(L.imageId),P=getProd(L.productId);
  const main=safe(fname(img.name)).replace(/[_\s-]*\d{2,3}\s*mm\s*(이하)?/gi,'').replace(/[_\s-]*\d+\s*개/g,'')||'이미지';
  let G=null;try{G=geom(L)}catch(e){}if(G&&G.dtf)return `${pre()}${main}_DTF스티커_${G.dtf.k}${G.dtf.s}x${G.dtf.s}_${L.qty}매`;const sz=G&&G.ss?G.ss.nm.replace(/\s/g,''):G&&G.opt?`칼선${G.opt.sum}mm`:sizeLabel(L);
- return `${pre()}${main}_${P.name.replace(/\s/g,'')}_${P.side}${catOf(P).joint?'_'+(P.joint?'접합':'비접합'):''}_${sz}${G&&G.hole&&G.hole.internal?'_내부타공':''}${G&&G.sk?`_파츠${(G.sk.parts||[]).length}${G.sk.front?'_앞판인쇄':''}`:''}${G&&G.nd?`_받침대${G.nd.D}${G.slot.internal?'_내부타공':''}${L.basePrint&&L.basePrint.img?'_받침대인쇄':''}${G.nd.chop?'_젓가락'+(G.nd.chop.k==='S'?'소형':'중형'):''}`:''}${G&&G.hole2&&G.hole2.below?'_줄줄이':''}_${isRoomP(P)?(roomOf(P).qty||1):L.qty}개`}
+ return `${pre()}${main}_${P.name.replace(/\s/g,'')}_${P.side}${catOf(P).joint?'_'+(P.joint?'접합':'비접합'):''}_${sz}${G&&G.hole&&G.hole.internal?'_내부타공':''}${G&&G.sk?`_파츠${(G.sk.parts||[]).length}${G.sk.front?'_앞판인쇄':''}`:''}${G&&G.nd?`_받침대${G.nd.D}${G.slot.internal?'_내부타공':''}${L.basePrint&&L.basePrint.img?'_받침대인쇄':''}${G.nd.chop?'_젓가락'+(G.nd.chop.k==='S'?'소형':'중형'):''}`:''}${G&&G.hole2&&G.hole2.below?'_줄줄이':''}${noHole(L)?'_타공없음':''}${addHoleOn(L)&&!chainBelow(L)?'_타공추가':''}_${isRoomP(P)?(roomOf(P).qty||1):L.qty}개`}
 const baseName=g=>g.dio?`${pre()}디오라마받침대_${SHAPE_NM[g.b.shape]}${Math.round(g.b.w)}x${Math.round(g.b.h)}_스탠드${g.n}개_${g.b.t}T${g.print?'_인쇄_'+g.pname:''}_${g.qty}개`:`${pre()}받침대_${g.sname?g.sname+'_':''}${SHAPE_NM[g.b.shape]}${g.b.shape==='F'?Math.round(g.b.realW)+'x'+Math.round(g.b.realH):g.b.w+'x'+g.b.h}_촉${g.tabW}mm_${g.b.t}T${g.joint?'_접합':''}${g.print?'_인쇄_'+g.pname:''}${g.b.sx||g.b.sy?`_홈${g.b.sx?(g.b.sx>0?'R':'L')+Math.abs(g.b.sx):''}${g.b.sy?(g.b.sy>0?'F':'B')+Math.abs(g.b.sy):''}`:''}_${g.qty}개`;
 function exportSummary(){const el=$('#fnprev');if(!el||S.step!==4)return;let bg=[];try{bg=baseGroups()}catch(e){console.error(e)}
  const onSheet=roomPlacedIds(),names=S.products.filter(isRoomP).map(roomName).concat(S.links.filter(l=>!onSheet.has(l.id)).map(itemName));
