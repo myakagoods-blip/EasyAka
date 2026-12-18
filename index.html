@@ -1237,7 +1237,7 @@ function geomA(L){
   if(x0<ox0||x1>ox1)A.infos.push('바닥에 거의 닿은 발끝(1mm 이내)까지 바닥선을 넓혀 평평하게 맞췄어요. 스탠드가 흔들리지 않게 하려는 거예요.');
   /* (12/18 플슈님 1218-02) 직원이 바닥 띠의 좌우 끝을 끌어 정한 경우: 그 폭 그대로(자동 줄이기·넓히기 대신). 그림 밖으로 나간 곳은 2mm 높이 띠로 채움 */
   const man=L.flatX0!=null&&L.flatX1!=null;if(man){const gi=v=>Math.round(v/c+ox-0.5);x0=Math.max(1,Math.min(gw-2,gi(Math.min(+L.flatX0,+L.flatX1))));x1=Math.max(1,Math.min(gw-2,gi(Math.max(+L.flatX0,+L.flatX1))));if(x1-x0<Math.round(8/c))x1=Math.min(gw-2,x0+Math.round(8/c))}
-  const out=cut.slice();let fillTop=bottom;const bandH=Math.round(2/c);
+  const out=cut.slice();let fillTop=bottom;const bandH=Math.round(6/c);
   for(let x=x0;x<=x1;x++){if(colB[x]<0){if(man)for(let y=bottom;y>bottom-bandH&&y>=0;y--)out[y*gw+x]=1;continue}let y=bottom;while(y>=0&&!cut[y*gw+x]){out[y*gw+x]=1;y--}if(y+1<fillTop)fillTop=y+1}
   A.flat={x0:mm(x0)-c/2,x1:mm(x1)+c/2,y:mm(bottom)+c/2,man};
   const added=new Uint8Array(gw*gh);for(let i=0;i<added.length;i++)added[i]=out[i]&&!cut[i]?1:0;
@@ -1459,8 +1459,21 @@ function geomB(L){
   for(let i=0;i<n;i++){if(!on[i]||on[(i-1+n)%n])continue;let j=i,len=0;while(on[(j+1)%n]&&len<n){j=(j+1)%n;len++}const Lg=Math.abs(r[j][0]-r[i][0]);if(Lg>bl){bl=Lg;bs=i;B._e=j}}
   if(bs>=0){const e=B._e,a=[r[bs][0],base],b=[r[e][0],base],rest=[];for(let k=e;;k=(k+1)%n){rest.push(r[k]);if(k===bs)break}
    rest[0]=b;rest[rest.length-1]=a;{const sr=smoothLoop(rest,false,A).slice();rest.length=0;rest.push(...sr);rest[0]=b;rest[rest.length-1]=a}
-   const sm=rdpOpen(rest,err);const p=[a,b,...sm.slice(1,-1)],cn=p.map((_,k)=>k<2?1:0);
-   B.loops[0]={p,cn};B.restSegs=fitOpen(rest,err);B.base=base;B.flatI=0;B.fx0=Math.min(a[0],b[0]);B.fx1=Math.max(a[0],b[0])}
+   /* (12/18 플슈님) 바닥 양 끝 모서리를 진짜 원호로 둥글림: 격자 계산으로는 모서리가 비스듬히 깎인 모양(모따기)이 되어 각져 보였음.
+      옆선이 곧게 내려온다고 보고(모서리 위쪽 접선) 바닥선과 만나는 꼭짓점을 구한 뒤 반지름 R(기본 SET.standR, 자리가 좁으면 줄임)로 이음 */
+   const fil=(arr,ux)=>{const C0=arr[0],flat=Math.abs(a[0]-b[0]);for(const R0 of [SET.standR||2.5,2,1.5,1]){const Hh=R0+1.2;let i1=-1,acc=0;for(let k=1;k<arr.length;k++){acc+=Math.hypot(arr[k][0]-arr[k-1][0],arr[k][1]-arr[k-1][1]);if(acc>14)break;if(base-arr[k][1]>=Hh){i1=k;break}}if(i1<0)continue;
+     let i2=i1,ac2=0;while(i2<arr.length-1&&ac2<1.5){ac2+=Math.hypot(arr[i2+1][0]-arr[i2][0],arr[i2+1][1]-arr[i2][1]);i2++}if(i2===i1)continue;
+     const P=arr[i1],dl=Math.hypot(arr[i2][0]-P[0],arr[i2][1]-P[1])||1,d=[(arr[i2][0]-P[0])/dl,(arr[i2][1]-P[1])/dl];if(d[1]>-0.2)continue;
+     const t=(base-P[1])/d[1],C=[P[0]+t*d[0],base];if(Math.abs(C[0]-C0[0])>5)continue;
+     const cs=Math.max(-1,Math.min(1,ux*d[0])),th=Math.acos(cs);if(th<0.6||th>2.97)continue;let R=R0,dt=Math.max(R/Math.tan(th/2),2.5);R=dt*Math.tan(th/2);const room=Math.min(Math.hypot(P[0]-C[0],P[1]-C[1]),flat*0.3);if(dt>room){dt=room;R=dt*Math.tan(th/2)}if(R<0.6)continue;
+     const T1=[C[0]+ux*dt,base],T2=[C[0]+d[0]*dt,C[1]+d[1]*dt],kk=4/3*Math.tan((Math.PI-th)/4)*R,c1=[T1[0]-ux*kk,base],c2=[T2[0]-d[0]*kk,T2[1]-d[1]*kk],pts=[];for(let q=1;q<=8;q++)pts.push(bez(T1,c1,c2,T2,q/8));
+     return {i1,T1,T2,c1,c2,pts,R}}return null};
+   const sgn=a[0]>b[0]?1:-1,fb=fil(rest,sgn),ra=rest.slice().reverse(),fa=fil(ra,-sgn);
+   let mid=rest.slice(fb?fb.i1:0,fa?rest.length-fa.i1:rest.length);if(fb)mid.unshift(fb.T2);if(fa)mid.push(fa.T2);
+   if(mid.length<4){mid=rest}
+   const useB=fb&&mid!==rest,useA=fa&&mid!==rest,a2=useA?fa.T1:a,b2=useB?fb.T1:b;
+   const sm=rdpOpen(mid,err);const p=[a2,b2,...(useB?fb.pts:[]),...sm.slice(1,-1),...(useA?fa.pts.slice().reverse():[])],cn=p.map((_,k)=>k<2?1:0);
+   B.loops[0]={p,cn};B.restSegs=(useB?[['C',fb.c1,fb.c2,fb.T2]]:[]).concat(fitOpen(mid,err),useA?[['C',fa.c2,fa.c1,fa.T1]]:[]);B.base=base;B.flatI=0;B.fx0=Math.min(a2[0],b2[0]);B.fx1=Math.max(a2[0],b2[0]);B.cornerR=[useB?fb.R:0,useA?fa.R:0]}
   else{B.base=base;B.flatI=-1;B.fx0=A.baseCx-5;B.fx1=A.baseCx+5}
  }
  L._B=B;return B}
@@ -3186,8 +3199,8 @@ function draw2D(){
  for(const j of G.joints||[]){const hx=j.x+j.bis[0]*j.r*0.45,hy=j.y+j.bis[1]*j.r*0.45;o+=`<g class="jh" data-ji="${j.i}" style="cursor:grab"><circle cx="${hx}" cy="${hy}" r="${7*u}" fill="transparent"/><circle class="jd" cx="${hx}" cy="${hy}" r="${3.2*u}" fill="${j.r>0.05?'#16A34A':'#fff'}" stroke="#16A34A" stroke-width="${1.4*u}"/></g>`}
  if(G.tab){const t=G.tab,b=G.baseP;
   o+=`<rect class="ht" id="th" x="${t.x-t.w/2}" y="${t.base}" width="${t.w}" height="${t.h}" fill="transparent" stroke="${A}" stroke-width="${u}"/>`;
-  {const F=G.A.flat;if(F&&!G.dio&&FLATDRAG)for(const sd of [0,1]){const fx=sd?F.x1:F.x0;o+=`<g class="fh" data-fs="${sd}" style="cursor:ew-resize"><title>끌어서 바닥 폭 바꾸기 · 두 번 누르면 자동으로</title><rect x="${fx-6*u}" y="${F.y-14*u}" width="${12*u}" height="${18*u}" fill="transparent"/><path pointer-events="none" d="M${fx} ${F.y-10*u}V${F.y+2*u}" stroke="#E11D74" stroke-width="${2*u}"/><path pointer-events="none" d="M${fx+(sd?3:-3)*u} ${F.y-7*u}l${(sd?4:-4)*u} ${3*u}l${(sd?-4:4)*u} ${3*u}" fill="#E11D74"/></g>`}
-   if(F&&F.man&&!G.dio&&FLATDRAG)o+=`<text pointer-events="none" x="${(F.x0+F.x1)/2}" y="${F.y-12*u}" font-size="${10*u}" text-anchor="middle" fill="#E11D74">바닥 폭 ${f1(F.x1-F.x0)}mm (직접)</text>`}
+  {const F=G.A.flat;if(F&&!G.dio&&FLATDRAG){for(const sd of [0,1]){const fx=sd?F.x1:F.x0,kx=fx+(sd?13:-13)*u,ky=F.y-3*u,tri=(dx)=>`M${kx+dx*5.5*u} ${ky}l${-dx*3.5*u} ${-3*u}v${6*u}z`;o+=`<g class="fh" data-fs="${sd}" style="cursor:ew-resize"><title>좌우로 끌어서 바닥 폭 바꾸기 · 두 번 누르면 자동으로</title><circle cx="${kx}" cy="${ky}" r="${13*u}" fill="transparent"/><circle pointer-events="none" cx="${kx}" cy="${ky}" r="${8.5*u}" fill="#fff" stroke="#111827" stroke-width="${1.4*u}"/><path pointer-events="none" d="${tri(1)}${tri(-1)}" fill="#111827"/><path pointer-events="none" d="M${kx-2*u} ${ky}h${4*u}" stroke="#111827" stroke-width="${1.2*u}"/></g>`}
+   o+=`<text pointer-events="none" x="${F.x0-24*u}" y="${F.y+16*u}" font-size="${11.5*u}" text-anchor="end" fill="#111827" stroke="#fff" stroke-width="${3*u}" paint-order="stroke" font-weight="600">바닥 폭 ${f1(F.x1-F.x0)}mm${F.man?' (직접)':''}</text>`}}
   for(const [hx,hy] of [[t.x-t.w/2,t.base+t.h/2],[t.x+t.w/2,t.base+t.h/2]])o+=`<rect class="ht hd" x="${hx-3*u}" y="${hy-3*u}" width="${6*u}" height="${6*u}" fill="#fff" stroke="${A}" stroke-width="${u}" pointer-events="none"/>`;
   if(G.dio)o+=`<text x="${t.x}" y="${t.base+t.h+6}" font-size="${12*u}" text-anchor="middle" fill="currentColor" opacity=".7">${isRoom(L)?(L.rrole==='ceil'?'룸 천장 홈에 꽂혀요 (천장 위에 세워요)':'룸 바닥 홈에 꽂혀요'):'디오라마 받침대에 꽂혀요'}</text>`;else{
   const bpc=basePrintOf(L,G);if(bpc&&!bpc.url)bpc.url=bpc.cv.toDataURL();
@@ -3241,10 +3254,10 @@ function draw2D(){
   ndp.onpointermove=ev=>{if(!st)return;const off=Math.round(Math.max(-n.lim,Math.min(n.lim,st[1]-(pt(ev).x-st[0])))*10)/10;L.ndTab=off;const cx=G.slot.x-off,bp=ndBasePath(n.D,off);ndp.setAttribute('d',svgD(movePath(bp.path,cx,n.by)));const ld=$('#ndl',board);if(ld&&bp.lead)ld.setAttribute('d',`M${bp.lead.start[0]+cx} ${bp.lead.start[1]+n.by}L${bp.lead.corner[0]+cx} ${bp.lead.corner[1]+n.by}`);for(const id of ['#ndtx','#ndtx2']){const t=$(id,board);if(t)t.setAttribute('x',cx)}};
   ndp.onpointerup=()=>{if(!st)return;st=null;refresh4()}}
  /* (12/18) 바닥 띠 좌우 끝 끌기: 끄는 동안은 점선으로 보여 주고, 손을 떼면 다시 계산 */
- for(const fh of board.querySelectorAll('.fh')){const sd=+fh.dataset.fs;let on=false,gl=null,f0=null;
-  fh.onpointerdown=ev=>{ev.stopPropagation();fh.setPointerCapture(ev.pointerId);on=true;const F=geom(L).A.flat;f0=F;if(L.flatX0==null||L.flatX1==null){L.flatX0=F.x0;L.flatX1=F.x1}
+ for(const fh of board.querySelectorAll('.fh')){const sd=+fh.dataset.fs;let on=false,gl=null,f0=null,gx=0;
+  fh.onpointerdown=ev=>{ev.stopPropagation();fh.setPointerCapture(ev.pointerId);on=true;const F=geom(L).A.flat;f0=F;gx=(sd?F.x1:F.x0)-pt(ev).x;if(L.flatX0==null||L.flatX1==null){L.flatX0=F.x0;L.flatX1=F.x1}
    gl=document.createElementNS('http://www.w3.org/2000/svg','line');gl.setAttribute('stroke','#E11D74');gl.setAttribute('stroke-dasharray','3 2');gl.setAttribute('stroke-width','0.6');gl.setAttribute('y1',F.y);gl.setAttribute('y2',F.y);gl.setAttribute('x1',L.flatX0);gl.setAttribute('x2',L.flatX1);fh.parentNode.appendChild(gl)};
-  fh.onpointermove=ev=>{if(!on)return;const x=pt(ev).x;if(sd)L.flatX1=Math.max(+L.flatX0+8,x);else L.flatX0=Math.min(+L.flatX1-8,x);gl.setAttribute('x1',L.flatX0);gl.setAttribute('x2',L.flatX1);fh.setAttribute('transform',`translate(${(sd?L.flatX1:L.flatX0)-(sd?f0.x1:f0.x0)} 0)`)};
+  fh.onpointermove=ev=>{if(!on)return;const x=pt(ev).x+gx;if(sd)L.flatX1=Math.max(+L.flatX0+8,x);else L.flatX0=Math.min(+L.flatX1-8,x);gl.setAttribute('x1',L.flatX0);gl.setAttribute('x2',L.flatX1);fh.setAttribute('transform',`translate(${(sd?L.flatX1:L.flatX0)-(sd?f0.x1:f0.x0)} 0)`)};
   fh.onpointerup=()=>{if(!on)return;on=false;L.flatX0=Math.round(L.flatX0*10)/10;L.flatX1=Math.round(L.flatX1*10)/10;L._A=null;L._B=null;refresh4();toast(`바닥 폭을 ${f1(L.flatX1-L.flatX0)}mm로 바꿨어요 · 끝을 두 번 누르면 자동으로 돌아가요`)};
   fh.ondblclick=ev=>{ev.stopPropagation();L.flatX0=null;L.flatX1=null;L._A=null;L._B=null;refresh4();toast('바닥 폭을 자동으로 돌렸어요')}}
  const th=$('#th',board);if(th){let off=null,raf=0;
