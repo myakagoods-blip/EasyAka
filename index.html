@@ -1192,11 +1192,13 @@ function geomA(L){
     /* 타공 띠(폭 그대로)를 그 방향으로 밀어 볼 때, 띠의 절반 이상이 그림에 닿을 때까지의 거리. 25mm 안에 없으면 그 방향은 안 씀(멀리 있는 작은 점·잔여물 무시) */
     reach=(dx,dy)=>{const half=dx?hb:wb;for(let k=1;k<=cap;k++){let n=0,t=0;for(let o=-half;o<=half;o++){const x=gx+dx*k+(dx?0:o),y=gy+dy*k+(dx?o:0);if(x<0||y<0||x>=gw||y>=gh)continue;t++;if(cut[y*gw+x])n++}if(t&&n>=t*0.5)return k}return 1e9};
    const dh=reach(sh,0),du=reach(0,-1),dd=reach(0,1),dv=Math.min(du,dd);if(dv<dh)vdir=du<=dd?-1:1}
-  if(out0&&vdir){const xl=sl.x-ND.w/2-ND.edge,xr=sl.x+ND.w/2+ND.edge,yo=sl.y-vdir*(ND.h/2+ND.edge),r=4,x0=Math.max(0,gi(xl)),x1=Math.min(gw-1,gi(xr)-1+1);
+  if(out0&&vdir){const xl=sl.x-ND.w/2-ND.edge,xr=sl.x+ND.w/2+ND.edge,yo=sl.y-vdir*(ND.h/2+ND.edge),r=Math.min(6,(xr-xl)/2),x0=Math.max(0,gi(xl)),x1=Math.min(gw-1,gi(xr)-1+1);
    const ys=gi(yo)-(vdir<0?0:1),yLim=ys+vdir*Math.round((ND.h+2*ND.edge+30)/c);for(let y=ys;y>=0&&y<gh&&(y-yLim)*vdir<0;y+=vdir){const py=mm(y);let full=true,hit=0,tt=0;
     for(let x=x0;x<x1;x++){const px=mm(x),dy=-vdir*(py-yo)*-1,dyo=vdir>0?(yo+r)-py:py-(yo-r),dxL=xl+r-px,dxR=px-(xr-r);if(dyo>0&&((dxL>0&&dxL*dxL+dyo*dyo>r*r)||(dxR>0&&dxR*dxR+dyo*dyo>r*r)))continue;if(!cut[y*gw+x])full=false;else hit++;tt++;lm[y*gw+x]=1}
     for(let x=x0;x<x1;x++)if(lm[y*gw+x])cut[y*gw+x]=1;if(vdir*(py-sl.y)>ND.h/2&&(full||hit>=tt*0.5))break}
-   {const rr=2.5/c,reg=dilate(lm,gw,gh,4/c),cl2=erode(dilate(cut,gw,gh,rr),gw,gh,rr);for(let i=0;i<cut.length;i++)if(reg[i]&&cl2[i])cut[i]=1} /* 귀 옆이 윤곽과 만나는 곳의 좁은 틈·뾰족한 곳을 메움 */}
+   {const rr=2.5/c,reg=dilate(lm,gw,gh,4/c),cl2=erode(dilate(cut,gw,gh,rr),gw,gh,rr);for(let i=0;i<cut.length;i++)if(reg[i]&&cl2[i])cut[i]=1} /* 귀 옆이 윤곽과 만나는 곳의 좁은 틈·뾰족한 곳을 메움 */
+   /* (12/18 플슈님) 위·아래로 붙인 귀도 옆 귀처럼 칼선을 반듯한 세로선 + 둥근 바깥 끝으로 다시 그림(키링 타공처럼 타공 둘레 모양이 찌그러지지 않게) */
+   var ndLobe={v:true,s:-vdir,yt:mm(x0)-c/2,yb:mm(x1)-c/2,xo:yo,r}}
   else if(out0){/* 바깥 타공: 타공 둘레 5mm 띠를 본체까지 곧게 뻗어 붙임 — 위·아래 선은 반듯한 가로선, 본체와 만나는 곳은 직각(플슈님 11/30). 바깥 끝 모서리만 둥글게(작업 파일 기준 반지름 6) */
    const s0=sl.x>=(cnt?(sx/cnt+0.5)*c:W/2)?1:-1,yt=sl.y-ND.h/2-ND.edge,yb=sl.y+ND.h/2+ND.edge,xo=sl.x+s0*(ND.w/2+ND.edge),r=Math.min(6,(yb-yt)/2),y0=Math.max(0,gi(yt)),y1=Math.min(gh-1,gi(yb)-1+1),xin=cnt?sx/cnt+ox:gw/2;
    for(let x=gi(xo)-(s0>0?1:0);s0>0?x>=Math.max(0,Math.round(xin)):x<=Math.min(gw-1,Math.round(xin));x-=s0){if(x<0||x>=gw)continue;const px=mm(x);let full=true;
@@ -1441,7 +1443,7 @@ function geomB(L){
    B.loops=r2.map(l=>({p:rdp(l,err),cn:null,path:fitClosed(l,err)}));for(const g of rings){if(g.k===1)B.ringMerged=true;else B.ring2Merged=true}}
   else{B.loops[0].path=mr.path;B.joints=mr.joints||[];rings.forEach((g,i)=>{if(g.k===1)B.ringMerged=mr.merged[i];else B.ring2Merged=mr.merged[i]})}}}
  /* 누들 바깥 타공 귀: 윤곽에서 귀 부분을 떼어 내고, 반듯한 가로선 + 둥근 바깥 끝으로 다시 그림. 나머지 윤곽만 매끄럽게 */
- if(A.ndLobe&&raw.length){const N=A.ndLobe,r=raw[0],n=r.length,tol=2.5*c,inb=q=>q[1]>=N.yt-tol&&q[1]<=N.yb+tol;let o=-1;
+ if(A.ndLobe&&raw.length){const NV=!!A.ndLobe.v,TP=q=>[q[1],q[0]];if(NV)raw[0]=raw[0].map(TP);const N=A.ndLobe,r=raw[0],n=r.length,tol=2.5*c,inb=q=>q[1]>=N.yt-tol&&q[1]<=N.yb+tol&&N.s*(q[0]-N.xo)<=tol;/* 귀 바깥 끝보다 더 바깥(반대편 그림)은 귀가 아님 */let o=-1;
   for(let i=0;i<n;i++)if(inb(r[i])&&(o<0||N.s*r[i][0]>N.s*r[o][0]))o=i;
   const walk=d=>{let k=o;for(let t=0;t<n;t++){const nx=(k+d+n)%n;if(!inb(r[nx]))return k;k=nx}return -1};
   const i1=walk(1),i2=walk(-1);
@@ -1460,7 +1462,9 @@ function geomB(L){
      up=[['L',[xc,N.yb]],['C',[xc+s0*kk,N.yb],[N.xo,N.yb-R+kk],[N.xo,N.yb-R]],['L',[N.xo,(N.yt+N.yb)/2]],['L',[N.xo,N.yt+R]],['C',[N.xo,N.yt+R-kk],[xc+s0*kk,N.yt],[xc,N.yt]]],
      lobe=(top?down:up).concat([['L',J1]]),segs=fitOpen(rest,err).concat(lobe);
     const pp=rest.slice();{let a=J2;for(const g of lobe){if(g[0]==='L')pp.push(g[1]);else for(let t=1;t<=8;t++)pp.push(bez(a,g[1],g[2],g[3],t/8));a=g[g.length-1]}}
-    raw[0]=pp;B.loops[0]={p:rdp(pp,0.05),cn:null,path:{start:J1,segs}};B.ndTip={x:N.xo,y:(N.yt+N.yb)/2,s:s0};B.joints=[j1s?J1:null,j2s?J2:null].filter(Boolean)}}}
+    if(NV){const tq=TP,tsg=g=>[g[0]].concat(g.slice(1).map(tq));raw[0]=pp.map(tq);B.loops[0]={p:rdp(raw[0],0.05),cn:null,path:{start:tq(J1),segs:segs.map(tsg)}};B.ndTip={x:(N.yt+N.yb)/2,y:N.xo,s:s0,v:true};B.joints=[j1s?tq(J1):null,j2s?tq(J2):null].filter(Boolean)}
+    else{raw[0]=pp;B.loops[0]={p:rdp(pp,0.05),cn:null,path:{start:J1,segs}};B.ndTip={x:N.xo,y:(N.yt+N.yb)/2,s:s0};B.joints=[j1s?J1:null,j2s?J2:null].filter(Boolean)}}}
+  if(NV&&raw[0]&&raw[0].length&&!(B.ndTip&&B.ndTip.v))raw[0]=raw[0].map(TP)}
  /* (12/18 플슈님, 1218-02) 큐브릭·자립 칼선도 스탠드와 같게: 바닥은 반듯한 한 줄, 양 끝은 진짜 원호 1.5mm, 나머지 윤곽은 매끄럽게(쭈글쭈글 방지) */
  const ssFlat=!stand&&selfStand(L)&&!A.rect&&!rolyR&&(nh||!L.merge)&&!A.ndLobe;
  if((stand||ssFlat)&&raw.length){
@@ -1521,7 +1525,7 @@ function leadFor(G){if(!(SET.leadL>0)||!G.loops.length)return null;const P=LP(G.
   tout=i=>{const g=segs[(i+1)%n],a=ends[i],e=g[g.length-1];return norm(g[0]==='L'||Math.hypot(g[1][0]-a[0],g[1][1]-a[1])<1e-6?[e[0]-a[0],e[1]-a[1]]:[g[1][0]-a[0],g[1][1]-a[1]])};
  let cand=[];
  /* 누들 바깥 타공 귀: 이음매(꺾인 곳)에는 시작점을 두지 않고, 귀 바깥 끝 가운데에서 바깥쪽으로 곧게 시작(플슈님 11/30) */
- if(G.ndTip){let k=-1;for(let i=0;i<n;i++)if(Math.hypot(ends[i][0]-G.ndTip.x,ends[i][1]-G.ndTip.y)<0.05)k=i;if(k>=0){const c=ends[k],d=[G.ndTip.s,0],st=[c[0]+d[0]*SET.leadL,c[1]];return {start:st,corner:c,path:{start:st,open:true,segs:[['L',c]].concat(segs.slice(k+1),segs.slice(0,k+1))}}}}
+ if(G.ndTip){let k=-1;for(let i=0;i<n;i++)if(Math.hypot(ends[i][0]-G.ndTip.x,ends[i][1]-G.ndTip.y)<0.05)k=i;if(k>=0){const c=ends[k],d=G.ndTip.v?[0,G.ndTip.s]:[G.ndTip.s,0],st=[c[0]+d[0]*SET.leadL,c[1]+d[1]*SET.leadL];return {start:st,corner:c,path:{start:st,open:true,segs:[['L',c]].concat(segs.slice(k+1),segs.slice(0,k+1))}}}}
  const ssMode=!G.hole&&!G.tab&&G.ssY!=null;
  /* 큐브릭(코롯토): 둥근 아래 모서리에서 시작하면 선이 뭉개짐 → 오목하게 들어간 곳(가장 깊게 꺾인 곳)에서 시작, 삐침선은 바깥 빈 곳으로 (플슈님 12/17, 1217-05) */
  if(ssMode&&!G.roly){const ar=area(poly),at=(i,dir)=>{let j=i,len=0;for(let s2=0;s2<n&&len<1.2;s2++){const nj=(j+dir+n)%n;len+=Math.hypot(ends[nj][0]-ends[j][0],ends[nj][1]-ends[j][1]);j=nj}return ends[j]};
