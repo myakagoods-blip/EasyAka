@@ -599,7 +599,7 @@ const PIMG={"dtf":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1
 const catOf=p=>CATALOG.find(c=>c.name===p.name)||CATALOG[0];
 const plabel=p=>p.kind==='DTF'?`${p.name} · 전면 인쇄`:p.kind==='쉐이커'?`${p.name} · 뒷판 ${p.side}`:`${p.name} · ${p.side}${catOf(p).joint?' · '+(p.joint?'접합':'비접합'):''}`;
 /* 뒷면 파일 짝짓기: 같은 이름 + "뒤"/"뒷면" */
-const isBack=n=>/(뒷면|뒤)/.test(fname(n));
+const isBack=n=>{const f=fname(n);return /(뒷면|뒤)/.test(f)&&!/앞/.test(f)}; /* 이름에 "앞"과 "뒤"가 함께 있으면(앞_뒤, 앞뒤) 앞뒤가 한 파일에 든 것이라 뒷면으로 묶지 않음(플슈님 11/27) */
 const baseKey=n=>fname(n).replace(/(뒷면|앞면|뒤|앞)/g,'').replace(/[\s_\-·.()\[\]]+/g,'').toLowerCase();
 const findBack=img=>isBack(img.name)?null:(S.images.find(i=>i!==img&&isBack(i.name)&&baseKey(i.name)===baseKey(img.name))||null);
 const findFront=img=>!isBack(img.name)?null:(S.images.find(i=>i!==img&&!isBack(i.name)&&baseKey(i.name)===baseKey(img.name))||null);
@@ -683,8 +683,14 @@ function CDAT(rgb){if(!jcOK())return rgb;if(!JCL){const b=atob(window.JC33_B64);
    c0=f(0)|0;c1=f(1)|0;c2=f(2)|0;c3=f(3)|0}
   o[j]=c0;o[j+1]=c1;o[j+2]=c2;o[j+3]=c3}
  return o}
-var WK100=false,FLATDRAG=true;/* 스탠드 바닥 폭 끌기: 이지아카에도(12/18 플슈님) */const WHF=()=>WK100?'0 0 0 1 k':'/CS_White cs 1 scn',WCS=id=>WK100?'/ColorSpace/DeviceGray':`/ColorSpace ${id} 0 R`,
+var WK100=false,FLATDRAG=true,RINGMERGE=false;const SIMP3=/^(키링|스탠드)$/;/* 칼선 단순화 0.3mm: 키링·스탠드(도우미 규칙, 플슈님 12/18) · 타공 고리: 고객용은 칼선과 따로, 직원용만 합침 *//* 스탠드 바닥 폭 끌기: 이지아카에도(12/18 플슈님) */const WHF=()=>WK100?'0 0 0 1 k':'/CS_White cs 1 scn',WCS=id=>WK100?'/ColorSpace/DeviceGray':`/ColorSpace ${id} 0 R`,
 /* (12/17 고침) 일러스트는 Decode(반전) 표시를 무시해서 그림 화이트가 0%(흰색)로 들어갔음 → K100은 색 값을 모두 0(검정=먹 100%)으로 두고, 모양·반투명은 SMask(투명도)로만 */WDAT=a=>WK100?new Uint8Array(a.length):a.slice();
+/* 크기 규칙(플슈님 12/14): 파일이 250~400dpi로 저장돼 있으면 그려진 실제 크기(가로+세로)를 재서
+   · 주문 크기 이하(+1mm)면 고객이 의도한 크기 → 파일 크기 그대로(절대 키우지 않음). 한 단계 아래 옵션(20mm 아래) 이하면 주문을 잘못 고른 것일 수 있어 알림
+   · 주문 크기보다 크면 주문 크기로 줄임.  dpi가 없거나 화면용(72·96 등)이면 예전처럼 주문 크기에 맞춤 */
+function fileSizeRule(L,img){const d=img&&img.meta&&img.meta.dpi;if(!(d>=250&&d<=400)||!img.bb)return;const fs=(img.bb.w+img.bb.h)/d*25.4,os=L.sum;if(!(os>0))return;
+ if(fs>os+1){L.szNote=['i',`파일이 주문보다 커요(${f1(fs)}mm) → 주문 크기 ${os}mm로 줄였어요.`];return}
+ L.sum=Math.round(fs*10)/10;L.szNote=fs<=os-20?['w',`파일 크기가 ${f1(fs)}mm라서 한 단계 작은 ${os-20}mm 옵션으로도 만들 수 있어요(${os}mm 주문) — 주문 사이즈 확인. 크기는 파일 그대로 뒀어요.`]:Math.abs(fs-os)>0.5?['i',`파일 크기 그대로 ${f1(fs)}mm로 맞췄어요(${os}mm 주문, ${d}dpi). 고객이 맞춰 보낸 크기라 키우지 않아요.`]:null}
 function guessSum(n){const m=n.match(/(\d{2,3})\s*mm/i);return m?+m[1]:100}
 function guessQty(n){const m=n.match(/(\d+)\s*개/);return m?Math.min(999,+m[1]):1}
 function maxMM(img){const dpi=300;return [img.bb.w/dpi*25.4,img.bb.h/dpi*25.4]}
@@ -889,7 +895,7 @@ const r1d=v=>Math.round(v*10)/10,nfmt=v=>{const r=r1d(v);return Number.isInteger
 function sizeVal(L){const m=L.sizeMode||'sum',d=dims(L);return m==='w'?d.W:m==='h'?d.H:L.sum}
 function setSize(L,mode,val){const img=getImg(L.imageId),bw=img.bb.w,bh=img.bb.h;val=+val;if(!isFinite(val)||val<=0)return false;
  const sum=mode==='w'?val*(bw+bh)/bw:mode==='h'?val*(bw+bh)/bh:val;if(sum<10||sum>900){toast('크기가 너무 작거나 커요');return false}
- if(L.slot){if(L.slotMan&&L.sum>0){const f=sum/L.sum;L.slot={x:L.slot.x*f,y:L.slot.y*f}}else L.slot=null}L.sizeMode=mode;L.sum=Math.round(sum*1000)/1000;L.hole=null;L.hole2=null;L.tabX=null;L.flatX0=null;L.flatX1=null;L._A=null;L._B=null;return true}
+ if(L.slot){if(L.slotMan&&L.sum>0){const f=sum/L.sum;L.slot={x:L.slot.x*f,y:L.slot.y*f}}else L.slot=null}L.sizeMode=mode;L.sum=Math.round(sum*1000)/1000;L.szNote=null;L.hole=null;L.hole2=null;L.tabX=null;L.flatX0=null;L.flatX1=null;L._A=null;L._B=null;return true}
 const sizeLabel=L=>{const m=L.sizeMode||'sum';return m==='sum'?`${nfmt(L.sum)}mm`:`${SZM[m]}${nfmt(sizeVal(L))}mm`};
 function dims(L){if(isDT(L))dtSync(L);if(isSS(L)){const T=ssTpl(L);return {W:T.W,H:T.H}}const img=getImg(L.imageId),bw=img.bb.w,bh=img.bb.h;return {W:L.sum*bw/(bw+bh),H:L.sum*bh/(bw+bh)}}
 /* 반듯한 도형 그림 알아보기: 사각 / 둥근 사각 / 원·타원 */
@@ -1228,13 +1234,13 @@ function geomA(L){
   const far=y=>y<0||(bottom-y)>0.35*Hc;let shr=0;
   while(x0<x1&&far(colB[x0])){x0++;shr++}while(x1>x0&&far(colB[x1])){x1--;shr++}
   if(shr*c>0.5)A.infos.push(`바닥에서 떠 있는 부분은 받침 역할을 못 해서 바닥선을 ${f1(shr*c)}mm 줄였어요.`);
-  const near=Math.round(1/c),lim=Math.round(3/c);let ext=0;
+  const near=Math.round(3/c),lim=Math.round(3/c);/* 도우미 규칙과 같게 3mm(플슈님 12/18, 예전 1mm) */let ext=0;
   const ox0=x0,ox1=x1;
   for(let k=x0-1;k>=Math.max(0,x0-lim);k--)if(colB[k]>=0&&bottom-colB[k]<=near)x0=k;
   while(x0>0&&colB[x0-1]>=0&&bottom-colB[x0-1]<=near)x0--;
   for(let k=x1+1;k<=Math.min(gw-1,x1+lim);k++)if(colB[k]>=0&&bottom-colB[k]<=near)x1=k;
   while(x1<gw-1&&colB[x1+1]>=0&&bottom-colB[x1+1]<=near)x1++;
-  if(x0<ox0||x1>ox1)A.infos.push('바닥에 거의 닿은 발끝(1mm 이내)까지 바닥선을 넓혀 평평하게 맞췄어요. 스탠드가 흔들리지 않게 하려는 거예요.');
+  if(x0<ox0||x1>ox1)A.infos.push('바닥에 거의 닿은 발끝(3mm 이내)까지 바닥선을 넓혀 평평하게 맞췄어요. 스탠드가 흔들리지 않게 하려는 거예요.');
   /* (12/18 플슈님 1218-02) 직원이 바닥 띠의 좌우 끝을 끌어 정한 경우: 그 폭 그대로(자동 줄이기·넓히기 대신). 그림 밖으로 나간 곳은 2mm 높이 띠로 채움 */
   const man=L.flatX0!=null&&L.flatX1!=null;if(man){const gi=v=>Math.round(v/c+ox-0.5);x0=Math.max(1,Math.min(gw-2,gi(Math.min(+L.flatX0,+L.flatX1))));x1=Math.max(1,Math.min(gw-2,gi(Math.max(+L.flatX0,+L.flatX1))));if(x1-x0<Math.round(8/c))x1=Math.min(gw-2,x0+Math.round(8/c))}
   const out=cut.slice();let fillTop=bottom;const bandH=Math.round(6/c);
@@ -1381,7 +1387,7 @@ function geomB(L){
  const nh=stand||isCB(L)||isND(L)||isSS(L)||isDT(L);if(!nh&&!L.hole)L.hole=defaultHole(A);
  const key=A.key+'|'+(selfStand(L)?'ss|':'')+(isCB(L)&&L.roly?'roly|':'')+(nh?'':`${L.hole.x.toFixed(2)},${L.hole.y.toFixed(2)},${L.merge}`+(has2(L)&&L.hole2?`|${L.hole2.x.toFixed(2)},${L.hole2.y.toFixed(2)}`:''));
  if(L._B&&L._B.key===key)return L._B;
- const {gw,gh,c,ox,mm}=A,err=A.rect?0.02:SET.simp,toMM=l=>l.map(q=>[mm(q[0]),mm(q[1])]);
+ const {gw,gh,c,ox,mm}=A,err=A.rect?0.02:(SIMP3.test(getProd(L.productId).kind)?0.3:SET.simp),toMM=l=>l.map(q=>[mm(q[0]),mm(q[1])]);
  let raw=contours(A.cut,gw,gh).map(toMM).filter(l=>Math.abs(area(l))>0.5);
  raw.sort((a,b)=>Math.abs(area(b))-Math.abs(area(a)));
  if(!A.rect)raw=raw.map((l,i)=>(stand||A.ndLobe)&&i===0?l:smoothLoop(l,true,A));
@@ -1458,22 +1464,35 @@ function geomB(L){
   const on=r.map(q=>q[1]>base-0.02);let bs=-1,bl=0;
   for(let i=0;i<n;i++){if(!on[i]||on[(i-1+n)%n])continue;let j=i,len=0;while(on[(j+1)%n]&&len<n){j=(j+1)%n;len++}const Lg=Math.abs(r[j][0]-r[i][0]);if(Lg>bl){bl=Lg;bs=i;B._e=j}}
   if(bs>=0){const e=B._e,a=[r[bs][0],base],b=[r[e][0],base],rest=[];for(let k=e;;k=(k+1)%n){rest.push(r[k]);if(k===bs)break}
-   rest[0]=b;rest[rest.length-1]=a;{const sr=smoothLoop(rest,false,A).slice();rest.length=0;rest.push(...sr);rest[0]=b;rest[rest.length-1]=a}
-   /* (12/18 플슈님) 바닥 양 끝 모서리를 진짜 원호로 둥글림: 격자 계산으로는 모서리가 비스듬히 깎인 모양(모따기)이 되어 각져 보였음.
-      옆선이 곧게 내려온다고 보고(모서리 위쪽 접선) 바닥선과 만나는 꼭짓점을 구한 뒤 반지름 R(기본 SET.standR, 자리가 좁으면 줄임)로 이음 */
-   const fil=(arr,ux)=>{const C0=arr[0],flat=Math.abs(a[0]-b[0]);for(const R0 of [SET.standR||2.5,2,1.5,1]){const Hh=R0+1.2;let i1=-1,acc=0;for(let k=1;k<arr.length;k++){acc+=Math.hypot(arr[k][0]-arr[k-1][0],arr[k][1]-arr[k-1][1]);if(acc>14)break;if(base-arr[k][1]>=Hh){i1=k;break}}if(i1<0)continue;
+   rest[0]=b;rest[rest.length-1]=a;const rest0=rest.slice();{const sr=smoothLoop(rest,false,A).slice();rest.length=0;rest.push(...sr);rest[0]=b;rest[rest.length-1]=a}
+   /* (12/18 플슈님) 바닥 양 끝을 도우미 규칙과 같게 진짜 원호로: 바닥 모서리 1.5mm(SET.rectR), 옆선이 몸통과 만나는 안쪽 꺾임 3mm.
+      격자 계산만으로는 모서리가 비스듬히 깎이고(모따기), 매끄럽게 다듬는 과정에서 안쪽 꺾임 반지름이 3mm보다 커졌음 */
+   const RI=3,sgn=a[0]>b[0]?1:-1,flatL=Math.abs(a[0]-b[0]);
+   const smo=arr=>{if(arr.length<12)return arr;const e0=arr[0],e1=arr[arr.length-1],sr=smoothLoop(arr,false,A).slice();sr[0]=e0;sr[sr.length-1]=e1;return sr};
+   const arcSegs=(cx,cy,R,t0,dl)=>{const n=Math.max(1,Math.ceil(Math.abs(dl)/(Math.PI/2)-1e-9)),st=dl/n,k=4/3*Math.tan(Math.abs(st)/4)*R,sg=st>=0?1:-1,segs=[],pts=[];for(let q=0;q<n;q++){const u0=t0+q*st,u1=u0+st,P0=[cx+R*Math.cos(u0),cy+R*Math.sin(u0)],P1=[cx+R*Math.cos(u1),cy+R*Math.sin(u1)],c1=[P0[0]-Math.sin(u0)*k*sg,P0[1]+Math.cos(u0)*k*sg],c2=[P1[0]+Math.sin(u1)*k*sg,P1[1]-Math.cos(u1)*k*sg];segs.push(['C',c1,c2,P1]);for(let w=1;w<=6;w++)pts.push(bez(P0,c1,c2,P1,w/6))}return {segs,pts}};
+   const revSegs=(st,segs)=>{const nd=[st];for(const g of segs)nd.push(g[g.length-1]);const o=[];for(let q=segs.length-1;q>=0;q--){const g=segs[q];o.push(g[0]==='L'?['L',nd[q]]:['C',g[2],g[1],nd[q]])}return o};
+   const endOf=(arr,ux)=>{const C0=arr[0];let o=null;
+    for(const R0 of [SET.rectR,1]){const Hh=R0+1.2;let i1=-1,acc=0;for(let k=1;k<arr.length;k++){acc+=Math.hypot(arr[k][0]-arr[k-1][0],arr[k][1]-arr[k-1][1]);if(acc>14)break;if(base-arr[k][1]>=Hh){i1=k;break}}if(i1<0)continue;
      let i2=i1,ac2=0;while(i2<arr.length-1&&ac2<1.5){ac2+=Math.hypot(arr[i2+1][0]-arr[i2][0],arr[i2+1][1]-arr[i2][1]);i2++}if(i2===i1)continue;
-     const P=arr[i1],dl=Math.hypot(arr[i2][0]-P[0],arr[i2][1]-P[1])||1,d=[(arr[i2][0]-P[0])/dl,(arr[i2][1]-P[1])/dl];if(d[1]>-0.2)continue;
+     const P=arr[i1],dl=Math.hypot(arr[i2][0]-P[0],arr[i2][1]-P[1])||1;let d=[(arr[i2][0]-P[0])/dl,(arr[i2][1]-P[1])/dl];if(Math.abs(d[0])<0.12)d=[0,-1];if(d[1]>-0.2)continue;
      const t=(base-P[1])/d[1],C=[P[0]+t*d[0],base];if(Math.abs(C[0]-C0[0])>5)continue;
-     const cs=Math.max(-1,Math.min(1,ux*d[0])),th=Math.acos(cs);if(th<0.6||th>2.97)continue;let R=R0,dt=Math.max(R/Math.tan(th/2),2.5);R=dt*Math.tan(th/2);const room=Math.min(Math.hypot(P[0]-C[0],P[1]-C[1]),flat*0.3);if(dt>room){dt=room;R=dt*Math.tan(th/2)}if(R<0.6)continue;
+     const th=Math.acos(Math.max(-1,Math.min(1,ux*d[0])));if(th<0.6||th>2.97)continue;let R=R0,dt=Math.max(R/Math.tan(th/2),R0);R=dt*Math.tan(th/2);const room=Math.min(Math.hypot(P[0]-C[0],P[1]-C[1]),flatL*0.3);if(dt>room){dt=room;R=dt*Math.tan(th/2)}if(R<0.6)continue;
      const T1=[C[0]+ux*dt,base],T2=[C[0]+d[0]*dt,C[1]+d[1]*dt],kk=4/3*Math.tan((Math.PI-th)/4)*R,c1=[T1[0]-ux*kk,base],c2=[T2[0]-d[0]*kk,T2[1]-d[1]*kk],pts=[];for(let q=1;q<=8;q++)pts.push(bez(T1,c1,c2,T2,q/8));
-     return {i1,T1,T2,c1,c2,pts,R}}return null};
-   const sgn=a[0]>b[0]?1:-1,fb=fil(rest,sgn),ra=rest.slice().reverse(),fa=fil(ra,-sgn);
-   let mid=rest.slice(fb?fb.i1:0,fa?rest.length-fa.i1:rest.length);if(fb)mid.unshift(fb.T2);if(fa)mid.push(fa.T2);
-   if(mid.length<4){mid=rest}
-   const useB=fb&&mid!==rest,useA=fa&&mid!==rest,a2=useA?fa.T1:a,b2=useB?fb.T1:b;
-   const sm=rdpOpen(mid,err);const p=[a2,b2,...(useB?fb.pts:[]),...sm.slice(1,-1),...(useA?fa.pts.slice().reverse():[])],cn=p.map((_,k)=>k<2?1:0);
-   B.loops[0]={p,cn};B.restSegs=(useB?[['C',fb.c1,fb.c2,fb.T2]]:[]).concat(fitOpen(mid,err),useA?[['C',fa.c2,fa.c1,fa.T1]]:[]);B.base=base;B.flatI=0;B.fx0=Math.min(a2[0],b2[0]);B.fx1=Math.max(a2[0],b2[0]);B.cornerR=[useB?fb.R:0,useA?fa.R:0]}
+     o={i1,T1,T2,c1,c2,pts,R,C,d};break}
+    if(!o)return null;
+    const E={T1:o.T1,segs:[['C',o.c1,o.c2,o.T2]],pts:o.pts.slice(),cut:o.i1,J:o.T2,R:o.R,in3:false};
+    if(o.d[0]===0){/* 옆선이 수직: 몸통과 만나는 안쪽 꺾임을 반지름 3mm 원호로 */const xs=o.C[0];let k=o.i1;while(k<arr.length-1&&Math.abs(arr[k][0]-xs)<0.2)k++;
+     const sg=Math.sign(arr[Math.min(arr.length-1,k+4)][0]-xs),cxr=xs+sg*RI;
+     if(sg&&k<arr.length-6){let sum=0,n=0,e=k;for(let q=k;q<arr.length;q++){const dx=arr[q][0]-cxr;if(Math.abs(dx)>RI+0.3)break;const yc=arr[q][1]+Math.sqrt(Math.max(0,RI*RI-dx*dx));if(n>=3&&Math.abs(yc-sum/n)>0.3)break;sum+=yc;n++;e=q}
+      if(n>=4){const yc=sum/n,E0=arr[e],t0=sg>0?Math.PI:0;let dl=Math.atan2(E0[1]-yc,E0[0]-cxr)-t0;while(dl>Math.PI)dl-=2*Math.PI;while(dl<-Math.PI)dl+=2*Math.PI;
+       if(Math.abs(dl)>=0.35&&Math.abs(dl)<=1.75&&yc<o.T2[1]-0.2){const ar=arcSegs(cxr,yc,RI,t0,dl);E.segs.push(['L',[xs,yc]],...ar.segs);E.pts.push([xs,yc],...ar.pts);E.cut=e;E.J=ar.pts[ar.pts.length-1];E.in3=true}}}}
+    return E};
+   let eb=endOf(rest0,sgn),ea=endOf(rest0.slice().reverse(),-sgn);
+   const lo=eb?eb.cut:0,hi=ea?rest0.length-1-ea.cut:rest0.length-1;let mid;
+   if(hi-lo<3){eb=ea=null;mid=rest}else{mid=rest0.slice(lo,hi+1);if(eb){if(eb.in3)mid[0]=eb.J;else mid.unshift(eb.J)}if(ea){if(ea.in3)mid[mid.length-1]=ea.J;else mid.push(ea.J)}mid=smo(mid)}
+   const a2=ea?ea.T1:a,b2=eb?eb.T1:b,sm=rdpOpen(mid,err);
+   const p=[a2,b2,...(eb?eb.pts:[]),...sm.slice(1,-1),...(ea?ea.pts.slice().reverse():[])],cn=p.map((_,k)=>k<2?1:0);
+   B.loops[0]={p,cn};B.restSegs=(eb?eb.segs:[]).concat(fitOpen(mid,err),ea?revSegs(ea.T1,ea.segs):[]);B.base=base;B.flatI=0;B.fx0=Math.min(a2[0],b2[0]);B.fx1=Math.max(a2[0],b2[0]);B.cornerR=[eb?eb.R:0,ea?ea.R:0];B.inR=[eb&&eb.in3?RI:0,ea&&ea.in3?RI:0]}
   else{B.base=base;B.flatI=-1;B.fx0=A.baseCx-5;B.fx1=A.baseCx+5}
  }
  L._B=B;return B}
@@ -1601,7 +1620,7 @@ function skGeom(L,G){const sk=skOf(L),A=G.A,key=[A.key,G.B.key||'',JSON.stringif
   if(!sk.parts.length)v.warn.push('파츠 그림을 넣어 주세요(기본 5개).')}
  L._SK={key,v};G.sk=v}
 function geom(L){
- const A=geomA(L),B=geomB(L),G={dio:isDio(L)||isRoom(L),A,B,W:A.W,H:A.H,stand:A.stand,notes:A.notes.slice(),infos:A.infos.slice(),loops:B.loops.map(l=>({p:l.p,cn:l.cn,path:l.path})),ringMerged:B.ringMerged,ndTip:B.ndTip||null};
+ const A=geomA(L),B=geomB(L),G={dio:isDio(L)||isRoom(L),A,B,W:A.W,H:A.H,stand:A.stand,notes:A.notes.concat(L.szNote&&L.szNote[0]==='w'?[L.szNote[1]]:[]),infos:A.infos.concat(L.szNote&&L.szNote[0]==='i'?[L.szNote[1]]:[]),loops:B.loops.map(l=>({p:l.p,cn:l.cn,path:l.path})),ringMerged:B.ringMerged,ndTip:B.ndTip||null};
  const SSx=isSS(L)?ssTpl(L):null;
  if((!A.stand||L.standHole)&&!isCB(L)&&!isND(L)&&!SSx&&!isDT(L)){G.hole={x:L.hole.x,y:L.hole.y,r:SET.holeR,R:SET.ringR,internal:!!A.inHole};if(A.stand&&!A.inHole)G.ringMerged=true;if(A.inHole)G.ringMerged=false}
  if(!A.stand&&has2(L)&&L.hole2){G.hole2={x:L.hole2.x,y:L.hole2.y,r:h2r(L),R:h2R(L),internal:!!A.inHole2,below:chainBelow(L),screw:isSK(L)};G.ring2Merged=!A.inHole2&&!!B.ring2Merged}
@@ -2153,7 +2172,7 @@ function addLink(pid,iid,quiet){const say=quiet?(()=>{}):toast;let img=getImg(ii
   if(fr){const ex=S.links.find(l=>l.productId===pid&&l.imageId===fr.id);if(ex){ex.backId=img.id;ex.backMirror=null;say('앞면 파일의 뒷면으로 묶었어요');render();return}backId=img.id;img=fr;say('앞면 파일과 함께 묶어 연결했어요')}
   else{const bk=findBack(img);if(bk){backId=bk.id;say(`뒷면 파일(${fname(bk.name)})을 함께 묶었어요`)}}}
  else if(findFront(img)||findBack(img))say('뒷면 파일이 있어요. 앞뒤가 다른 그림은 양면 상품에 연결해 주세요');
- const NL={id:nid(),productId:pid,imageId:img.id,backId,qty:guessQty(img.name),sum:guessSum(img.name),merge:true,sizeSet:/\d{2,3}\s*mm/i.test(img.name)};if(!NL.sizeSet)NL.sizeMode='h';if(isSSP(P)){NL.srcId=img.id;NL.backId=null;const sz=/(^|[^a-z])l(사이즈|size)?([^a-z]|$)|150/i.test(fname(img.name))?'L':'R';NL.ss={shape:/관형|coffin/i.test(img.name)?'cf':'sq',size:sz,gacha:/가챠|gacha/i.test(img.name),fit:null,dx:0,dy:0,ffit:null};NL.sum=0}if(isDTP(P)){const m=fname(img.name).match(/(^|[^a-z])(S|M|L)(사이즈|size)?([^a-z]|$)/i);NL.dtf=m?m[2].toUpperCase():/100\s*mm/.test(img.name)?'L':/70\s*mm/.test(img.name)?'M':'S';NL.qty=Math.max(DTF.unit,Math.ceil((+NL.qty||1)/DTF.unit)*DTF.unit);NL.sizeSet=true;NL.sizeMode='sum'}if(typeof custBaseSet==='function')custBaseSet(NL,P);S.links.push(NL);if(NL.srcId)ssSync(NL);if(!quiet)render()}
+ const NL={id:nid(),productId:pid,imageId:img.id,backId,qty:guessQty(img.name),sum:guessSum(img.name),merge:RINGMERGE,sizeSet:/\d{2,3}\s*mm/i.test(img.name)};if(!NL.sizeSet)NL.sizeMode='h';else fileSizeRule(NL,img);if(isSSP(P)){NL.srcId=img.id;NL.backId=null;const sz=/(^|[^a-z])l(사이즈|size)?([^a-z]|$)|150/i.test(fname(img.name))?'L':'R';NL.ss={shape:/관형|coffin/i.test(img.name)?'cf':'sq',size:sz,gacha:/가챠|gacha/i.test(img.name),fit:null,dx:0,dy:0,ffit:null};NL.sum=0}if(isDTP(P)){const m=fname(img.name).match(/(^|[^a-z])(S|M|L)(사이즈|size)?([^a-z]|$)/i);NL.dtf=m?m[2].toUpperCase():/100\s*mm/.test(img.name)?'L':/70\s*mm/.test(img.name)?'M':'S';NL.qty=Math.max(DTF.unit,Math.ceil((+NL.qty||1)/DTF.unit)*DTF.unit);NL.sizeSet=true;NL.sizeMode='sum'}if(typeof custBaseSet==='function')custBaseSet(NL,P);S.links.push(NL);if(NL.srcId)ssSync(NL);if(!quiet)render()}
 /* 3단계 여러 개 고르기: Ctrl(⌘)=하나씩 더하기·빼기, Shift=범위 */
 function list3(){return S.images.filter(i=>!i.forBase).map(i=>i.id)}
 function sel3(){const ok=new Set(list3());let a=(S.selImgs||[]).filter(id=>ok.has(id));if(!a.length&&S.selImg&&ok.has(S.selImg))a=[S.selImg];return a}
@@ -2478,7 +2497,7 @@ view.addEventListener('change',e=>{if(S.step!==4)return;const L=getLink(S.selLin
  if(t.id==='s_join'){L.noJoin=!t.checked;L._A=null;L._B=null;refresh4();return}
  if(t.id==='s_bay'){L.noBay=!t.checked;L._A=null;L._B=null;refresh4();return}
  if(t.id==='s_tx'){const v=+t.value;if(isFinite(v)){L.tabX=v;refresh4()}}
- if(t.id==='s_merge'){L.merge=t.checked;refresh4()}
+ if(t.id==='s_merge'){L.merge=t.checked;L.mergeSet=true;refresh4()}
  if(t.id==='s_tabw'){L.tabW=+t.value||null;refresh4()}
  if(t.id==='s_mg'){L.margin=+t.value;if(!L.slotMan)L.slot=null;L.hole=null;L.hole2=null;L.tabX=null;L.flatX0=null;L.flatX1=null;L._A=null;if(+t.value<1)toast('칼선 여백 0.5mm는 그림이 손상될 수 있어요');render();return}
  if(t.id==='s_bt'){L.baseT=+t.value;refresh4()}
