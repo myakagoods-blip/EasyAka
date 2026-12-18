@@ -1459,7 +1459,9 @@ function geomB(L){
      lobe=(top?down:up).concat([['L',J1]]),segs=fitOpen(rest,err).concat(lobe);
     const pp=rest.slice();{let a=J2;for(const g of lobe){if(g[0]==='L')pp.push(g[1]);else for(let t=1;t<=8;t++)pp.push(bez(a,g[1],g[2],g[3],t/8));a=g[g.length-1]}}
     raw[0]=pp;B.loops[0]={p:rdp(pp,0.05),cn:null,path:{start:J1,segs}};B.ndTip={x:N.xo,y:(N.yt+N.yb)/2,s:s0};B.joints=[j1s?J1:null,j2s?J2:null].filter(Boolean)}}}
- if(stand&&raw.length){
+ /* (12/18 플슈님, 1218-02) 큐브릭·자립 칼선도 스탠드와 같게: 바닥은 반듯한 한 줄, 양 끝은 진짜 원호 1.5mm, 나머지 윤곽은 매끄럽게(쭈글쭈글 방지) */
+ const ssFlat=!stand&&selfStand(L)&&!A.rect&&!rolyR&&(nh||!L.merge)&&!A.ndLobe;
+ if((stand||ssFlat)&&raw.length){
   const r=raw[0],n=r.length;let base=-1e9;for(const q of r)if(q[1]>base)base=q[1];
   const on=r.map(q=>q[1]>base-0.02);let bs=-1,bl=0;
   for(let i=0;i<n;i++){if(!on[i]||on[(i-1+n)%n])continue;let j=i,len=0;while(on[(j+1)%n]&&len<n){j=(j+1)%n;len++}const Lg=Math.abs(r[j][0]-r[i][0]);if(Lg>bl){bl=Lg;bs=i;B._e=j}}
@@ -1476,12 +1478,12 @@ function geomB(L){
      let i2=i1,ac2=0;while(i2<arr.length-1&&ac2<1.5){ac2+=Math.hypot(arr[i2+1][0]-arr[i2][0],arr[i2+1][1]-arr[i2][1]);i2++}if(i2===i1)continue;
      const P=arr[i1],dl=Math.hypot(arr[i2][0]-P[0],arr[i2][1]-P[1])||1;let d=[(arr[i2][0]-P[0])/dl,(arr[i2][1]-P[1])/dl];if(Math.abs(d[0])<0.12)d=[0,-1];if(d[1]>-0.2)continue;
      const t=(base-P[1])/d[1],C=[P[0]+t*d[0],base];if(Math.abs(C[0]-C0[0])>5)continue;
-     const th=Math.acos(Math.max(-1,Math.min(1,ux*d[0])));if(th<0.6||th>2.97)continue;let R=R0,dt=Math.max(R/Math.tan(th/2),R0);R=dt*Math.tan(th/2);const room=Math.min(Math.hypot(P[0]-C[0],P[1]-C[1]),flatL*0.3);if(dt>room){dt=room;R=dt*Math.tan(th/2)}if(R<0.6)continue;
+     const th=Math.acos(Math.max(-1,Math.min(1,ux*d[0])));if(th<0.6||th>2.97)continue;let R=R0,dt=ssFlat?R/Math.tan(th/2):Math.max(R/Math.tan(th/2),R0);R=dt*Math.tan(th/2);const room=Math.min(Math.hypot(P[0]-C[0],P[1]-C[1]),flatL*0.3);if(dt>room){dt=room;R=dt*Math.tan(th/2)}if(R<0.6)continue;
      const T1=[C[0]+ux*dt,base],T2=[C[0]+d[0]*dt,C[1]+d[1]*dt],kk=4/3*Math.tan((Math.PI-th)/4)*R,c1=[T1[0]-ux*kk,base],c2=[T2[0]-d[0]*kk,T2[1]-d[1]*kk],pts=[];for(let q=1;q<=8;q++)pts.push(bez(T1,c1,c2,T2,q/8));
      o={i1,T1,T2,c1,c2,pts,R,C,d};break}
     if(!o)return null;
     const E={T1:o.T1,segs:[['C',o.c1,o.c2,o.T2]],pts:o.pts.slice(),cut:o.i1,J:o.T2,R:o.R,in3:false};
-    if(o.d[0]===0){/* 옆선이 수직: 몸통과 만나는 안쪽 꺾임을 반지름 3mm 원호로 */const xs=o.C[0];let k=o.i1;while(k<arr.length-1&&Math.abs(arr[k][0]-xs)<0.2)k++;
+    if(o.d[0]===0&&!ssFlat){/* 옆선이 수직: 몸통과 만나는 안쪽 꺾임을 반지름 3mm 원호로 */const xs=o.C[0];let k=o.i1;while(k<arr.length-1&&Math.abs(arr[k][0]-xs)<0.2)k++;
      const sg=Math.sign(arr[Math.min(arr.length-1,k+4)][0]-xs),cxr=xs+sg*RI;
      if(sg&&k<arr.length-6){let sum=0,n=0,e=k;for(let q=k;q<arr.length;q++){const dx=arr[q][0]-cxr;if(Math.abs(dx)>RI+0.3)break;const yc=arr[q][1]+Math.sqrt(Math.max(0,RI*RI-dx*dx));if(n>=3&&Math.abs(yc-sum/n)>0.3)break;sum+=yc;n++;e=q}
       if(n>=4){const yc=sum/n,E0=arr[e],t0=sg>0?Math.PI:0;let dl=Math.atan2(E0[1]-yc,E0[0]-cxr)-t0;while(dl>Math.PI)dl-=2*Math.PI;while(dl<-Math.PI)dl+=2*Math.PI;
@@ -1489,11 +1491,12 @@ function geomB(L){
     return E};
    let eb=endOf(rest0,sgn),ea=endOf(rest0.slice().reverse(),-sgn);
    const lo=eb?eb.cut:0,hi=ea?rest0.length-1-ea.cut:rest0.length-1;let mid;
-   if(hi-lo<3){eb=ea=null;mid=rest}else{mid=rest0.slice(lo,hi+1);if(eb){if(eb.in3)mid[0]=eb.J;else mid.unshift(eb.J)}if(ea){if(ea.in3)mid[mid.length-1]=ea.J;else mid.push(ea.J)}mid=smo(mid)}
+   if(hi-lo<3){eb=ea=null;mid=rest}else{mid=rest0.slice(lo,hi+1);if(eb){if(eb.in3)mid[0]=eb.J;else mid.unshift(eb.J)}if(ea){if(ea.in3)mid[mid.length-1]=ea.J;else mid.push(ea.J)}if(ssFlat){/* 격자 계단·바닥 띠와 몸통이 만나는 작은 턱(0.3mm쯤)이 칼선에 뾰족하게 남지 않게 1.2mm 폭으로 고르게 */const kw=Math.max(2,Math.round(0.6/c));for(let ps=0;ps<2;ps++){const src=mid,N=src.length,o2=new Array(N);for(let i=0;i<N;i++){const w=Math.min(kw,i,N-1-i);let sx=0,sy=0;for(let j=i-w;j<=i+w;j++){sx+=src[j][0];sy+=src[j][1]}o2[i]=[sx/(2*w+1),sy/(2*w+1)]}mid=o2}}mid=smo(mid)}
    const a2=ea?ea.T1:a,b2=eb?eb.T1:b,sm=rdpOpen(mid,err);
    const p=[a2,b2,...(eb?eb.pts:[]),...sm.slice(1,-1),...(ea?ea.pts.slice().reverse():[])],cn=p.map((_,k)=>k<2?1:0);
+   if(ssFlat){const sg2=[['L',b2]].concat(eb?eb.segs:[],fitOpen(mid,err),ea?revSegs(ea.T1,ea.segs):[]);raw[0]=p;B.loops[0]={p:rdp(p,0.05),cn:null,path:{start:a2,segs:sg2}};B.cornerR=[eb?eb.R:0,ea?ea.R:0];L._B=B;return B}
    B.loops[0]={p,cn};B.restSegs=(eb?eb.segs:[]).concat(fitOpen(mid,err),ea?revSegs(ea.T1,ea.segs):[]);B.base=base;B.flatI=0;B.fx0=Math.min(a2[0],b2[0]);B.fx1=Math.max(a2[0],b2[0]);B.cornerR=[eb?eb.R:0,ea?ea.R:0];B.inR=[eb&&eb.in3?RI:0,ea&&ea.in3?RI:0]}
-  else{B.base=base;B.flatI=-1;B.fx0=A.baseCx-5;B.fx1=A.baseCx+5}
+  else if(!ssFlat){B.base=base;B.flatI=-1;B.fx0=A.baseCx-5;B.fx1=A.baseCx+5}
  }
  L._B=B;return B}
 function autoTabW(flat){return flat<=15?5:flat<=50?10:20}
