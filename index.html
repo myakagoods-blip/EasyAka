@@ -3089,7 +3089,7 @@ function roomStandHTML(L,G){const P=getProd(L.productId),R=RT(P),lay=roomLayout(
    스탠드 2~5개를 큰 받침대 하나에 꽂는 상품. 부품마다 칼선·촉은 스탠드 규칙 그대로, 받침대는 디오라마마다 하나.
    배치: 위에서 본 받침대 좌표(mm, 받침대 가운데 0) — x 오른쪽 +, y 앞쪽 +. 앞뒤 순서(레이어) = y 순서.
    규칙(11/26): 받침대 크기는 배치에 맞춰 자동(직접 바꿀 수 있음), 홈끼리 5mm·가장자리 3mm, 받침대 3T만(5T 없음), 단면 인쇄 가능 */
-const DIO_GAP=5,DIO_EDGE=3,DIO_PITCH=12;
+/* (12/21 플슈님) 홈 사이 빈 간격 10mm → 홈 가운데끼리 거리 = 홈 높이 + 10 */const DIO_GAP=5,DIO_EDGE=3,DIO_SPACE=10;Object.defineProperty(window,'DIO_PITCH',{get:()=>SET.slotH+DIO_SPACE,configurable:true});
 const isDio=L=>{const P=L&&getProd(L.productId);return !!(P&&P.kind==='디오라마')};
 function dioOf(P){S.dio=S.dio||{};return S.dio[P.id]||(S.dio[P.id]={pos:{},W:null,H:null,t:3,shape:'R',print:null,qty:null})}
 function dioLayout(P){const D=dioOf(P),links=S.links.filter(l=>l.productId===P.id);if(!links.length)return null;
