@@ -3098,9 +3098,12 @@ function dioLayout(P){const D=dioOf(P),links=S.links.filter(l=>l.productId===P.i
  const parts=[];for(const l of links){let G;try{G=geom(l)}catch(e){continue}if(!G.tab)continue;const q=D.pos[l.id],sw=G.tab.w+SET.slotPlus;
   parts.push({L:l,G,x:q.x,y:q.y,slot:{x:q.x,y:q.y,w:sw,h:SET.slotH,lid:l.id},left:G.bbox[0]-G.tab.x,right:G.bbox[2]-G.tab.x,hgt:G.tab.base-G.bbox[1]})}
  if(!parts.length)return null;parts.sort((a,b)=>a.y-b.y);
- let hw=0,hh=0,maxH=0;for(const t of parts){hw=Math.max(hw,Math.abs(t.x+t.left)+15,Math.abs(t.x+t.right)+15,Math.abs(t.x)+t.slot.w/2+DIO_EDGE);hh=Math.max(hh,Math.abs(t.y)+t.slot.h/2+DIO_EDGE);maxH=Math.max(maxH,t.hgt)}
+ /* (12/21 플슈님) 받침대 가로 = 그림들 전체 가로폭을 5mm 단위로 올림, 세로 = 가장 큰 스탠드 높이를 보고 35~50mm.
+    자동 크기일 때는 그림들 전체를 받침대 가운데로 옮김(촉이 그림 가운데가 아니어도 받침대가 한쪽으로 넓어지지 않게) */
+ if(!D.W){const lo=Math.min(...parts.map(t=>t.x+t.left)),hi=Math.max(...parts.map(t=>t.x+t.right)),cx=Math.round(lo+hi)/2;if(Math.abs(cx)>=0.5)for(const t of parts){D.pos[t.L.id].x-=cx;t.x-=cx;t.slot.x-=cx}}
+ let hw=0,hh=0,maxH=0;for(const t of parts){hw=Math.max(hw,Math.abs(t.x+t.left),Math.abs(t.x+t.right),Math.abs(t.x)+t.slot.w/2+DIO_EDGE);hh=Math.max(hh,Math.abs(t.y)+t.slot.h/2+DIO_EDGE);maxH=Math.max(maxH,t.hgt)}
  const r5=v=>Math.ceil(v/5)*5,needW=r5(2*Math.max(...parts.map(t=>Math.abs(t.x)+t.slot.w/2+DIO_EDGE))),needH=r5(2*hh);
- const autoW=r5(2*hw),autoH=Math.max(needH,r5(Math.max(30,maxH*0.42)));
+ const autoW=r5(2*hw-0.01),autoH=Math.max(needH,Math.min(50,Math.max(35,r5(maxH*0.42))));
  const w=D.W?Math.max(D.W,needW):autoW,h=D.H?Math.max(D.H,needH):autoH;
  const b={shape:D.shape||'R',w,h,t:3,slots:parts.map(t=>t.slot),dio:true,sx:0,sy:0,slotW:Math.max(...parts.map(t=>t.slot.w)),slotH:SET.slotH,auto:!D.W&&!D.H,autoW,autoH,needW,needH};
  const warn=[];if(parts.length<2)warn.push('디오라마는 스탠드가 2개 이상이어야 해요.');if(parts.length>5)warn.push('스탠드는 5개까지 넣을 수 있어요.');
