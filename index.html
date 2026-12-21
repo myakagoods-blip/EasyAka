@@ -1303,9 +1303,9 @@ function fitCubic(d,f,l,t1,t2,err,out,dep){
    const q2=[6*(m*(c[2][0]-2*c[1][0]+c[0][0])+t*(c[3][0]-2*c[2][0]+c[1][0])),6*(m*(c[2][1]-2*c[1][1]+c[0][1])+t*(c[3][1]-2*c[2][1]+c[1][1]))];
    const num=(q[0]-pt[0])*q1[0]+(q[1]-pt[1])*q1[1],den=q1[0]*q1[0]+q1[1]*q1[1]+(q[0]-pt[0])*q2[0]+(q[1]-pt[1])*q2[1];return den?Math.min(1,Math.max(0,t-num/den)):t})}
  if((dep||0)>40){out.push(c);return}
- const a=walk(d,sp,-1,f,0.8),b=walk(d,sp,1,l,0.8),tc=V.norm(V.sub(d[a],d[b]));
+ const a=walk(d,sp,-1,f,FIT_TW),b=walk(d,sp,1,l,FIT_TW),tc=V.norm(V.sub(d[a],d[b]));
  fitCubic(d,f,sp,t1,tc,err,out,(dep||0)+1);fitCubic(d,sp,l,V.mul(tc,-1),t2,err,out,(dep||0)+1)}
-function walk(d,i,dir,lim,dist){let j=i,acc=0;while(j!==lim&&acc<dist){acc+=V.len(V.sub(d[j+dir],d[j]));j+=dir}return j}
+var FIT_TW=0.8;function walk(d,i,dir,lim,dist){let j=i,acc=0;while(j!==lim&&acc<dist){acc+=V.len(V.sub(d[j+dir],d[j]));j+=dir}return j}
 function cornersOpen(d){const n=d.length,sc=new Float32Array(n),W=0.45;
  for(let i=1;i<n-1;i++){const a=walk(d,i,-1,0,W),b=walk(d,i,1,n-1,W);if(a===i||b===i)continue;const u=V.norm(V.sub(d[i],d[a])),v=V.norm(V.sub(d[b],d[i]));sc[i]=Math.acos(Math.max(-1,Math.min(1,V.dot(u,v))))}
  const out=[];for(let i=1;i<n-1;i++){if(sc[i]<1.25)continue;const a=walk(d,i,-1,0,W),b=walk(d,i,1,n-1,W);let top=true;for(let k=a;k<=b;k++)if(sc[k]>sc[i]||(sc[k]===sc[i]&&k<i)){top=false;break}if(top)out.push(i)}
@@ -1317,9 +1317,10 @@ function tidy(start,segs){const dl=(p,a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a
   if(sg[0]==='L'&&pv&&pv[0]==='L'){const a=out.length>1?out[out.length-2][out[out.length-2].length-1]:start;if(dl(pv[1],a,e)<0.01&&((pv[1][0]-a[0])*(e[0]-pv[1][0])+(pv[1][1]-a[1])*(e[1]-pv[1][1]))>0){pv[1]=e;cur=e;continue}}
   out.push(sg);cur=e}
  return out}
+/* (12/21) 곡선 방향을 앞뒤 0.8mm로 정하면, 굽은 곳이 곧은 선과 만나는 이음매에서 방향이 틀어져 작은 갈고리가 생김 → 이음매가 있는 곳은 더 좁게 */function fitOpenTW(d,err,tw){const o=FIT_TW;FIT_TW=tw;try{return fitOpen(d,err)}finally{FIT_TW=o}}
 function fitOpen(d,err){return tidy(d[0],fitOpen0(d,err))}
 function fitOpen0(d,err){const idx=[0,...cornersOpen(d),d.length-1],segs=[];
- for(let k=0;k<idx.length-1;k++){const a=idx[k],b=idx[k+1];if(b<=a)continue;const out=[],ja=walk(d,a,1,b,0.8),jb=walk(d,b,-1,a,0.8);
+ for(let k=0;k<idx.length-1;k++){const a=idx[k],b=idx[k+1];if(b<=a)continue;const out=[],ja=walk(d,a,1,b,FIT_TW),jb=walk(d,b,-1,a,FIT_TW);
   fitCubic(d,a,b,V.norm(V.sub(d[ja],d[a])),V.norm(V.sub(d[jb],d[b])),err,out);for(const c of out)segs.push(['C',c[1],c[2],c[3]])}
  return segs}
 function fitClosed(r,err){const n=r.length;if(n<8)return pathOf(r,null);
@@ -1467,7 +1468,7 @@ function geomB(L){
     const s0=N.s,R=N.r,kk=R*KAP,xc=N.xo-s0*R,top=J2[1]===N.yt,
      down=[['L',[xc,N.yt]],['C',[xc+s0*kk,N.yt],[N.xo,N.yt+R-kk],[N.xo,N.yt+R]],['L',[N.xo,(N.yt+N.yb)/2]],['L',[N.xo,N.yb-R]],['C',[N.xo,N.yb-R+kk],[xc+s0*kk,N.yb],[xc,N.yb]]],
      up=[['L',[xc,N.yb]],['C',[xc+s0*kk,N.yb],[N.xo,N.yb-R+kk],[N.xo,N.yb-R]],['L',[N.xo,(N.yt+N.yb)/2]],['L',[N.xo,N.yt+R]],['C',[N.xo,N.yt+R-kk],[xc+s0*kk,N.yt],[xc,N.yt]]],
-     lobe=(top?down:up).concat([['L',J1]]),segs=fitOpen(rest,err).concat(lobe);
+     lobe=(top?down:up).concat([['L',J1]]),segs=fitOpenTW(rest,err,0.25).concat(lobe);
     const pp=rest.slice();{let a=J2;for(const g of lobe){if(g[0]==='L')pp.push(g[1]);else for(let t=1;t<=8;t++)pp.push(bez(a,g[1],g[2],g[3],t/8));a=g[g.length-1]}}
     if(NV){const tq=TP,tsg=g=>[g[0]].concat(g.slice(1).map(tq));raw[0]=pp.map(tq);B.loops[0]={p:rdp(raw[0],0.05),cn:null,path:{start:tq(J1),segs:segs.map(tsg)}};B.ndTip={x:(N.yt+N.yb)/2,y:N.xo,s:s0,v:true};B.joints=[j1s?tq(J1):null,j2s?tq(J2):null].filter(Boolean)}
     else{raw[0]=pp;B.loops[0]={p:rdp(pp,0.05),cn:null,path:{start:J1,segs}};B.ndTip={x:N.xo,y:(N.yt+N.yb)/2,s:s0};B.joints=[j1s?J1:null,j2s?J2:null].filter(Boolean)}}}
@@ -1500,15 +1501,15 @@ function geomB(L){
      const sg=Math.sign(arr[Math.min(arr.length-1,k+4)][0]-xs),cxr=xs+sg*RI;
      if(sg&&k<arr.length-6){let sum=0,n=0,e=k;for(let q=k;q<arr.length;q++){const dx=arr[q][0]-cxr;if(Math.abs(dx)>RI+0.3)break;const yc=arr[q][1]+Math.sqrt(Math.max(0,RI*RI-dx*dx));if(n>=3&&Math.abs(yc-sum/n)>0.3)break;sum+=yc;n++;e=q}
       if(n>=4){const yc=sum/n,E0=arr[e],t0=sg>0?Math.PI:0;let dl=Math.atan2(E0[1]-yc,E0[0]-cxr)-t0;while(dl>Math.PI)dl-=2*Math.PI;while(dl<-Math.PI)dl+=2*Math.PI;
-       if(Math.abs(dl)>=0.35&&Math.abs(dl)<=1.75&&yc<o.T2[1]-0.2){const ar=arcSegs(cxr,yc,RI,t0,dl);E.segs.push(['L',[xs,yc]],...ar.segs);E.pts.push([xs,yc],...ar.pts);E.cut=e;E.J=ar.pts[ar.pts.length-1];E.in3=true}}}}
+       /* (12/21 플슈님) 3mm 원호는 오목하게 들어간 꺾임(원 가운데가 칼선 밖)에만. 네모 그림은 옆선이 위까지 곧아서 위쪽 바깥 모서리(볼록)를 잘못 잡아 모서리가 커지고 직선과 만나는 곳이 튀어나왔음 */if(Math.abs(dl)>=0.35&&Math.abs(dl)<=1.75&&yc<o.T2[1]-0.2&&!inPoly([cxr,yc],r)){const ar=arcSegs(cxr,yc,RI,t0,dl);E.segs.push(['L',[xs,yc]],...ar.segs);E.pts.push([xs,yc],...ar.pts);E.cut=e;E.J=ar.pts[ar.pts.length-1];E.in3=true}}}}
     return E};
    let eb=endOf(rest0,sgn),ea=endOf(rest0.slice().reverse(),-sgn);
    const lo=eb?eb.cut:0,hi=ea?rest0.length-1-ea.cut:rest0.length-1;let mid;
    if(hi-lo<3){eb=ea=null;mid=rest}else{mid=rest0.slice(lo,hi+1);if(eb){if(eb.in3)mid[0]=eb.J;else mid.unshift(eb.J)}if(ea){if(ea.in3)mid[mid.length-1]=ea.J;else mid.push(ea.J)}if(ssFlat){/* 격자 계단·바닥 띠와 몸통이 만나는 작은 턱(0.3mm쯤)이 칼선에 뾰족하게 남지 않게 1.2mm 폭으로 고르게 */const kw=Math.max(2,Math.round(0.6/c));for(let ps=0;ps<2;ps++){const src=mid,N=src.length,o2=new Array(N);for(let i=0;i<N;i++){const w=Math.min(kw,i,N-1-i);let sx=0,sy=0;for(let j=i-w;j<=i+w;j++){sx+=src[j][0];sy+=src[j][1]}o2[i]=[sx/(2*w+1),sy/(2*w+1)]}mid=o2}}mid=smo(mid)}
    const a2=ea?ea.T1:a,b2=eb?eb.T1:b,sm=rdpOpen(mid,err);
    const p=[a2,b2,...(eb?eb.pts:[]),...sm.slice(1,-1),...(ea?ea.pts.slice().reverse():[])],cn=p.map((_,k)=>k<2?1:0);
-   if(ssFlat){const sg2=[['L',b2]].concat(eb?eb.segs:[],fitOpen(mid,err),ea?revSegs(ea.T1,ea.segs):[]);raw[0]=p;B.loops[0]={p:rdp(p,0.05),cn:null,path:{start:a2,segs:sg2}};B.cornerR=[eb?eb.R:0,ea?ea.R:0];L._B=B;return B}
-   B.loops[0]={p,cn};B.restSegs=(eb?eb.segs:[]).concat(fitOpen(mid,err),ea?revSegs(ea.T1,ea.segs):[]);B.base=base;B.flatI=0;B.fx0=Math.min(a2[0],b2[0]);B.fx1=Math.max(a2[0],b2[0]);B.cornerR=[eb?eb.R:0,ea?ea.R:0];B.inR=[eb&&eb.in3?RI:0,ea&&ea.in3?RI:0]}
+   if(ssFlat){const sg2=[['L',b2]].concat(eb?eb.segs:[],fitOpenTW(mid,err,0.25),ea?revSegs(ea.T1,ea.segs):[]);raw[0]=p;B.loops[0]={p:rdp(p,0.05),cn:null,path:{start:a2,segs:sg2}};B.cornerR=[eb?eb.R:0,ea?ea.R:0];L._B=B;return B}
+   B.loops[0]={p,cn};B.restSegs=(eb?eb.segs:[]).concat(fitOpenTW(mid,err,0.25),ea?revSegs(ea.T1,ea.segs):[]);B.base=base;B.flatI=0;B.fx0=Math.min(a2[0],b2[0]);B.fx1=Math.max(a2[0],b2[0]);B.cornerR=[eb?eb.R:0,ea?ea.R:0];B.inR=[eb&&eb.in3?RI:0,ea&&ea.in3?RI:0]}
   else if(!ssFlat){B.base=base;B.flatI=-1;B.fx0=A.baseCx-5;B.fx1=A.baseCx+5}
  }
  L._B=B;return B}
@@ -3706,7 +3707,7 @@ async function saveFile(name,blob){
  if(d){try{await d.save({filename:name,data:blob});toast(`${name} 저장했어요`);return}catch(e){if(e&&e.code==='declined'){toast('저장을 취소했어요');return}if(e&&e.code==='rate_limited'){toast('잠시 뒤 다시 눌러 주세요');return}}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);toast(`${name} 내려받기를 시작했어요`)}
 
-window.__easyaka={S,SET,addLink,skRegionMask,skPack,skPart,basePrintOf,geom,geomA,geomB,LP,svgD,baseGroups,itemName,addFiles,render,zip,backInfo,roomLayout,roomR,roomOf,roomFaces,standCuts,whiteLoops,orderBlob,get T3(){return T3}};
+window.__easyaka={setTW:v=>{FIT_TW=v},S,SET,addLink,skRegionMask,skPack,skPart,basePrintOf,geom,geomA,geomB,LP,svgD,baseGroups,itemName,addFiles,render,zip,backInfo,roomLayout,roomR,roomOf,roomFaces,standCuts,whiteLoops,orderBlob,get T3(){return T3}};
 
 
 /* 데스크탑 설치 */
