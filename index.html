@@ -182,7 +182,7 @@ details.tipd{margin:-18px 0 24px;font-size:13px;color:var(--t2)}details.tipd sum
 .ssbtn:hover{filter:brightness(.95)}
 .hwbar{position:absolute;left:50%;top:80px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:12px;padding:8px 14px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.10),0 0 0 1px var(--line);white-space:nowrap}.stage.hwon .chips{top:136px}.stage.hwon .board{top:48px}
 .hwq{display:flex;align-items:center;gap:8px;font-weight:600}.hwq .req{font-size:11px;font-weight:700;color:#fff;background:#E3211C;border-radius:4px;padding:1px 5px}.hwq select{height:34px;border-radius:8px;border:1.5px solid var(--line);padding:0 8px;font:inherit;font-weight:500;max-width:300px}
-.item .wneed{font-size:12px;font-weight:700;color:#C4170F;margin-top:2px}.item .wdone{font-size:12px;font-weight:600;color:#2F855A;margin-top:2px}.item.wn{box-shadow:inset 3px 0 0 #E3211C}.item.wflash,.wokcb.wflash{animation:hwsh .4s 2;background:#FFF1F0}
+.btn.wblock{opacity:.45;cursor:help}.item .wneed{font-size:12px;font-weight:700;color:#C4170F;margin-top:2px}.item .wdone{font-size:12px;font-weight:600;color:#2F855A;margin-top:2px}.item.wn{box-shadow:inset 3px 0 0 #E3211C}.item.wflash,.wokcb.wflash{animation:hwsh .4s 2;background:#FFF1F0}
 .hwq.need select{border-color:#E3211C;background:#FFF2F1;color:#C4170F;font-weight:700}.hwq.shake{animation:hwsh .4s}@keyframes hwsh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .hwtag{font-size:10.5px;font-weight:700;color:#C4170F;background:#FFE4E1;border-radius:4px;padding:1px 5px;margin-right:4px;white-space:nowrap}
 .c24btn{grid-column:2;background:#111!important;color:#fff!important;border-color:#111!important}.c24btn:hover{filter:brightness(1.25)}
@@ -1780,7 +1780,7 @@ const IP={check:'<path d="M20 6 9 17l-5-5"/>',x:'<path d="M18 6 6 18"/><path d="
  img:'<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>'};
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${IP[n]}</svg>`;
 const KIC={'키링':'key','스탠드':'stand','디오라마':'stand','룸':'stand'};
-function canGo(n){if(n<=1)return true;if(n===2)return S.products.some(done);if(n===3)return S.products.some(done)&&S.images.length>0&&S.images.every(whiteOK);if(n===4)return S.links.length>0||S.products.some(p=>isRoomP(p)&&Object.keys(roomOf(p).a).length);return false}
+function canGo(n){if(n<=1)return true;if(n===2)return S.products.some(done);if(n===3)return S.products.some(done)&&S.images.length>0&&S.images.every(whiteOK);if(n===4)return S.images.every(whiteOK)/* 화이트 확인을 다 마쳐야 넘어감 (플슈님 12/22) */&&(S.links.length>0||S.products.some(p=>isRoomP(p)&&Object.keys(roomOf(p).a).length));return false}
 /* 다시 그릴 때 보던 자리 유지: 같은 단계 안에서 옵션을 눌러 다시 그려도 화면이 맨 위로 튀지 않게(플슈님 11/27) */
 function scrollSnap(){const o=[],cnt={};document.querySelectorAll('*').forEach(el=>{const k=el.id?'#'+el.id:(el.tagName+'.'+(typeof el.className==='string'?el.className.split(' ')[0]:''));const n=cnt[k]=(cnt[k]||0)+1;if(el.scrollTop>0||el.scrollLeft>0)o.push([k,n,el.scrollTop,el.scrollLeft])});return {o,w:[window.scrollX,window.scrollY]}}
 function scrollRestore(sn){const cnt={},want=new Map(sn.o.map(r=>[r[0]+'|'+r[1],r]));document.querySelectorAll('*').forEach(el=>{const k=el.id?'#'+el.id:(el.tagName+'.'+(typeof el.className==='string'?el.className.split(' ')[0]:''));const n=cnt[k]=(cnt[k]||0)+1,r=want.get(k+'|'+n);if(r){el.scrollTop=r[2];el.scrollLeft=r[3]}});window.scrollTo(sn.w[0],sn.w[1])}
@@ -1792,7 +1792,7 @@ function render0(){
  $('#prev').disabled=S.step===1;const nx=$('#next');nx.style.display=S.step===4?'none':'';nx.disabled=!canGo(S.step+1)&&!(S.step===2&&S.products.some(done)&&S.images.length>0)/* 화이트만 남았으면 눌러서 어느 그림인지 안내 (12/22) */;
  const msg=$('#msg');disposeT3();
  if(S.step===1){r1();eqCards();const n=S.products.filter(done).length;msg.textContent=n?`상품 ${n}가지`:'상품을 골라 주세요'}
- if(S.step===2){r2();const wn=S.images.filter(i=>!whiteOK(i)).length;msg.textContent=!S.images.length?'그림을 올려 주세요':wn?`화이트 확인 ${wn}개 남음`:`파일 ${S.images.length}개`;msg.classList.toggle('need',!!wn);msg.style.cursor=wn?'pointer':'';msg.title=wn?'눌러서 확인이 남은 그림으로 가기':'';msg.onclick=wn?whiteGoNext:null;nx.disabled=!(S.products.some(done)&&S.images.length>0)}else msg.classList.remove('need');
+ if(S.step===2){r2();const wn=S.images.filter(i=>!whiteOK(i)).length;msg.textContent=!S.images.length?'그림을 올려 주세요':wn?`화이트 확인 ${wn}개 남음`:`파일 ${S.images.length}개`;msg.classList.toggle('need',!!wn);msg.style.cursor=wn?'pointer':'';msg.title=wn?'눌러서 확인이 남은 그림으로 가기':'';msg.onclick=wn?whiteGoNext:null;nx.disabled=!(S.products.some(done)&&S.images.length>0);nx.classList.toggle('wblock',!!wn);nx.title=wn?`화이트 확인 ${wn}개를 마쳐야 넘어갈 수 있어요 — 누르면 남은 그림으로 가요`:''}else{msg.classList.remove('need');$('#next').classList.remove('wblock');$('#next').title=''}
  if(S.step===3){r3();const n=S.links.length;msg.textContent=n?`연결 ${n} · 수량 ${S.links.reduce((s,l)=>s+(+l.qty||0),0)}개`:'';const qb=typeof custQtyBad==='function'?custQtyBad():[];if(qb.length){msg.textContent+=` · ⚠ 주문 수량과 다름 ${qb.length}개`;msg.title=qb.join('\n')}msg.classList.toggle('need',!!qb.length)}
  if(S.step===4){r4();{const d=$('#det');if(d)accordify(d)}msg.textContent=''}
 }
@@ -1802,7 +1802,7 @@ function autoLink(){const ps=S.products.filter(done);if(ps.length!==1)return fal
  if(S.links.length)return S.images.every(i=>S.links.some(l=>l.imageId===i.id||l.backId===i.id));
  for(const i of S.images)if(!i.forBase)addLink(P.id,i.id,true);return S.links.length>0}
 $('#prev').onclick=()=>{if(S.step>1){S.step--;render()}};
-$('#next').onclick=()=>{if(S.step===2&&!canGo(3)){whiteGoNext();return}if(!canGo(S.step+1))return;if(S.step===3&&typeof custQtyBad==='function'){const qb=custQtyBad();if(qb.length)toast(`⚠ 주문 수량과 연결 수량이 달라요: ${qb.join(', ')}`)}if(S.step===2&&typeof custAutoLink==='function'&&S.custOrder){const n=custAutoLink();S.step=3;render();toast(n?`그림 이름으로 ${n}개를 상품에 자동 연결했어요${S._alMiss.length?` · 연결 못 한 그림 ${S._alMiss.length}개는 직접 연결해 주세요`:''}`:(S._alMiss.length?`그림 이름에서 상품을 못 찾아 자동 연결하지 못했어요 (${S._alMiss.length}개)`:'이미 모두 연결돼 있어요'));return}if(S.step===2&&autoLink()){S._skip3=true;S.step=4;render();return}S._skip3=false;S.step++;render()};
+$('#next').onclick=()=>{if((S.step===2&&!canGo(3))||(S.step===3&&!S.images.every(whiteOK))){whiteGoNext();return}if(!canGo(S.step+1))return;if(S.step===3&&typeof custQtyBad==='function'){const qb=custQtyBad();if(qb.length)toast(`⚠ 주문 수량과 연결 수량이 달라요: ${qb.join(', ')}`)}if(S.step===2&&typeof custAutoLink==='function'&&S.custOrder){const n=custAutoLink();S.step=3;render();toast(n?`그림 이름으로 ${n}개를 상품에 자동 연결했어요${S._alMiss.length?` · 연결 못 한 그림 ${S._alMiss.length}개는 직접 연결해 주세요`:''}`:(S._alMiss.length?`그림 이름에서 상품을 못 찾아 자동 연결하지 못했어요 (${S._alMiss.length}개)`:'이미 모두 연결돼 있어요'));return}if(S.step===2&&autoLink()){S._skip3=true;S.step=4;render();return}S._skip3=false;S.step++;render()};
 
 /* 1단계 — 상품 */
 const done=p=>p.side&&p.joint!=null;
