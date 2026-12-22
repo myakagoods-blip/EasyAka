@@ -2024,7 +2024,13 @@ function whiteGoNext(){const L=S.images.filter(i=>!whiteOK(i));if(!L.length)retu
  const nm=L.map(i=>fname(i.name));toast(`화이트 확인이 안 된 그림 ${L.length}개: ${nm.slice(0,3).join(', ')}${nm.length>3?` 외 ${nm.length-3}개`:''} — 그림을 보고 오른쪽 "화이트를 확인했어요"에 체크해 주세요`);
  setTimeout(()=>{for(const i of L){const el=document.querySelector(`.pane.l [data-img="${i.id}"]`);if(el){el.classList.remove('wflash');void el.offsetWidth;el.classList.add('wflash')}}const el=document.querySelector(`.pane.l [data-img="${t.id}"]`);if(el)el.scrollIntoView({block:'nearest'});const cb=document.querySelector('.wokcb');if(cb){cb.closest('details')?.setAttribute('open','');cb.scrollIntoView({block:'center'});cb.classList.remove('wflash');void cb.offsetWidth;cb.classList.add('wflash')}},60)}
 function holeFilled(img,q){return !q.cells.some(k=>!img.paint[k])}
-function holeSet(img,q,fill){const v=img.view,dw=v.dw,dh=v.dh;for(const k of q.cells){img.paint[k]=fill?1:0;if(fill){const cx=k%dw;for(const j of [cx>0?k-1:-1,cx<dw-1?k+1:-1,k-dw,k+dw])if(j>=0&&j<dw*dh&&!v.solid[j]&&v.inside[j])img.paint[j]=1}}}
+/* 채울 때는 뚫린 곳 + 바로 옆 한 칸(그림 테두리의 반투명 점)까지 칠함 — 다시 비울 때도 그 옆 한 칸을 같이 지워야 흰 테두리가 안 남음 (플슈님 12/22).
+   단, 옆 칸이 다른 채운 곳의 칸이거나 그 옆 칸이면 그대로 둠 */
+function holeSet(img,q,fill){const v=img.view,dw=v.dw,dh=v.dh,nb=k=>{const cx=k%dw;return [cx>0?k-1:-1,cx<dw-1?k+1:-1,k-dw,k+dw].filter(j=>j>=0&&j<dw*dh)};
+ if(fill){for(const k of q.cells){img.paint[k]=1;for(const j of nb(k))if(!v.solid[j]&&v.inside[j])img.paint[j]=1}return}
+ const mine=new Set(q.cells),keep=new Set();for(const o of v.holes){if(o===q||!holeFilled(img,o))continue;for(const k of o.cells){keep.add(k);for(const j of nb(k))keep.add(j)}}
+ for(const k of q.cells)if(!keep.has(k))img.paint[k]=0;
+ for(const k of q.cells)for(const j of nb(k))if(!mine.has(j)&&!keep.has(j)&&!v.solid[j]&&v.inside[j])img.paint[j]=0}
 /* 뚫린 곳을 하나씩 크게 보여 주는 작은 그림: 빨강 = 비어 있음, 흰색 = 채움 */
 /* 작은 그림에 마우스를 올리면(플슈님 12/10): 큰 그림에서 그 자리만 남기고 어둡게 한 뒤, 뚫린 곳을 하늘색으로 칠하고 동그라미로 짚어 줌.
    비어 있으면 하늘색으로 꽉 칠해 반짝이고, 채운 곳이면 테두리만 초록으로 둘러 흰 화이트가 보이게 함 */
