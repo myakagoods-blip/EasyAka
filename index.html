@@ -903,6 +903,9 @@ function mselL(){const ids=(S.msel||[]).filter(id=>getLink(id));if(ids.length<2|
 /* 같은 배율로 맞추기(12/22 플슈님): 대상 중 원본에서 가장 큰 그림(그려진 부분 픽셀 넓이)을 기준으로, 1픽셀당 mm를 똑같이 → 원본끼리의 크기 비례 그대로. 대상 = 여러 개 고른 그림, 안 골랐으면 지금 그림과 같은 상품의 그림 */
 function scaleTargets(L){const M=mselSz();if(M)return M;if(!L||isDT(L)||isSS(L))return [];return S.links.filter(l=>l.productId===L.productId&&!isDT(l)&&!isSS(l)&&getImg(l.imageId))}
 function scaleRef(T){let r=null,ra=-1;for(const l of T){const b=getImg(l.imageId).bb,a=b.w*b.h;if(a>ra){ra=a;r=l}}return r}
+/* 여러 개 고른 그림의 받침대를 한꺼번에 (플슈님 12/22): 고른 것 중 받침대가 있는 스탠드만 */
+function mselBase(L){const M=mselL();if(!M)return [L];return M.filter(l=>{try{const G=geom(l);return G&&G.stand&&!G.dio}catch(e){return false}})}
+function mselBaseToast(L,what){const M=mselL();if(!M)return;const n=mselBase(L).length;toast(`고른 ${n}개 스탠드에 ${what} 적용${n<M.length?` (받침대 없는 ${M.length-n}개는 그대로)`:''}`)}
 function mselSz(){const M=mselL();return M?M.filter(l=>!isDT(l)&&!isSS(l)):null}
 function sizeVal(L){const m=L.sizeMode||'sum',d=dims(L);return m==='w'?d.W:m==='h'?d.H:L.sum}
 function setSize(L,mode,val){const img=getImg(L.imageId),bw=img.bb.w,bh=img.bb.h;val=+val;if(!isFinite(val)||val<=0)return false;
@@ -2413,7 +2416,7 @@ function settingsHTML(L){
  if(G.stand){const t=G.tab,b=G.baseP;
   o+=`<div class="sec">촉<span class="sp"></span><button class="btn ghost sm" id="s_treset">자동 위치</button></div><div class="ib"><div class="grid2"><label class="field">폭<select id="s_tabw"><option value="0">자동 (${t.auto?t.w:'-'}mm)</option>${[5,10,15,20,30].map(v=>`<option value="${v}" ${!t.auto&&t.w===v?'selected':''}>${v} mm</option>`).join('')}</select></label><label class="field">X 가운데 (mm)<input type="number" step="0.1" id="s_tx" value="${f1(t.x)}"></label></div>
   <p class="hint">촉은 좌우로만 움직이고 바닥선 안쪽에 머물러요. 높이 ${t.h}mm.</p></div>
-${G.dio?(isRoom(L)?roomStandHTML(L,G):dioSetHTML(L,G)):`  <div class="sec">받침대</div><div class="ib"><div class="grid2"><label class="field">모양<select id="s_bshape">${Object.keys(BASES).map(k=>`<option value="${k}" ${(L.baseShape||'R')===k?'selected':''}>${SHAPE_NM[k]}</option>`).join('')}<option value="F" ${L.baseShape==='F'?'selected':''}>그림 모양대로 (받침대 인쇄)</option></select></label>
+${G.dio?(isRoom(L)?roomStandHTML(L,G):dioSetHTML(L,G)):`  <div class="sec">받침대</div><div class="ib">${(()=>{const M=mselL();if(!M)return '';const n=mselBase(L).length;return n>1?`<p class="hint" style="margin:0 0 8px;color:#C4170F;font-weight:700">✓ 고른 스탠드 ${n}개에 같이 적용돼요</p>`:''})()}<div class="grid2"><label class="field">모양<select id="s_bshape">${Object.keys(BASES).map(k=>`<option value="${k}" ${(L.baseShape||'R')===k?'selected':''}>${SHAPE_NM[k]}</option>`).join('')}<option value="F" ${L.baseShape==='F'?'selected':''}>그림 모양대로 (받침대 인쇄)</option></select></label>
   <label class="field">${L.baseShape==='F'?'최대 크기':'크기'}<select id="s_bsize"><option value="-1">추천 받침대 (${b.rec[0]}×${b.rec[1]})</option>${BASES[b.shape==='F'||L.baseShape==='F'?'R':b.shape].map((s,i)=>`<option value="${i}" ${!b.auto&&b.idx===i?'selected':''}>${s[0]}×${s[1]} mm</option>`).join('')}</select></label></div>
   ${L.baseShape==='F'?`<p class="hint" style="margin-top:8px">${b.shape==='F'?`받침대 인쇄 그림 외곽에서 ${SET.bpEdge}mm 띄워 칼선을 만들어요. 그림은 고른 크기 안에 들어가게 맞추고, 지금 받침대는 약 ${f1(b.realW)}×${f1(b.realH)}mm예요.`:'그림 모양 받침대는 아래 "받침대 인쇄"에서 그림을 넣으면 만들어져요.'}</p>`:''}<label class="field" style="margin-top:8px">받침대 두께<select id="s_bt"><option value="3" ${b.t===3?'selected':''}>3T</option><option value="5" ${b.t===5?'selected':''}>5T</option></select></label><p class="hint">${b.uni?`스탠드 ${b.uni}개를 같은 추천 받침대로 맞췄어요. 여기서 다른 크기를 고르면 이 항목에만 적용돼요. `:''}홈 ${f1(b.slotW)}×${f1(b.slotH)}mm · ${P.joint?'접합 Cut5':'일반 Cut1'}</p></div>
   <div class="sec">받침대 인쇄</div><div class="ib"><p class="hint" style="margin:0 0 8px">받침대는 <b>단면 인쇄</b>만 돼요 (컬러 · 화이트 한 면).</p><div class="seg" role="group" aria-label="받침대 인쇄" style="width:100%"><button data-bp="0" aria-pressed="${!L.basePrint}">인쇄 안 함</button><button data-bp="1" aria-pressed="${!!L.basePrint}">인쇄함</button></div>
@@ -2589,12 +2592,12 @@ view.addEventListener('change',e=>{if(S.step!==4)return;const L=getLink(S.selLin
  if(t.id==='s_merge'){L.merge=t.checked;L.mergeSet=true;refresh4()}
  if(t.id==='s_tabw'){L.tabW=+t.value||null;refresh4()}
  if(t.id==='s_mg'){L.margin=+t.value;if(!L.slotMan)L.slot=null;L.hole=null;L.hole2=null;L.tabX=null;L.flatX0=null;L.flatX1=null;L._A=null;if(+t.value<1)toast('칼선 여백 0.5mm는 그림이 손상될 수 있어요');render();return}
- if(t.id==='s_bt'){L.baseT=+t.value;refresh4()}
+ if(t.id==='s_bt'){for(const l of mselBase(L))l.baseT=+t.value;mselBaseToast(L,`받침대 두께 ${t.value}T`);refresh4()}
   if(t.id==='s_pen'){L.pen=t.value;refresh4();return}
  if(t.id==='s_wh'){L.whiteHoles=t.value;L._A=null;refresh4();return}
  if(t.id==='s_wm'){L.whiteMode=t.value||null;refresh4()}
- if(t.id==='s_bshape'){L.baseShape=t.value;L.baseIdx=null;refresh4()}
- if(t.id==='s_bsize'){L.baseIdx=+t.value;if(L.baseIdx<0)L.baseIdx=null;refresh4()}
+ if(t.id==='s_bshape'){for(const l of mselBase(L)){l.baseShape=t.value;l.baseIdx=null}mselBaseToast(L,'받침대 모양 '+(t.value==='F'?'그림 모양':SHAPE_NM[t.value]||t.value));refresh4()}
+ if(t.id==='s_bsize'){const v=+t.value,M=mselBase(L);for(const l of M){/* 여러 개 골랐으면 모양도 지금 그림과 같게 맞춤 */if(l!==L){l.baseShape=L.baseShape;}l.baseIdx=v<0?null:v}mselBaseToast(L,v<0?'추천 받침대':'받침대 '+t.selectedOptions[0].textContent.trim());if(M.length>1)render();else refresh4()}
  if(t.id==='s_back'){L.backId=+t.value||null;L.backMirror=null;refresh4()}
  if(t.id==='s_bm'){L.backMirror=t.value==='a'?null:t.value==='1';refresh4()}
 });
