@@ -310,6 +310,13 @@ body.dragging .item.lift{opacity:.9}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .busy{position:absolute;inset:0;display:grid;place-items:center;background:light-dark(rgba(243,243,241,.7),rgba(15,15,17,.6));font-weight:500;z-index:3;color:var(--t2)}
 .v3d{position:absolute;inset:0}
+.v3bg{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 6px;background:var(--bg-panel);border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.08),0 0 0 1px var(--line);z-index:2;font-size:11px;color:var(--t2);user-select:none}
+.v3bg button{width:20px;height:20px;border-radius:50%;padding:0;border:1px solid rgba(0,0,0,.22);cursor:pointer;display:block}
+.v3bg button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg-panel),0 0 0 4px #2563EB}
+.v3bg button.ck,.v3d.ck{background:repeating-conic-gradient(var(--ck-b) 0 25%,var(--ck-a) 0 50%) 0 0/12px 12px}
+.v3hint{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:rgba(20,22,26,.72);color:#fff;font-size:13px;pointer-events:none;transition:opacity .6s;white-space:nowrap;z-index:2}
+.v3hint.off{opacity:0}
+.stage.v3on{background:var(--v3bg)}.stage.v3ck{background:repeating-conic-gradient(var(--ck-b) 0 25%,var(--ck-a) 0 50%) 0 0/12px 12px}
 .v3d canvas{display:block;width:100%!important;height:100%!important;cursor:grab}
 svg .h{cursor:move}svg .ht{cursor:ew-resize}
 @media(max-width:1100px){.ws{grid-template-columns:220px minmax(0,1fr) 280px}.brand,.hr{width:auto}.msg{display:none}}
@@ -2333,14 +2340,14 @@ function r4(){
  if(!getLink(S.selLink)&&!S.selRoom){const f0=S.links[0],rp=S.products.find(isRoomP);
   /* 룸이 첫 작업이면 "룸 판 전체"에서 시작 — 스탠드가 있으면 스탠드 배치부터 보여 줌(자리를 정하는 단계) */
   if(rp&&(!f0||f0.productId===rp.id)){S.selRoom=rp.id;S.view=roomStands(rp).length?'rarr':'room'}else S.selLink=f0&&f0.id}
- const L=S.selRoom?null:getLink(S.selLink),RP=curRoomP();if(L&&(isDT(L)||isTB(L))&&S.view==='3d')S.view='2d';
+ const L=S.selRoom?null:getLink(S.selLink),RP=curRoomP();if(L&&isDT(L)&&S.view==='3d')S.view='2d';
  if(!L&&RP&&!['3d','room','rarr'].includes(S.view))S.view='room';if((S.view==='room'||S.view==='rarr')&&!RP)S.view='2d';
  const groups=S.products.map(p=>{const ls=S.links.filter(l=>l.productId===p.id);if(!ls.length&&!isRoomP(p))return '';
   return `<div class="grp">${esc(plabel(p))}</div>`+(isRoomP(p)?(()=>{const D=roomOf(p),np=Object.values(D.a).reduce((s,a)=>s+(a.in?1:0)+(a.out?1:0),0);return `<button class="item" data-room="${p.id}" aria-selected="${!L&&S.selRoom===p.id}"><span class="rth">${ic('img')}</span><div><div class="nm">${esc(RT(p).nm)} 판 전체</div><div class="mt tn">판 그림 ${np}개 · 스탠드 ${ls.length}개 · ${D.qty||1}세트</div></div></button>`})():'')+ls.map(l=>{const img=getImg(l.imageId),{W,H}=dims(l);const mo=(S.msel||[]).includes(l.id);return `<button class="item${mo?' mon':''}" data-link="${l.id}" aria-selected="${l.id===S.selLink&&!S.selRoom}"><span class="mck${mo?' on':''}" data-msel="${l.id}" title="여러 개 골라 크기·수량을 한꺼번에 바꾸기 (Ctrl·Shift+클릭도 돼요)">${mo?'✓':''}</span><img src="${img.thumb}" alt=""><div><div class="nm">${esc(fname(img.name))}</div><div class="mt tn">${isSS(l)||isDT(l)||isTB(l)||isRoomP(p)?`${f1(W)} × ${f1(H)} mm`:`<b style="color:#1F2937">합 ${f1(W+H)}</b> · ${f1(W)}×${f1(H)}`} · ${isRoomP(p)?(RROLE[l.rrole]||'스탠드'):l.qty+(isDT(l)?'매':'개')}</div></div>${hwUnset(l)?'<span class="hwtag">부자재</span>':''}<span class="dot ${imgState(img)}"></span></button>`}).join('')}).join('');
  view.innerHTML=`<div class="ws"><aside class="pane l"><div class="pt">작업 항목 <span class="c">${S.links.length}</span></div>${mselL()?`<div class="mselb" style="margin:0 12px 6px;padding:6px 8px;border-radius:8px;background:#FFF1F0">✓ ${mselL().length}개 같이 고치는 중 — 위 크기·비율·수량·부자재가 모두에 적용돼요<button data-mselclr>풀기</button></div>`:S.links.length>1?`<p class="hint sm" style="margin:0 12px 6px">그림 왼쪽 위 네모를 눌러 여러 개 고르면 크기·수량을 한꺼번에 바꿀 수 있어요</p>`:''}<div class="scrollY"><div class="list${mselL()?' msel':''}">${groups}</div></div></aside>
  <section class="stage${L&&hwNeed(L)&&!isDT(L)&&!isSS(L)?' hwon':''}">${L&&isDT(L)?`<div class="szbar"><label>크기<div class="seg" role="group" aria-label="크기">${['S','M','L'].map(k=>`<button data-dtz="${k}" aria-pressed="${(L.dtf||'S')===k}" title="${DTF[k]}×${DTF[k]}mm">${k} <small>${DTF[k]}mm</small></button>`).join('')}</div></label><span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="${DTF.unit}" step="${DTF.unit}"><i>매</i></span></label><span class="hint sm" style="margin:0">${DTF.unit}매 단위로 만들어요</span></div>`:L&&isTB(L)?(()=>{const o=tbOptL(L),tot=tbTotal(getProd(L.productId)),bad=tot%TB.unit;return `<div class="szbar"><label>크기<div class="seg" role="group" aria-label="크기"><button data-tbz="sq" aria-pressed="${o.sz==='sq'}">정사각 <small>40×40</small></button><button data-tbz="re" aria-pressed="${o.sz==='re'}">직사각 <small>40×50</small></button></div></label><span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="1"><i>매</i></span></label><span class="hint sm" style="margin:0;${bad?'color:#C53030;font-weight:700':''}">합계 ${tot}매${bad?` — ${TB.unit}매 단위가 아니에요`:` (${TB.unit}매 단위)`}</span></div>`})():L&&isSS(L)?(()=>{const T=ssTpl(L);return `<div class="szbar"><label>모양<div class="seg" role="group" aria-label="모양"><button data-sshape="sq" aria-pressed="${T.shape==='sq'}">사각형</button><button data-sshape="cf" aria-pressed="${T.shape==='cf'}">관형</button></div></label><span class="dv"></span><label>크기<div class="seg" role="group" aria-label="크기"><button data-ssize="R" aria-pressed="${T.size==='R'}" title="60×110mm">R</button><button data-ssize="L" aria-pressed="${T.size==='L'}" title="80×150mm">L</button></div></label><span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="1"><i>개</i></span></label></div>`})():L?`<div class="szbar"><label>크기<div class="seg" role="group" aria-label="크기 기준">${Object.entries(SZM).map(([k,t])=>`<button data-szm="${k}" aria-pressed="${(L.sizeMode||'sum')===k}" title="${k==='sum'?'가로+세로 합':k==='w'?'가로 길이':'세로 길이'}">${t}</button>`).join('')}</div><span class="bx"><input type="number" id="s_sum" step="0.1" value="${nfmt(sizeVal(L))}" min="1" max="900"><i>mm</i></span></label><label title="지금 크기의 몇 %로 바꿀지 넣으면 가로세로 비율 그대로 줄이거나 키워요 (여러 개 골랐으면 모두 같은 비율로)">비율<span class="bx"><input type="number" id="s_pct" value="100" min="10" max="400" step="5" style="width:64px"><i>%</i></span></label>${(()=>{const T=scaleTargets(L);if(T.length<2)return '';const R=scaleRef(T),rn=getImg(R.imageId).name;return `<button class="btn ghost sm" data-samescale title="원본에서 가장 큰 그림(${esc(rn)}, 지금 ${esc(sizeLabel(R))})을 기준으로, 나머지 ${T.length-1}개를 원본 크기 비례 그대로 맞춰요. 가장 큰 그림 크기를 먼저 정해 두세요." style="white-space:nowrap;padding:4px 8px">📐 같은 배율</button>`})()}${isRoom(L)?'':`<span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="1"><i>개</i></span></label>`}</div>${hwNeed(L)?`<div class="hwbar"><label class="hwq${L.hw?'':' need'}">부자재 <b class="req">필수</b>${hwSel(L,'s_hwb')}</label><span class="hint sm" style="margin:0">${L.hw?(L.hw==='none'?'아크릴만 보내 드려요':'고른 부자재를 달아서 보내 드려요'):'필요 없으면 "선택 안 함"을 골라 주세요'}</span></div>`:''}${sizeAskHTML(L)}`:''}<div class="chips" id="chips"${needSize(L)?' hidden':''}></div><div class="board" id="board"></div>
-  <div class="tb"><div class="seg" role="group" aria-label="보기">${L?`<button data-v="2d" aria-pressed="${S.view==='2d'}">2D</button>${isDT(L)||isTB(L)?'':`<button data-v="3d" aria-pressed="${S.view==='3d'}" title="완성된 모습을 돌려 보고, 500원 동전과 크기를 비교해요">${RP?'3D 조립':'3D 미리보기'}</button>`}<button data-v="all" aria-pressed="${S.view==='all'}">모아 보기</button>${isDio(L)?`<button data-v="dio" aria-pressed="${S.view==='dio'}">디오라마</button>`:''}`:''}${RP?`<button data-v="rarr" aria-pressed="${S.view==='rarr'}">스탠드 배치</button><button data-v="room" aria-pressed="${S.view==='room'}">${esc(RT(RP).nm)} 판</button>${L?'':`<button data-v="3d" aria-pressed="${S.view==='3d'}">3D 조립</button>`}`:''}</div>
- ${RP&&S.view==='3d'?`<span class="dv"></span><label><input type="checkbox" id="w3d" ${S.w3d?'checked':''}>화이트 강조</label><span class="dv"></span><label><input type="checkbox" id="d3d" ${S.d3d!==false?'checked':''}>문 열기</label><span class="dv"></span>${(()=>{const LL=getLink(S.selLink);return LL&&isND(LL)?`<label title="컵라면 뚜껑이나 책상 모서리에 걸린 모습으로 보여요"><input type="checkbox" id="v3desk" ${S.ndDesk!==false?'checked':''}>책상에 걸기</label><span class="dv"></span>`:''})()}<label class="tbsel">비교<select id="v3cmp">${[['coin','500원 동전'],['card','신용카드'],['none','없음']].map(([v,t])=>`<option value="${v}" ${cmpOf()===v?'selected':''}>${t}</option>`).join('')}</select></label><span class="dv"></span><span class="tbt">끌어서 돌려 보고, 휠로 확대해요</span>`:S.view==='room'?roomTB():S.view==='rarr'?`<span class="dv"></span><span class="tbt">홈(초록 칸)이나 스탠드를 끌어 자리를 옮겨요 · 눌러서 고르면 위의 크기 칸으로 크기를 바꿀 수 있어요</span>`:S.view==='all'?`<span class="dv"></span><span class="tbt">모서리 ◢ 를 끌면 비율 그대로 커지고 작아져요 · 점선 가이드는 위아래로 옮길 수 있어요</span>`:S.view==='2d'?`<span class="dv"></span><label><input type="checkbox" id="wht" ${S.white?'checked':''}>화이트</label>${L&&isSS(L)?'':`<span class="dv"></span><button class="btn sm ${S.cdraw?'pri':'ghost'}" id="cdraw" title="붓·점·사각형·원으로 칼선을 직접 더해요">${S.cdraw?(S.cdCav&&SHL(L)!==L?'공간 그리기 끝내기':'칼선 그리기 끝내기'):'칼선 그리기'}</button>`}`:`<span class="dv"></span><button class="btn sm ghost" id="v3front">앞면</button><button class="btn sm ghost" id="v3back">뒷면</button><span class="dv"></span>${(()=>{const LL=getLink(S.selLink);return LL&&isND(LL)?`<label title="컵라면 뚜껑이나 책상 모서리에 걸린 모습으로 보여요"><input type="checkbox" id="v3desk" ${S.ndDesk!==false?'checked':''}>책상에 걸기</label><span class="dv"></span>`:''})()}<label class="tbsel">비교<select id="v3cmp">${[['coin','500원 동전'],['card','신용카드'],['none','없음']].map(([v,t])=>`<option value="${v}" ${cmpOf()===v?'selected':''}>${t}</option>`).join('')}</select></label>`}</div></section>
+  <div class="tb"><div class="seg" role="group" aria-label="보기">${L?`<button data-v="2d" aria-pressed="${S.view==='2d'}">2D</button>${isDT(L)?'':`<button data-v="3d" aria-pressed="${S.view==='3d'}" title="${isTB(L)?'완성된 모습을 돌려 보고, 스티커를 눌러 끌어 떼어 봐요':'완성된 모습을 돌려 보고, 500원 동전과 크기를 비교해요'}">${RP?'3D 조립':'3D 미리보기'}</button>`}<button data-v="all" aria-pressed="${S.view==='all'}">모아 보기</button>${isDio(L)?`<button data-v="dio" aria-pressed="${S.view==='dio'}">디오라마</button>`:''}`:''}${RP?`<button data-v="rarr" aria-pressed="${S.view==='rarr'}">스탠드 배치</button><button data-v="room" aria-pressed="${S.view==='room'}">${esc(RT(RP).nm)} 판</button>${L?'':`<button data-v="3d" aria-pressed="${S.view==='3d'}">3D 조립</button>`}`:''}</div>
+ ${RP&&S.view==='3d'?`<span class="dv"></span><label><input type="checkbox" id="w3d" ${S.w3d?'checked':''}>화이트 강조</label><span class="dv"></span><label><input type="checkbox" id="d3d" ${S.d3d!==false?'checked':''}>문 열기</label><span class="dv"></span>${(()=>{const LL=getLink(S.selLink);return LL&&isND(LL)?`<label title="컵라면 뚜껑이나 책상 모서리에 걸린 모습으로 보여요"><input type="checkbox" id="v3desk" ${S.ndDesk!==false?'checked':''}>책상에 걸기</label><span class="dv"></span>`:''})()}<label class="tbsel">비교<select id="v3cmp">${[['coin','500원 동전'],['card','신용카드'],['none','없음']].map(([v,t])=>`<option value="${v}" ${cmpOf()===v?'selected':''}>${t}</option>`).join('')}</select></label><span class="dv"></span><span class="tbt">끌어서 돌려 보고, 휠로 확대해요</span>`:S.view==='room'?roomTB():S.view==='rarr'?`<span class="dv"></span><span class="tbt">홈(초록 칸)이나 스탠드를 끌어 자리를 옮겨요 · 눌러서 고르면 위의 크기 칸으로 크기를 바꿀 수 있어요</span>`:S.view==='all'?`<span class="dv"></span><span class="tbt">모서리 ◢ 를 끌면 비율 그대로 커지고 작아져요 · 점선 가이드는 위아래로 옮길 수 있어요</span>`:S.view==='2d'?`<span class="dv"></span><label><input type="checkbox" id="wht" ${S.white?'checked':''}>화이트</label>${L&&isSS(L)?'':`<span class="dv"></span><button class="btn sm ${S.cdraw?'pri':'ghost'}" id="cdraw" title="붓·점·사각형·원으로 칼선을 직접 더해요">${S.cdraw?(S.cdCav&&SHL(L)!==L?'공간 그리기 끝내기':'칼선 그리기 끝내기'):'칼선 그리기'}</button>`}`:`<span class="dv"></span><button class="btn sm ghost" id="v3front">앞면</button>${L&&isTB(L)?'<button class="btn sm ghost" id="v3peel0" title="떼어 낸 스티커를 다시 붙여요">↺ 다시 붙이기</button>':'<button class="btn sm ghost" id="v3back">뒷면</button>'}<span class="dv"></span>${(()=>{const LL=getLink(S.selLink);return LL&&isND(LL)?`<label title="컵라면 뚜껑이나 책상 모서리에 걸린 모습으로 보여요"><input type="checkbox" id="v3desk" ${S.ndDesk!==false?'checked':''}>책상에 걸기</label><span class="dv"></span>`:''})()}<label class="tbsel">비교<select id="v3cmp">${[['coin','500원 동전'],['card','신용카드'],['none','없음']].map(([v,t])=>`<option value="${v}" ${cmpOf()===v?'selected':''}>${t}</option>`).join('')}</select></label>`}</div></section>
  <aside class="pane r"><div class="pt ptr"><span class="ptl">속성</span>${L?`<b class="ptn" title="${esc(getImg(L.imageId).name)}">${esc(fname(getImg(L.imageId).name))}</b>`:RP?`<b class="ptn">${esc(RT(RP).nm)} 판 전체</b>`:''}</div><div class="scrollY" id="det">${S.staff?'':`<div class="autoinfo">${ic('ok')}<div><b>알아서 맞춰 뒀어요</b>칼선·받침대·화이트는 아카굿즈 기준에 맞게 자동으로 정했어요. <b>그대로 주문해도 돼요.</b> 바꾸고 싶을 때만 아래 항목을 열어 보세요.</div></div>`}${L?settingsHTML(L):RP?roomSetHTML(RP):''}</div>
  <div class="export">${S.staff?`<label class="field">파일 이름 앞에 붙일 말 (선택 · 캐릭터 이름 등)<input id="job" value="${esc(S.job)}" placeholder="예: 캐릭터 이름"></label>`:`<input id="job" type="hidden" value="${esc(S.job)}">`}<div class="hint" id="fnprev" style="margin:0"></div>
  <div class="ordsteps"><b>주문은 이 순서로 해 주세요</b>
@@ -2562,7 +2569,7 @@ view.addEventListener('click',e=>{if(S.step!==4)return;
  if(id==='s_slauto'){L.slot=null;L.slotMode=null;L.slotMan=false;L._A=null;refresh4();toast('끼움 타공을 자동 위치로 돌렸어요')}
  if(id==='s_ndtauto'){L.ndTab=null;refresh4()}
  {const sm=e.target.closest('[data-slm]');if(sm&&isND(L)){L.slotMode=sm.dataset.slm;L.slot=null;L.slotMan=false;L._A=null;refresh4();return}}
- if(id==='v3front'&&T3)T3.look(0);
+ if(id==='v3front'&&T3)T3.look(0);if(id==='v3peel0'&&T3&&T3.tbReset)T3.tbReset();
  {const dz=e.target.closest('[data-dtz]');if(dz){L.dtf=dz.dataset.dtz;L._A=null;L._B=null;render();return}}
  {const td=e.target.closest('[data-tbdef]');if(td&&L&&isTB(L)){Object.assign(tbOpt(getProd(L.productId)),TBDEF);for(const l of S.links)if(l.productId===L.productId){l._A=null;l._B=null}render();return}}
  {const tz=e.target.closest('[data-tbz],[data-tbn],[data-tbc]');if(tz&&L&&isTB(L)){const k=tz.dataset.tbz?'sz':tz.dataset.tbn?'num':'cor',v=tz.dataset.tbz||tz.dataset.tbn||tz.dataset.tbc;for(const l of (mselL()||[L]).filter(isTB)){l.tbo={...(l.tbo||{}),[k]:v};l._A=null;l._B=null}render();return}}
@@ -3464,9 +3471,232 @@ function draw2D(){
 
 /* ---------- 3D ---------- */
 let three=null,T3=null;const V3CAM={};
+/* ───── 3D 스튜디오(플슈님 12/23): 배경 색 · 그림자 · 띠부씰 떼기
+   · 배경: 회색·화이트·진회색·검정·투명·초록 — 고른 색은 이 PC에 기억. 투명이면 바둑판 무늬로 보이고, 그림을 오른쪽 클릭해 저장하면 배경 없는 PNG
+   · 조명은 카메라와 함께 움직임: 돌림판 위의 굿즈를 같은 조명으로 찍는 것처럼, 어느 쪽에서 봐도 그림자가 뒤쪽(오른쪽 아래)에 깔림
+   · 그림자 = 빛 쪽에서 본 '가림 정도'를 흐리게 해서 깜: 투명 아크릴은 옅게, 인쇄(화이트) 부분은 진하게.
+     매다는 것(키링·띠부씰 등)은 뒤 벽에, 세우는 것(스탠드·코롯토·디오라마·룸 등)은 바닥에 깔림
+   · 작업파일(칼선·레이어·화이트) 규칙은 건드리지 않음 — 3D 화면에서 그리는 방식만 */
+const BG3={gray:{nm:'회색',c:'#D9DADC',L:0.85},white:{nm:'화이트',c:'#FFFFFF',L:1},dgray:{nm:'진회색',c:'#4A4D52',L:0.3},black:{nm:'검정',c:'#121314',L:0.05},clear:{nm:'투명',c:null,L:0.6},green:{nm:'초록',c:'#62B457',L:0.62}};
+function bg3Of(){let v=S.bg3d;if(!v){try{v=localStorage.getItem('easyaka_bg3d')}catch(e){}}return BG3[v]?v:'gray'}
+function bg3Set(k){if(!BG3[k])return;S.bg3d=k;try{localStorage.setItem('easyaka_bg3d',k)}catch(e){}}
+const bg3HTML=()=>`<div class="v3bg" role="group" aria-label="배경 색"><span>배경</span>${Object.entries(BG3).map(([k,v])=>`<button type="button" data-bg3="${k}" aria-pressed="${bg3Of()===k}" title="배경: ${v.nm}${k==='clear'?' (오른쪽 클릭 → 이미지 저장하면 배경 없는 PNG)':''}"${v.c?` style="background:${v.c}"`:' class="ck"'}></button>`).join('')}</div>`;
+function v3Studio(TH,R,scene,grp,cam,host,o){
+ /* o: {mode:'wall'|'floor', box(장면 좌표), rad, gap(물체 뒤 벽까지), floorY, desk:{x,y,z,w,d}, Ld:{value:Vector3}, bgL:{value}, inner:{objs,fS,LM,kF}, edgeM} */
+ const rad=o.rad,mode=o.mode,Ld=o.Ld;
+ const RT=n=>new TH.WebGLRenderTarget(n,n,{minFilter:TH.LinearFilter,magFilter:TH.LinearFilter,format:TH.RGBAFormat,depthBuffer:false,stencilBuffer:false});
+ /* 휴대폰·저사양 PC는 그림자 해상도를 낮춰 가볍게 */const LOW=(navigator.hardwareConcurrency||4)<=4||(window.matchMedia&&matchMedia('(pointer:coarse)').matches),N0=LOW?512:1024,rD=RT(N0),rT=RT(N0),rS=RT(N0),q0=RT(256),q1=RT(256),q2=RT(256),aO=mode==='floor'&&!o.desk,NA=LOW?256:512,aD=aO?RT(NA):null,aT=aO?RT(NA):null,aS=aO?RT(NA):null,iD=o.inner?RT(N0):null,iT=o.inner?RT(N0):null,iS=o.inner?RT(N0):null;
+ const fsC=new TH.OrthographicCamera(-1,1,1,-1,0,1),fsS=new TH.Scene(),fsQ=new TH.Mesh(new TH.PlaneGeometry(2,2));fsQ.frustumCulled=false;fsS.add(fsQ);
+ const VQ='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
+ /* 가우스 흐림(9칸을 5번 읽기) */
+ const blurM=new TH.ShaderMaterial({uniforms:{src:{value:null},dir:{value:new TH.Vector2()}},vertexShader:VQ,depthTest:false,depthWrite:false,
+  fragmentShader:'uniform sampler2D src;uniform vec2 dir;varying vec2 vU;void main(){float c=texture2D(src,vU).r*0.2270270;c+=(texture2D(src,vU+dir*1.3846154).r+texture2D(src,vU-dir*1.3846154).r)*0.3162162;c+=(texture2D(src,vU+dir*3.2307692).r+texture2D(src,vU-dir*3.2307692).r)*0.0702703;gl_FragColor=vec4(c,c,c,1.0);}'});
+ fsQ.material=blurM;
+ const pass=(src,dst,dx,dy)=>{blurM.uniforms.src.value=src.texture;blurM.uniforms.dir.value.set(dx,dy);R.setRenderTarget(dst);R.render(fsS,fsC)};
+ const blur=(a,t,b,n,st,it)=>{let s=a;for(let i=0;i<it;i++){pass(s,t,st/n,0);pass(t,b,0,st/n);s=b}};
+ /* 가림 정도(빛 쪽에서 본 것) 재질: 인쇄면은 그림 불투명도만큼, 아크릴은 옅게, 금속 등은 진하게. 서로 겹치면 1-(1-a)(1-b)로 쌓임 */
+ const DB={transparent:true,depthTest:false,depthWrite:false,blending:TH.CustomBlending,blendEquation:TH.AddEquation,blendSrc:TH.OneFactor,blendDst:TH.OneMinusSrcColorFactor,blendEquationAlpha:TH.AddEquation,blendSrcAlpha:TH.OneFactor,blendDstAlpha:TH.OneFactor};
+ const aoH={value:0},fyU={value:o.floorY||0},dkU={value:1};
+ const dVS='uniform mat3 uvT;uniform float fy;varying vec2 vU;varying float vH;void main(){vU=(uvT*vec3(uv,1.0)).xy;vec4 w=modelMatrix*vec4(position,1.0);vH=w.y-fy;gl_Position=projectionMatrix*viewMatrix*w;}';
+ const dFS='uniform sampler2D map;uniform float hm,d,aoH,dk;varying vec2 vU;varying float vH;void main(){float a=d;if(hm>0.5)a*=texture2D(map,vU).a;if(aoH>0.0)a*=1.0-smoothstep(0.0,aoH,vH);gl_FragColor=vec4(vec3(min(1.0,a*dk)),1.0);}';
+ const dC=new Map(),dMat=(m,d)=>{const k=m.uuid+'|'+d;let x=dC.get(k);if(x)return x;const map=m.map||null;if(map){if(map.matrixAutoUpdate)map.updateMatrix()}
+  x=new TH.ShaderMaterial({...DB,side:m.side,uniforms:{map:{value:map},hm:{value:map?1:0},d:{value:d},uvT:{value:map?map.matrix:new TH.Matrix3()},aoH,fy:fyU,dk:dkU},vertexShader:dVS,fragmentShader:dFS});dC.set(k,x);return x};
+ const recv=[];
+ const swap=(on,mode2)=>{grp.traverse(x=>{const u=x.userData;
+   if(x.isLine||x.isLineSegments||x.isLineLoop||x.isPoints){if(on){u._v=x.visible;x.visible=false}else x.visible=u._v;return}
+   if(!x.isMesh)return;
+   if(!on){if(u._m!==undefined){x.material=u._m;x.visible=u._v;u._m=undefined}return}
+   u._m=x.material;u._v=x.visible;
+   if(mode2==='in'){if(u.dmatI)x.material=u.dmatI;else x.visible=false;return}
+   if(u.noShadow||(mode2==='nodesk'&&u.desk)){x.visible=false;return}
+   if(u.dmat){x.material=u.dmat;return}
+   const sd=u.sd,ms=Array.isArray(x.material)?x.material:[x.material];
+   const dm=ms.map((m,i)=>dMat(m,sd!=null?(Array.isArray(sd)?sd[i]:sd):(m.map?0.9:(m.transparent&&m.opacity<0.5?0.15:0.9))));
+   x.material=Array.isArray(x.material)?dm:dm[0]})};
+ const lc=new TH.OrthographicCamera(-1,1,1,-1,0.1,100),ac=new TH.OrthographicCamera(-1,1,1,-1,0.1,100),LM=new TH.Matrix4(),AM=new TH.Matrix4();
+ const fitCam=(c,dir,h)=>{c.left=-h;c.right=h;c.top=h;c.bottom=-h;c.near=rad*0.5;c.far=rad*9;c.position.copy(dir).multiplyScalar(rad*4);c.up.set(0,1,0);if(Math.abs(dir.y)>0.98)c.up.set(0,0,-1);c.lookAt(0,0,0);c.updateProjectionMatrix();c.updateMatrixWorld()};
+ const bgM=new TH.ShaderMaterial({uniforms:{c0:{value:new TH.Color()},c1:{value:new TH.Color()},rs:{value:new TH.Vector2(1,1)}},depthTest:false,depthWrite:false,
+  vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.9999,1.0);}',
+  fragmentShader:'uniform vec3 c0,c1;uniform vec2 rs;varying vec2 vU;void main(){vec2 p=(vU-vec2(0.5,0.5))*vec2(rs.x/rs.y,1.0);float t=smoothstep(0.0,0.5,length(p));gl_FragColor=vec4(mix(c0,c1,t),1.0);}'});
+ const bgQ=new TH.Mesh(new TH.PlaneGeometry(2,2),bgM);bgQ.frustumCulled=false;bgQ.renderOrder=-1000;scene.add(bgQ);
+ const rVS='varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
+ const rFS=`uniform sampler2D sS,sB,sA;uniform mat4 LM,AM;uniform float kS,kA,wW,fl,fR;uniform vec4 fr;varying vec3 vW;
+ float ed(vec2 u){return smoothstep(0.0,0.05,u.x)*smoothstep(0.0,0.05,u.y)*smoothstep(1.0,0.95,u.x)*smoothstep(1.0,0.95,u.y);}
+ void main(){vec4 lp=LM*vec4(vW,1.0);vec2 u=lp.xy*0.5+0.5;float w=wW;
+  if(fl>0.5){vec2 qq=max(vec2(0.0),max(fr.xy-vW.xz,vW.xz-fr.zw));w=clamp(length(qq)/fR,0.0,1.0);}
+  float s=mix(texture2D(sS,u).r,texture2D(sB,u).r,w)*ed(u);float ao=0.0;
+  if(kA>0.0){vec4 ap=AM*vec4(vW,1.0);vec2 ua=ap.xy*0.5+0.5;ao=texture2D(sA,ua).r*ed(ua);}
+  float a=1.0-(1.0-kS*s)*(1.0-kA*ao);gl_FragColor=vec4(0.0,0.0,0.0,a);}`;
+ const bx=o.box,ext=[];for(const x of [bx.min.x,bx.max.x])for(const y of [bx.min.y,bx.max.y])for(const z of [bx.min.z,bx.max.z])ext.push(new TH.Vector3(x,y,z));
+ const ft=new TH.Vector4(bx.min.x,bx.min.z,bx.max.x,bx.max.z),hgt=Math.max(1,bx.max.y-bx.min.y);
+ const rM=(fl)=>new TH.ShaderMaterial({uniforms:{sS:{value:rS.texture},sB:{value:q2.texture},sA:{value:aS?aS.texture:rS.texture},LM:{value:LM},AM:{value:AM},kS:{value:mode==='wall'?0.38:0.38},kA:{value:fl&&aO?0.32:0},wW:{value:0.85},fl:{value:fl?1:0},fR:{value:hgt*0.9},fr:{value:ft}},transparent:false,depthWrite:false,blending:TH.CustomBlending,blendEquation:TH.AddEquation,blendSrc:TH.SrcAlphaFactor,blendDst:TH.OneMinusSrcAlphaFactor,blendEquationAlpha:TH.AddEquation,blendSrcAlpha:TH.OneFactor,blendDstAlpha:TH.OneMinusSrcAlphaFactor,vertexShader:rVS,fragmentShader:rFS});
+ let wall=null;
+ if(mode==='wall'){wall=new TH.Mesh(new TH.PlaneGeometry(rad*40,rad*40),rM(false));wall.renderOrder=-10;wall.frustumCulled=false;scene.add(wall);recv.push(wall)}
+ else if(o.desk){/* 책상 윗면: 책상(불투명)을 그린 다음에 깔아야 보임 */const d=o.desk,m=new TH.Mesh(new TH.PlaneGeometry(d.w,d.d),rM(true));m.rotation.x=-Math.PI/2;m.position.set(d.x,d.y+0.03,d.z);m.renderOrder=1;scene.add(m);recv.push(m)}
+ else{const m=new TH.Mesh(new TH.PlaneGeometry(rad*40,rad*40),rM(true));m.rotation.x=-Math.PI/2;m.position.set(0,o.floorY+0.02,0);m.renderOrder=-10;m.frustumCulled=false;scene.add(m);recv.push(m)}
+ const renderD=(c,dst,m2)=>{const bv=bgQ.visible;bgQ.visible=false;recv.forEach(r=>r.visible=false);swap(true,m2);R.setRenderTarget(dst);R.setClearColor(0x000000,0);R.clear();R.render(scene,c);swap(false);recv.forEach(r=>r.visible=true);bgQ.visible=bv};
+ const vd=new TH.Vector3(),cc=new TH.Color();
+ let bgKey=null;
+ const api={
+  setBg(k){const v=BG3[k]||BG3.gray;bgKey=k;host.classList.toggle('ck',!v.c);
+   /* 3D 화면 위쪽 띠(부자재 칸 자리)도 같은 배경으로 — 다른 보기로 가면 disposeT3가 되돌림 */const st=host.closest('.stage');if(st){st.classList.add('v3on');st.classList.toggle('v3ck',!v.c);if(v.c)st.style.setProperty('--v3bg',v.c)}
+   if(!v.c){bgQ.visible=false;R.setClearColor(0x000000,0)}else{bgQ.visible=true;const c=new TH.Color(v.c);R.setClearColor(c,1);bgM.uniforms.c1.value.copy(c);bgM.uniforms.c0.value.copy(c).lerp(new TH.Color(1,1,1),k==='white'?0:k==='black'?0.035:0.07)}
+   if(o.bgL)o.bgL.value=v.L;if(o.edgeM){o.edgeM.color.set(v.L>0.7?0x7d8fa3:v.L>0.45?0x9fb4c6:0xb8c9d8);o.edgeM.opacity=v.L>0.7?0.5:0.55}
+   for(const r of recv)r.material.uniforms.kS.value=(mode==='wall'?0.38:0.38)*(k==='black'?0.7:k==='dgray'?0.9:1)},
+  update(){cam.updateMatrixWorld();const q=cam.quaternion;
+   if(mode==='wall')Ld.value.set(-0.5,0.42,0.76).normalize().applyQuaternion(q);
+   /* 바닥에 세우는 것: 조명은 방에 달린 것처럼 고정(굿즈 앞 왼쪽 55°, 높이 40°) — 처음 보는 각도에서 그림자가 오른쪽 뒤로 길게 보임 */
+   else Ld.value.set(-0.627,0.643,0.439).normalize();
+   bgM.uniforms.rs.value.set(host.clientWidth||1,host.clientHeight||1);
+   R.getClearColor(cc);const ca=R.getClearAlpha();
+   fitCam(lc,Ld.value,rad*1.3);LM.multiplyMatrices(lc.projectionMatrix,lc.matrixWorldInverse);
+   aoH.value=0;renderD(lc,rD,o.desk?'nodesk':'');blur(rD,rT,rS,N0,N0/1024,1);pass(rS,q0,0,0);blur(q0,q1,q2,256,1.5,2);
+   if(o.inner){renderD(lc,iD,'in');blur(iD,iT,iS,N0,N0/1024,1);o.inner.fS.value=iS.texture;o.inner.LM.value.copy(LM)}
+   if(aO){fitCam(ac,new TH.Vector3(0,1,0),rad*1.25);AM.multiplyMatrices(ac.projectionMatrix,ac.matrixWorldInverse);/* 바닥에 닿은 곳의 옅은 그늘: 투명 아크릴도 바닥 가까이는 빛을 가림 → 진하기를 키워 그림 */aoH.value=Math.min(rad*0.3,25);dkU.value=3;renderD(ac,aD,'');aoH.value=0;dkU.value=1;blur(aD,aT,aS,NA,1.4*NA/512,2)}
+   R.setRenderTarget(null);R.setClearColor(cc,ca);
+   /* 벽: 물체 가운데에서 보는 방향으로 gap만큼 뒤. 그림자 면은 배경 바로 다음(불투명 물체보다 먼저)에 깊이를 남기지 않고 그려서, 물체가 벽을 뚫어도 물체를 어둡게 하지 않음 */
+   if(wall){cam.getWorldDirection(vd);wall.position.copy(vd).multiplyScalar(o.gap);wall.quaternion.copy(cam.quaternion)}},
+  get bg(){return bgKey}};
+ api.setBg(bg3Of());
+ return api}
+
+/* ───── 띠부씰 3D(플슈님 12/23): 판(이형지 + 비닐) 위에 캐릭터·번호·문구 스티커가 붙어 있고, 눌러 끌면 살살 떼어짐
+   · 스티커 = 투명 비닐 + 화이트 + 컬러(반투명 상품은 화이트 없음). 반칼 자리는 이형지에 옅은 선으로 남음
+   · 비닐 겉면은 띠부씰 특유의 오돌토돌한 엠보(작은 돔이 촘촘히) — 돌려 보면 반짝임이 움직임. 두께(도톰함)는 떼어 낸 가장자리·말린 곳에서 보임
+   · 떼기: 잡은 쪽 가장자리부터 둥글게 말리며 접혀 올라옴(말림 반지름 = 스티커 두께감). 마우스를 따라 부드럽게 따라옴 */
+function tb3Build(TH,R,L,G,img,par,U){
+ const t=G.tb,SW=t.SW,SH=t.SH,ix=-t.ox,iy=-t.oy,K=Math.max(12,Math.min(28,Math.floor(2400/Math.max(SW,SH)))),CW=Math.round(SW*K),CH=Math.round(SH*K);
+ const X=sx=>sx-SW/2,Y=sy=>SH/2-sy,TV=0.16,Z0=-TV+0.02,RMAX=1.6,TH0=Math.PI-0.2;
+ const cv=()=>{const c=mkCanvas(CW,CH);return [c,c.getContext('2d')]},[cP,xP]=cv(),[cW,xW]=cv(),[cM,xM]=cv();
+ /* 그림(컬러)·화이트 — 작업파일과 같은 자리 */
+ xP.drawImage(cropOf(L,G),ix*K,iy*K,G.W*K,G.H*K);
+ if(!t.o.clr){const wl=whiteLayerCv(img,G,img.crop.width,img.crop.height,0);xW.drawImage(wl,ix*K,iy*K,G.W*K,G.H*K)}
+ const segPath=(x,P2,f)=>{const s=f(P2.start);x.moveTo(s[0],s[1]);for(const g of P2.segs){if(g[0]==='L'){const a=f(g[1]);x.lineTo(a[0],a[1])}else{const a=f(g[1]),b=f(g[2]),c=f(g[3]);x.bezierCurveTo(a[0],a[1],b[0],b[1],c[0],c[1])}}x.closePath()};
+ const rr=(x,a,b,w,h,r)=>{const k=Math.min(r,w/2,h/2);x.beginPath();x.moveTo(a+k,b);x.arcTo(a+w,b,a+w,b+h,k);x.arcTo(a+w,b+h,a,b+h,k);x.arcTo(a,b+h,a,b,k);x.arcTo(a,b,a+w,b,k);x.closePath()};
+ const txt=(s,k,fs,cx,cy,tw,col)=>{xP.save();xP.font=tbFF(k,fs*K);try{xP.fontKerning='none'}catch(e){}xP.textAlign='center';xP.textBaseline='alphabetic';xP.fillStyle=col;const mw=xP.measureText(s).width,sc=tbFS!==1&&mw>0&&tw?tw*K/mw:1;xP.translate(cx*K,cy*K);xP.scale(sc,1);xP.fillText(s,0,0);xP.restore()};
+ xM.globalCompositeOperation='lighter';
+ xM.fillStyle='#ff0000';xM.beginPath();for(const l of G.loops)segPath(xM,LP(l),q=>[(q[0]+ix)*K,(q[1]+iy)*K]);xM.fill('nonzero');
+ const c0=TB.pill.cut,rrPts=(a,b,w,h,r)=>{const o=[],k=Math.min(r,w/2,h/2),cs=[[a+w-k,b+k,-Math.PI/2],[a+w-k,b+h-k,0],[a+k,b+h-k,Math.PI/2],[a+k,b+k,Math.PI]];for(const [cx,cy,a0] of cs)for(let i=0;i<=10;i++){const u=a0+Math.PI/2*i/10;o.push([X(cx+k*Math.cos(u)),Y(cy+k*Math.sin(u))])}return o};
+ const stk=[];
+ if(G.loops.length)stk.push({ch:[1,0,0],loops:G.loops.map(l=>l.p.map(q=>[X(q[0]+ix),Y(q[1]+iy)]))});
+ for(const [b,ch] of [[t.pill,[0,1,0]],[t.lab,[0,0,1]]]){if(!b)continue;
+  if(b===t.pill){xP.fillStyle=t.o.bg;rr(xP,b.x*K,b.y*K,b.nw*K,b.h*K,b.r*K);xP.fill();txt(b.no,'n',b.nfs,b.nx,b.ny,b.nt,t.o.nc);if(b.nm)txt(b.nm,'m',b.fs,b.tx,b.ty,b.tw,t.o.tc)}
+  else txt(b.t,'l',b.fs,b.lx,b.ly,b.tw,t.o.tc);
+  if(!t.o.clr){xW.fillStyle='#fff';rr(xW,(b.x+0.1)*K,(b.y+0.1)*K,(b.w-0.2)*K,(b.h-0.2)*K,Math.max(0.01,b.r-0.1)*K);xW.fill()}
+  xM.fillStyle=ch[1]?'#00ff00':'#0000ff';rr(xM,(b.x-c0)*K,(b.y-c0)*K,(b.w+2*c0)*K,(b.h+2*c0)*K,(b.r+c0)*K);xM.fill();
+  stk.push({ch,loops:[rrPts(b.x-c0,b.y-c0,b.w+2*c0,b.h+2*c0,b.r+c0)]})}
+ const tex=c=>{const x=new TH.CanvasTexture(c);x.anisotropy=R.capabilities.getMaxAnisotropy();x.minFilter=TH.LinearMipmapLinearFilter;return x},tP=tex(cP),tW=tex(cW),tM=new TH.CanvasTexture(cM);tM.generateMipmaps=false;tM.minFilter=TH.LinearFilter;
+ const mD=xM.getImageData(0,0,CW,CH).data,mAt=(x3,y3,ch)=>{const px=Math.round((x3+SW/2)*K),py=Math.round((SH/2-y3)*K);if(px<0||py<0||px>=CW||py>=CH)return 0;return mD[(py*CW+px)*4+ch]};
+ const sz={value:new TH.Vector2(SW,SH)},l0={value:0.8},bk={value:0.019};
+ const HD=`uniform sampler2D tP,tW,tM,fS;uniform vec3 chS,Ld;uniform vec2 sz,nP;uniform float l0,kF,bk;uniform mat4 LM;
+ varying vec3 vW;varying vec3 vNw;varying vec2 vR;varying float vPhi;varying float vH;varying vec3 vEn;
+ float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ vec3 bumpN(vec2 p,float lod){float pt=0.45;vec2 q=p/pt;float row=floor(q.y);q.x+=mod(row,2.0)*0.5;vec2 id=floor(q);vec2 c=fract(q)-0.5;float R2=0.43*0.43,d2=dot(c,c)/R2;vec2 g=vec2(0.0);if(d2<1.0)g=-4.0*c/R2*(1.0-d2)/pt*(0.75+0.5*hs(id));return normalize(vec3(-bk*lod*g,1.0));}
+ vec3 bend(vec3 v){vec3 n=vec3(nP,0.0),Z=vec3(0.0,0.0,1.0);float vn=dot(v.xy,nP);vec3 va=vec3(v.xy,0.0)-n*vn;return va+n*(vn*cos(vPhi)-v.z*sin(vPhi))+Z*(vn*sin(vPhi)+v.z*cos(vPhi));}
+ vec2 UV(){return (vR+sz*0.5)/sz;}`;
+ const VT=`attribute vec2 rp;attribute float ez;attribute vec2 en;uniform vec2 nP;uniform float fP,rP,thP,act,tv,z0;
+ varying vec3 vW;varying vec3 vNw;varying vec2 vR;varying float vPhi;varying float vH;varying vec3 vEn;
+ void main(){vec3 n=vec3(nP,0.0),Z=vec3(0.0,0.0,1.0),P=vec3(rp,0.0),pos=P,nor=Z;float phi=0.0;float s=dot(rp,nP)-fP;
+  if(act>0.5&&s>0.0){vec3 b=P-n*s;if(s<rP*thP){phi=s/rP;pos=b+n*(rP*sin(phi))+Z*(rP*(1.0-cos(phi)));}else{phi=thP;vec3 E=b+n*(rP*sin(thP))+Z*(rP*(1.0-cos(thP)));pos=E+(n*cos(thP)+Z*sin(thP))*(s-rP*thP);}nor=-n*sin(phi)+Z*cos(phi);}
+  vH=pos.z;pos+=nor*(tv*ez);pos.z+=z0;float e1=dot(en,nP);vEn=vec3(en,0.0)-n*e1+(n*cos(phi)+Z*sin(phi))*e1;
+  vR=rp;vPhi=phi;vNw=nor;vec4 w=modelMatrix*vec4(pos,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+ const FTOP=`${HD}void main(){vec2 uv=UV();float mk=dot(texture2D(tM,uv).rgb,chS);if(mk<0.5)discard;vec4 pc=texture2D(tP,uv);float wi=texture2D(tW,uv).a;
+  vec3 rgb=pc.rgb*pc.a+(1.0-pc.a)*wi*vec3(0.985);float a=pc.a+(1.0-pc.a)*wi;rgb+=(1.0-a)*vec3(0.95)*0.12;a+=(1.0-a)*0.12;
+  float fw=max(fwidth(vR.x),fwidth(vR.y));float lod=1.0-smoothstep(0.04,0.12,fw);vec3 N=normalize(bend(bumpN(vR,lod)));
+  float f=clamp(0.42+0.58*dot(N,Ld)/max(l0,0.25),0.35,1.25);vec3 V=normalize(vW-cameraPosition);float sp=pow(max(dot(reflect(V,N),Ld),0.0),40.0)*(0.08+0.24*lod);
+  float sh=1.0;if(vH<0.05){vec4 lp=LM*vec4(vW,1.0);sh=1.0-kF*texture2D(fS,lp.xy*0.5+0.5).r;}
+  gl_FragColor=vec4(rgb*f*sh+vec3(sp)*a,clamp(a+sp*0.3,0.0,1.0));}`;
+ const FBOT=`${HD}void main(){vec2 uv=UV();float mk=dot(texture2D(tM,uv).rgb,chS);if(mk<0.5)discard;vec4 pc=texture2D(tP,uv);float wi=texture2D(tW,uv).a*0.93;
+  vec3 rgb=mix(vec3(0.985),pc.rgb,0.12*pc.a)*wi+(1.0-wi)*pc.rgb*pc.a*0.92;float a=wi+(1.0-wi)*pc.a*0.92;rgb+=(1.0-a)*vec3(0.95)*0.14;a+=(1.0-a)*0.14;
+  vec3 N=-normalize(vNw);float f=clamp(0.58+0.42*dot(N,Ld)/max(l0,0.25),0.45,1.15);vec3 V=normalize(vW-cameraPosition);float sp=pow(max(dot(reflect(V,N),Ld),0.0),70.0)*0.35;
+  gl_FragColor=vec4(rgb*f+vec3(sp)*a,clamp(a+sp*0.3,0.0,1.0));}`;
+ const FEDGE=`${HD}void main(){vec3 N=normalize(vEn);vec3 V=normalize(vW-cameraPosition);if(dot(N,V)>0.0)N=-N;float f=clamp(0.5+0.5*dot(N,Ld),0.4,1.0);
+  float ct=clamp(-dot(V,N),0.0,1.0);float F=0.04+0.96*pow(1.0-ct,5.0);float wi=texture2D(tW,UV()).a;vec3 c=mix(vec3(0.80,0.84,0.86),vec3(0.97),wi)*f;float a=mix(0.6,0.95,wi);
+  gl_FragColor=vec4(c*a+F*0.3,clamp(a+F*0.3,0.0,1.0));}`;
+ const FDEN=`${HD}uniform float inner;void main(){vec2 uv=UV();float mk=dot(texture2D(tM,uv).rgb,chS);if(mk<0.5)discard;vec4 pc=texture2D(tP,uv);float wi=texture2D(tW,uv).a;
+  float a=clamp(max(wi,pc.a*0.85)+0.18,0.0,1.0);if(inner>0.5)a*=smoothstep(0.04,0.14,vH);gl_FragColor=vec4(a,a,a,1.0);}`;
+ const PMB={transparent:true,blending:TH.CustomBlending,blendEquation:TH.AddEquation,blendSrc:TH.OneFactor,blendDst:TH.OneMinusSrcAlphaFactor,blendEquationAlpha:TH.AddEquation,blendSrcAlpha:TH.OneFactor,blendDstAlpha:TH.OneMinusSrcAlphaFactor};
+ const DBL={transparent:true,depthTest:false,depthWrite:false,side:TH.DoubleSide,blending:TH.CustomBlending,blendEquation:TH.AddEquation,blendSrc:TH.OneFactor,blendDst:TH.OneMinusSrcColorFactor};
+ const grp=new TH.Group();par.add(grp);
+ /* 판: 이형지 + 비닐(스티커 밖) — 칼선(완칼) 모양 그대로, 두께 0.3mm */
+ {const P2=tbSheetSegs(t,0,0),sh=new TH.Shape(),f=q=>[X(q[0]),Y(q[1])];const s0=f(P2.start);sh.moveTo(s0[0],s0[1]);for(const g of P2.segs){if(g[0]==='L'){const a=f(g[1]);sh.lineTo(a[0],a[1])}else{const a=f(g[1]),b=f(g[2]),c=f(g[3]);sh.bezierCurveTo(a[0],a[1],b[0],b[1],c[0],c[1])}}
+  const g=new TH.ExtrudeGeometry(sh,{depth:0.3,bevelEnabled:false,curveSegments:16}),m=new TH.ShaderMaterial({extensions:{derivatives:true},uniforms:{tM:{value:tM},fS:U.fS,LM:U.LM,kF:U.kF,sz,Ld:U.Ld,l0,bk},
+   vertexShader:'varying vec3 vW;varying vec3 vN;varying vec3 vL;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vL=position;gl_Position=projectionMatrix*viewMatrix*w;}',
+   fragmentShader:`uniform sampler2D tM,fS;uniform vec2 sz;uniform vec3 Ld;uniform float l0,kF,bk;uniform mat4 LM;varying vec3 vW;varying vec3 vN;varying vec3 vL;
+   float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+   vec3 bumpN(vec2 p,float lod){float pt=0.45;vec2 q=p/pt;float row=floor(q.y);q.x+=mod(row,2.0)*0.5;vec2 id=floor(q);vec2 c=fract(q)-0.5;float R2=0.43*0.43,d2=dot(c,c)/R2;vec2 g=vec2(0.0);if(d2<1.0)g=-4.0*c/R2*(1.0-d2)/pt*(0.75+0.5*hs(id));return normalize(vec3(-bk*lod*g,1.0));}
+   void main(){vec3 N=normalize(vN);if(N.z>0.5){vec2 uv=(vL.xy+sz*0.5)/sz;vec3 m=texture2D(tM,uv).rgb;float mk=max(m.r,max(m.g,m.b));float inS=smoothstep(0.3,0.7,mk);
+    float fw=max(fwidth(vL.x),fwidth(vL.y));float lod=1.0-smoothstep(0.04,0.12,fw);vec3 Nn=normalize(mix(bumpN(vL.xy,lod),vec3(0.0,0.0,1.0),inS));
+    float f=clamp(0.42+0.58*dot(Nn,Ld)/max(l0,0.25),0.4,1.2);vec3 c=mix(vec3(0.975),vec3(0.94,0.944,0.95),inS);float gr=1.0-smoothstep(0.0,0.2,abs(mk-0.5));c*=1.0-0.22*gr;
+    vec3 V=normalize(vW-cameraPosition);float sp=pow(max(dot(reflect(V,Nn),Ld),0.0),mix(40.0,160.0,inS))*mix(0.06+0.2*lod,0.45,inS);
+    vec4 lp=LM*vec4(vW,1.0);float sh=1.0-kF*texture2D(fS,lp.xy*0.5+0.5).r;gl_FragColor=vec4(c*f*sh+sp,1.0);}
+   else{float f=clamp(0.62+0.38*dot(N,Ld),0.5,1.0);gl_FragColor=vec4(vec3(0.92,0.92,0.91)*f,1.0);}}`});
+  const base=new TH.Mesh(g,m);base.position.z=-0.3;base.userData.sd=0.95;grp.add(base)}
+ /* 스티커: 촘촘한 격자(휘게) + 테두리 벽(두께) */
+ const geoGrid=(bb,h,ez)=>{const nx=Math.max(2,Math.ceil((bb[2]-bb[0])/h)+1),ny=Math.max(2,Math.ceil((bb[3]-bb[1])/h)+1),n=nx*ny,rp=new Float32Array(n*2),ps=new Float32Array(n*3),e=new Float32Array(n).fill(ez),en=new Float32Array(n*2),idx=[];
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,x=bb[0]+(bb[2]-bb[0])*i/(nx-1),y=bb[1]+(bb[3]-bb[1])*j/(ny-1);rp[k*2]=x;rp[k*2+1]=y;ps[k*3]=x;ps[k*3+1]=y}
+  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;idx.push(a,b,d,a,d,c)}
+  const g=new TH.BufferGeometry();g.setAttribute('position',new TH.BufferAttribute(ps,3));g.setAttribute('rp',new TH.BufferAttribute(rp,2));g.setAttribute('ez',new TH.BufferAttribute(e,1));g.setAttribute('en',new TH.BufferAttribute(en,2));g.setIndex(n>65535?new TH.Uint32BufferAttribute(idx,1):new TH.Uint16BufferAttribute(idx,1));return g};
+ const geoEdge=loops=>{const rp=[],ez=[],en=[],idx=[];let base=0;
+  for(const lp0 of loops){const lp=[];for(let i=0;i<lp0.length;i++){const a=lp0[i],b=lp0[(i+1)%lp0.length],d=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.ceil(d/0.3));for(let j=0;j<k;j++)lp.push([a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k])}
+   let A=0;for(let i=0;i<lp.length;i++){const a=lp[i],b=lp[(i+1)%lp.length];A+=a[0]*b[1]-b[0]*a[1]}const sg=A>0?1:-1,n=lp.length;
+   for(let i=0;i<n;i++){const p=lp[(i-1+n)%n],q=lp[(i+1)%n],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1,nx=sg*dy/l,ny=-sg*dx/l;for(const z of [0,1]){rp.push(lp[i][0],lp[i][1]);ez.push(z);en.push(nx,ny)}}
+   for(let i=0;i<n;i++){const a=base+i*2,b=base+((i+1)%n)*2;idx.push(a,b,a+1,b,b+1,a+1)}base+=n*2}
+  const g=new TH.BufferGeometry(),ps=new Float32Array(rp.length/2*3);for(let i=0;i<rp.length/2;i++){ps[i*3]=rp[i*2];ps[i*3+1]=rp[i*2+1]}
+  g.setAttribute('position',new TH.BufferAttribute(ps,3));g.setAttribute('rp',new TH.Float32BufferAttribute(rp,2));g.setAttribute('ez',new TH.Float32BufferAttribute(ez,1));g.setAttribute('en',new TH.Float32BufferAttribute(en,2));g.setIndex(idx);return g};
+ const stks=stk.map(s=>{const pts=s.loops.flat();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,cx=0,cy=0;for(const q of pts){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);cx+=q[0];cy+=q[1]}cx/=pts.length;cy/=pts.length;
+  const bb=[x0-0.4,y0-0.4,x1+0.4,y1+0.4],h=Math.max(0.3,Math.max(x1-x0,y1-y0)/150);
+  const u={nP:{value:new TH.Vector2(1,0)},fP:{value:1e4},rP:{value:RMAX},thP:{value:TH0},act:{value:0},tv:{value:TV},z0:{value:Z0},chS:{value:new TH.Vector3(...s.ch)},
+   tP:{value:tP},tW:{value:tW},tM:{value:tM},fS:U.fS,LM:U.LM,kF:U.kF,Ld:U.Ld,sz,l0,bk,inner:{value:0}};
+  const mk=(fs,side,ro,geo,ex)=>{const m=new TH.ShaderMaterial({...PMB,side,extensions:{derivatives:true},uniforms:u,vertexShader:VT,fragmentShader:fs,...(ex||{})}),me=new TH.Mesh(geo,m);me.frustumCulled=false;me.renderOrder=ro;grp.add(me);return me};
+  const bot=mk(FBOT,TH.BackSide,1,geoGrid(bb,h,0)),edge=mk(FEDGE,TH.DoubleSide,2,geoEdge(s.loops)),top=mk(FTOP,TH.FrontSide,3,geoGrid(bb,h,1));
+  bot.userData.noShadow=true;edge.userData.noShadow=true;
+  const uI={...u,inner:{value:1}};top.userData.dmat=new TH.ShaderMaterial({...DBL,extensions:{derivatives:true},uniforms:u,vertexShader:VT,fragmentShader:FDEN});top.userData.dmatI=new TH.ShaderMaterial({...DBL,extensions:{derivatives:true},uniforms:uI,vertexShader:VT,fragmentShader:FDEN});
+  return {s,pts,c:[cx,cy],u,top,cur:{n:new TH.Vector2(1,0),f:1e4,r:RMAX},tg:null,on:false,n0:null,D:[0,0],D0:[0,0]}});
+ /* 떼기 계산(셰이더와 같은 식) */
+ const defP=(p,n,f,r)=>{const sd=p[0]*n.x+p[1]*n.y-f;if(sd<=0)return [p[0],p[1],0];const bx=p[0]-n.x*sd,by=p[1]-n.y*sd;
+  if(sd<r*TH0){const ph=sd/r;return [bx+n.x*r*Math.sin(ph),by+n.y*r*Math.sin(ph),r*(1-Math.cos(ph))]}
+  const L2=sd-r*TH0,c=Math.cos(TH0),s2=Math.sin(TH0);return [bx+n.x*r*s2+n.x*c*L2,by+n.y*r*s2+n.y*c*L2,r*(1-c)+s2*L2]};
+ const smax=(k,n)=>{let m=-1e9;for(const q of k.pts)m=Math.max(m,q[0]*n.x+q[1]*n.y);return m},smin=(k,n)=>{let m=1e9;for(const q of k.pts)m=Math.min(m,q[0]*n.x+q[1]*n.y);return m};
+ const sup=(k,n)=>{let m=-1e9,E=null;for(const q of k.pts){const v=q[0]*n.x+q[1]*n.y;if(v>m){m=v;E=q}}return E};
+ /* 끈 만큼(D, 판 위 mm): 잡은 쪽 가장자리(n0 쪽)부터 끈 반대쪽으로 접혀 올라옴. 접히는 방향은 처음 방향에서 ±50°까지만 →
+    잡은 곳 반대편까지 한꺼번에 접히지 않음. 말림 반지름은 처음엔 작게 시작해 1.6mm까지(도톰한 두께감) */
+ const solve=(k,D)=>{const n0=k.n0,dl=Math.hypot(D[0],D[1]),din=-(D[0]*n0.x+D[1]*n0.y);
+  if(din<=0.15||dl<1e-4)return {n:n0.clone(),f:smax(k,n0)+0.05,r:0.35};
+  let a=Math.atan2(n0.x*(-D[1])-n0.y*(-D[0]),n0.x*(-D[0])+n0.y*(-D[1]));a=Math.max(-0.87,Math.min(0.87,a));
+  const n=new TH.Vector2(n0.x*Math.cos(a)-n0.y*Math.sin(a),n0.x*Math.sin(a)+n0.y*Math.cos(a)),E=sup(k,n),r=Math.min(RMAX,0.35+0.22*dl),tN=(E[0]+D[0])*n.x+(E[1]+D[1])*n.y;
+  let lo=smin(k,n)-Math.PI*r-SW-SH,hi=E[0]*n.x+E[1]*n.y;for(let i=0;i<40;i++){const m=(lo+hi)/2,q=defP(E,n,m,r);if(q[0]*n.x+q[1]*n.y>tN)hi=m;else lo=m}
+  return {n,f:(lo+hi)/2,r,E}};
+ let act=null,P0=null;
+ const toL=ray=>{grp.updateMatrixWorld();const inv=grp.matrixWorld.clone().invert();return {o:ray.origin.clone().applyMatrix4(inv),d:ray.direction.clone().transformDirection(inv)}};
+ const onPlane=(ry,z)=>{if(Math.abs(ry.d.z)<1e-6)return null;const s=(z-ry.o.z)/ry.d.z;if(s<0)return null;return [ry.o.x+ry.d.x*s,ry.o.y+ry.d.y*s]};
+ const hand=k=>{const E=sup(k,k.cur.n),q=defP(E,k.cur.n,k.cur.f,k.cur.r);return new TH.Vector3(q[0],q[1],q[2]+Z0+TV)};
+ return {grp,stks,
+  /* 누른 곳이 스티커(또는 떼어 든 부분)면 떼기 시작 */
+  down(ray,proj,mx,my){const ry=toL(ray),P=onPlane(ry,0.02);if(!P)return false;let k=null;
+   for(const s of stks)if(mAt(P[0],P[1],s.s.ch.indexOf(1))>127){k=s;break}
+   if(!k)for(const s of stks){if(!s.on)continue;const p=proj(hand(s).applyMatrix4(grp.matrixWorld));if(p&&Math.hypot(p[0]-mx,p[1]-my)<44){k=s;break}}
+   if(!k)return false;act=k;P0=P;
+   if(k.on){k.D0=k.D.slice();return true}
+   const n0=new TH.Vector2(P[0]-k.c[0],P[1]-k.c[1]);if(n0.length()<0.5)n0.set(1,1);n0.normalize();
+   k.n0=n0;k.D=[0,0];k.D0=[0,0];k.on=true;k.cur={n:n0.clone(),f:smax(k,n0)+0.05,r:0.35};k.tg={...k.cur,n:n0.clone()};k.u.act.value=1;return true},
+  move(ray){if(!act)return;const P=onPlane(toL(ray),0.02);if(!P)return;act.D=[act.D0[0]+P[0]-P0[0],act.D0[1]+P[1]-P0[1]];act.tg=solve(act,act.D)},
+  up(){if(act&&act.tg&&act.tg.f>=smax(act,act.tg.n)){act.tg.back=true}act=null},
+  reset(){for(const k of stks)if(k.on){k.D=[0,0];k.tg={n:k.cur.n.clone(),f:smax(k,k.cur.n)+0.3,r:0.35,back:true}}},
+  get peeled(){return stks.some(k=>k.on)},
+  /* 매 장면: 목표 쪽으로 부드럽게 따라감(살살). 움직이는 중이면 true */
+  light(Ld){l0.value=Math.max(0.2,Ld.z)},
+  tick(dt){let mv=false;const a=1-Math.exp(-dt*12);
+   for(const k of stks){if(!k.on||!k.tg)continue;const c=k.cur,g=k.tg;
+    c.n.lerp(g.n,a).normalize();c.f+=(g.f-c.f)*a;c.r+=(g.r-c.r)*a;
+    const d=Math.abs(g.f-c.f)+c.n.distanceTo(g.n)*10+Math.abs(g.r-c.r);if(d>0.002)mv=true;
+    if(g.back&&!mv&&act!==k&&c.f>=smax(k,c.n)){k.on=false;k.u.act.value=0;k.tg=null}
+    if(k.on){k.u.nP.value.copy(c.n);k.u.fP.value=c.f;k.u.rP.value=c.r}}
+   return mv}}}
+
 function loadThree(){if(window.THREE)return Promise.resolve(true);if(three)return three;
  three=new Promise(res=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=()=>res(true);s.onerror=()=>{three=null;res(false)};document.head.appendChild(s)});return three}
-function disposeT3(){if(!T3)return;cancelAnimationFrame(T3.raf);T3.ro&&T3.ro.disconnect();try{T3.R.dispose();T3.R.forceContextLoss()}catch(e){}T3=null}
+function disposeT3(){{const st=document.querySelector('.stage');if(st&&st.classList.contains('v3on')){st.classList.remove('v3on','v3ck');st.style.removeProperty('--v3bg')}}if(!T3)return;cancelAnimationFrame(T3.raf);T3.ro&&T3.ro.disconnect();try{T3.R.dispose();T3.R.forceContextLoss()}catch(e){}T3=null}
 async function show3D(){
  disposeT3();const board=$('#board'),RP3=curRoomP(),L=RP3?null:getLink(S.selLink);if(!board||(!L&&!RP3))return;
  board.innerHTML='<div class="busy">3D 준비 중…</div>';
@@ -3474,7 +3704,7 @@ async function show3D(){
  if(S.step!==4||S.view!=='3d'||(RP3?curRoomP()!==RP3:getLink(S.selLink)!==L))return;
  const TH=window.THREE,G=L?geom(L):null,img=L?getImg(L.imageId):null,P=L?getProd(L.productId):RP3,t=P.kind==='키링'?(P.thick||3):P.kind==='코롯토'?(P.joint?9.5:8):3;
  board.innerHTML='<div class="v3d"></div>';const host=board.firstChild;{const ch=$('#chips');if(ch)ch.innerHTML=L?chipsHTML(G,L):''}
- const R=new TH.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.outputEncoding=TH.sRGBEncoding;{const bgc=getComputedStyle(board).backgroundColor||getComputedStyle(document.querySelector('.stage')||document.body).backgroundColor;const m=(bgc.match(/\d+(\.\d+)?/g)||[]).map(Number);const op=m.length>3?m[3]:1;R.setClearColor(op>0.5?new TH.Color(`rgb(${m[0]},${m[1]},${m[2]})`):new TH.Color(0xe9e7e2),1)}host.appendChild(R.domElement);
+ const R=new TH.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.outputEncoding=TH.sRGBEncoding;host.appendChild(R.domElement);
  const scene=new TH.Scene();scene.add(new TH.HemisphereLight(0xffffff,0xb8c0c8,0.78));const d1=new TH.DirectionalLight(0xffffff,0.34);d1.position.set(60,120,160);scene.add(d1);const d2=new TH.DirectionalLight(0xffffff,0.18);d2.position.set(-80,40,-120);scene.add(d2);
  const grp=new TH.Group();scene.add(grp);
  /* 찰랑거림: 매달린 부분마다 흔들이(pivot) — 시점을 돌리면 살짝 흔들렸다가 멈춤 */
@@ -3505,20 +3735,49 @@ async function show3D(){
     3) 아크릴 몸통은 뒷면→앞면 순서를 고정해 그림(겹침 순서가 매 프레임 바뀌는 깜빡임 방지)
     4) 인쇄 그림은 조명 영향을 받지 않는 재질로 원래 색 그대로 보여 줌
     5) 서로 겹치는 면(인쇄면·아크릴 겉면)은 0.1mm 이상 띄우고, 카메라 가까운 거리(near)를 너무 작게 잡지 않음:
-       면이 거의 붙어 있으면 그래픽 카드에 따라 어느 면이 앞인지 헷갈려 세모난 줄무늬가 번쩍임(z-fighting) */
+       면이 거의 붙어 있으면 그래픽 카드에 따라 어느 면이 앞인지 헷갈려 세모난 줄무늬가 번쩍임(z-fighting)
+    6) 배경·그림자는 v3Studio가 그림(12/23): 그림자 면은 배경 바로 다음·불투명 물체보다 먼저 그리고 깊이를 남기지 않음(책상 윗면만 책상 다음).
+       매다는 것·납작한 것·띠부씰 = 카메라 뒤 벽 + 카메라를 따라가는 조명 / 세우는 것 = 바닥 + 방에 고정된 조명(앞 왼쪽 55°·높이 40°)
+    7) 띠부씰은 tb3Build(12/23): 떼는 모양(접힘선 n·f, 말림 반지름 r)은 셰이더에서 계산. 작업파일과 같은 자리의 그림·화이트·반칼 모양으로 그림 */
  let env=null,envTx=null;try{const W=1024,H=512,ec=mkCanvas(W,H),ex=ec.getContext('2d'),gr=ex.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#f4f7fb');gr.addColorStop(0.42,'#c9d2dc');gr.addColorStop(0.5,'#a3acb5');gr.addColorStop(1,'#7d858e');ex.fillStyle=gr;ex.fillRect(0,0,W,H);
   ex.filter='blur(28px)';for(const [x,y,w,h,a] of [[90,70,230,150,1],[560,50,300,120,0.9],[880,110,110,170,0.7]]){ex.globalAlpha=a;ex.fillStyle='#ffffff';ex.fillRect(x,y,w,h)}ex.globalAlpha=1;ex.filter='none';
   envTx=new TH.CanvasTexture(ec);envTx.generateMipmaps=false;envTx.minFilter=TH.LinearFilter;const et=new TH.CanvasTexture(ec);et.mapping=TH.EquirectangularReflectionMapping;et.encoding=TH.sRGBEncoding;const pm=new TH.PMREMGenerator(R);env=pm.fromEquirectangular(et).texture;pm.dispose();et.dispose()}catch(e){console.warn(e)}
- /* 몸통: 아주 옅은 유리빛(투명) + 광택만 더하는 층(검은 바탕 + 더하기 합성 = 반사광만 보임) */
- const tint={transparent:true,depthWrite:false,color:0xeef6ff,opacity:0.03};
- const acrB=new TH.MeshBasicMaterial({...tint,side:TH.BackSide}),acrF=new TH.MeshBasicMaterial({...tint,side:TH.FrontSide});
- /* 광택 층: 정면에서는 거의 투명(약 3%), 비스듬할수록 강해지는 실제 유리·아크릴 반사(프레넬). 부드러운 주변 사진을 그대로 비춤 */
- const glsM=(side,k)=>new TH.ShaderMaterial({uniforms:{env:{value:envTx},k:{value:k}},side,transparent:true,depthWrite:false,blending:TH.AdditiveBlending,
-  vertexShader:'varying vec3 vW;varying vec3 vN;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}',
-  fragmentShader:'uniform sampler2D env;uniform float k;varying vec3 vW;varying vec3 vN;void main(){vec3 V=normalize(vW-cameraPosition);vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 Rf=reflect(V,N);vec2 uv=vec2(atan(Rf.z,Rf.x)*0.1591549+0.5,asin(clamp(Rf.y,-1.0,1.0))*0.3183099+0.5);vec3 c=texture2D(env,uv).rgb;float hl=pow(max(max(c.r,c.g),c.b),12.0)*3.0;c=c*c+hl;float ct=clamp(abs(dot(V,N)),0.0,1.0);float F=0.035+0.965*pow(1.0-ct,5.0);gl_FragColor=vec4(c*F*k,1.0);}'});
- const glsB=envTx?glsM(TH.BackSide,0.35):new TH.MeshBasicMaterial({visible:false}),glsF=envTx?glsM(TH.FrontSide,1.0):new TH.MeshBasicMaterial({visible:false});
- const edgeM=new TH.LineBasicMaterial({color:0x8ea5bb,transparent:true,opacity:0.6,depthWrite:false});
- const addSolid=(sh,depth,parent)=>{const g=new TH.ExtrudeGeometry(sh,{depth,bevelEnabled:false,curveSegments:28});let m;[[acrB,1],[glsB,2],[acrF,3],[glsF,4]].forEach(([mt,o])=>{const x=new TH.Mesh(g,mt);x.renderOrder=o;parent.add(x);m=m||x});const e=new TH.LineSegments(new TH.EdgesGeometry(g,25),edgeM);e.renderOrder=5;parent.add(e);return m};
+ /* 몸통(12/23 질감 살리기 — 플슈님): 겉면(앞·뒤) = 아주 옅은 유리빛 + 주변 반사(비스듬할수록 강함, 프레넬) + 조명 반짝임을 한 번에 그림(미리 곱한 합성 → 투명 배경에서도 맞음).
+    옆면(레이저로 자른 단면) = 매끈하게 빛나는 가장자리 — 빛이 판 안을 돌아 나와 가장자리가 밝게 보이는 아크릴 특유의 모습.
+    두꺼운 판은 옆면 너머로 인쇄 그림이 꺾여(굴절)·되비쳐(전반사) 보임: 인쇄 그림 원본을 그대로 읽어 계산하므로 돌려도 깨지거나 일렁이지 않음(원칙 1 그대로).
+    배경이 밝으면 가장자리가 조금 어둡게, 어두우면 밝게 보이는 실제 아크릴처럼 배경 밝기(bgL)를 반영 */
+ const LdU={value:new TH.Vector3(-0.5,0.42,0.76).normalize()},bgLU={value:0.85};
+ const ENVF='vec3 envC(vec3 r){vec2 uv=vec2(atan(r.z,r.x)*0.1591549+0.5,asin(clamp(r.y,-1.0,1.0))*0.3183099+0.5);vec3 c=texture2D(env,uv).rgb;return c*c+pow(max(max(c.r,c.g),c.b),12.0)*3.0;}';
+ const VS3='varying vec3 vW;varying vec3 vN;varying vec3 vL;varying vec3 vNl;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vL=position;vNl=normal;gl_Position=projectionMatrix*viewMatrix*w;}';
+ const PM={transparent:true,depthWrite:false,blending:TH.CustomBlending,blendEquation:TH.AddEquation,blendSrc:TH.OneFactor,blendDst:TH.OneMinusSrcAlphaFactor,blendEquationAlpha:TH.AddEquation,blendSrcAlpha:TH.OneFactor,blendDstAlpha:TH.OneMinusSrcAlphaFactor};
+ const capM=(side,k)=>new TH.ShaderMaterial({...PM,side,uniforms:{env:{value:envTx},Ld:LdU,bgL:bgLU,k:{value:k}},vertexShader:VS3,
+  fragmentShader:`uniform sampler2D env;uniform vec3 Ld;uniform float k,bgL;varying vec3 vW;varying vec3 vN;${ENVF}
+  void main(){vec3 V=normalize(vW-cameraPosition);vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 Rf=reflect(V,N);float ct=clamp(-dot(V,N),0.0,1.0);float F=0.04+0.96*pow(1.0-ct,5.0);
+  float rl=max(dot(Rf,Ld),0.0);float sp=pow(rl,260.0)*2.4+pow(rl,30.0)*0.10;vec3 g=(envC(Rf)*F*0.9+vec3(sp)*(0.35+0.65*F))*k;
+  float a=0.03+0.03*bgL;vec3 tc=mix(vec3(0.93,0.97,1.0),vec3(0.50,0.58,0.60),bgL);
+  gl_FragColor=vec4(tc*a+g,clamp(a+max(g.r,max(g.g,g.b)),0.0,1.0));}`});
+ const sideM=(side,k,p)=>new TH.ShaderMaterial({...PM,side,uniforms:{env:{value:envTx},Ld:LdU,bgL:bgLU,k:{value:k},hasP:{value:p?1:0},pF:{value:p?p.pF:null},pB:{value:p?p.pB:null},uvT:{value:p?p.uvT:new TH.Matrix3()},T:{value:p?p.T:3},zP:{value:p?p.zP:0},wInv:{value:new TH.Matrix4()}},vertexShader:VS3,
+  fragmentShader:`uniform sampler2D env,pF,pB;uniform vec3 Ld;uniform float k,bgL,hasP,T,zP;uniform mat3 uvT;uniform mat4 wInv;varying vec3 vW;varying vec3 vN;varying vec3 vL;varying vec3 vNl;${ENVF}
+  void main(){vec3 V=normalize(vW-cameraPosition);vec3 N=normalize(vN);bool ff=gl_FrontFacing;if(!ff)N=-N;vec3 Rf=reflect(V,N);float ct=clamp(-dot(V,N),0.0,1.0);float F=0.04+0.96*pow(1.0-ct,5.0);
+   float rl=max(dot(Rf,Ld),0.0);float sp=pow(rl,160.0)*1.8+pow(rl,20.0)*0.12;float lit=0.45+0.55*max(dot(N,Ld),0.0);
+   vec3 gc=mix(vec3(0.92,0.97,1.0),vec3(0.30,0.40,0.43),bgL*0.85);float ga=(0.12+0.16*bgL)*lit*(0.55+0.45*ct);vec3 col=gc*ga;float a=ga;
+   if(hasP>0.5&&ff){vec3 cL=(wInv*vec4(cameraPosition,1.0)).xyz;vec3 v=normalize(vL-cL);vec3 n=normalize(vec3(vNl.xy,0.0));vec3 r=refract(v,n,0.6711);
+    vec3 p=vL;float acc=0.0;vec3 pc=vec3(0.0);float att=1.0,dist=0.0;
+    for(int i=0;i<5;i++){if(abs(r.z)<0.0005)break;bool hp=false;float zn;if(r.z<0.0){zn=0.0;if(zP<p.z-0.001){zn=zP;hp=true;}}else{zn=T;if(zP>p.z+0.001){zn=zP;hp=true;}}
+     vec3 q=p+r*((zn-p.z)/r.z);dist+=length(q.xy-p.xy);att*=exp(-length(q.xy-p.xy)/(T*7.0+10.0));p=q;
+     if(hp){vec2 uv=(uvT*vec3(q.xy,1.0)).xy;vec4 c=r.z<0.0?texture2D(pF,uv):texture2D(pB,uv);float ca=c.a*att;pc+=(1.0-acc)*c.rgb*ca;acc+=(1.0-acc)*ca;if(acc>0.97)break;}
+     else{if(abs(r.z)>0.742)att*=0.12;r.z=-r.z;}}
+    col=col*(1.0-acc)+pc*0.88;a=a*(1.0-acc)+acc*0.9;}
+   vec3 g=(envC(Rf)*F+vec3(sp)*(0.35+0.65*F))*k;gl_FragColor=vec4(col+g,clamp(a+max(g.r,max(g.g,g.b)),0.0,1.0));}`});
+ const edgeM=new TH.LineBasicMaterial({color:0x8ea5bb,transparent:true,opacity:0.5,depthWrite:false});
+ const capB=capM(TH.BackSide,0.4),capF=capM(TH.FrontSide,1.0),sideB=sideM(TH.BackSide,0.45,null),sideF=sideM(TH.FrontSide,1.0,null);
+ /* 그리는 순서 고정(원칙 3): 뒤쪽 면(1) → 앞쪽 면(3) → 테두리 선(5). 그림자는 앞쪽 면으로만(겉면 옅게 · 옆면 조금 진하게) */
+ const addSolid=(sh,depth,parent)=>{const g=new TH.ExtrudeGeometry(sh,{depth,bevelEnabled:false,curveSegments:28});
+  const b=new TH.Mesh(g,[capB,sideB]);b.renderOrder=1;b.userData.noShadow=true;parent.add(b);
+  const f=new TH.Mesh(g,[capF,sideF]);f.renderOrder=3;f.userData.sd=[0.14,0.5];parent.add(f);
+  const e=new TH.LineSegments(new TH.EdgesGeometry(g,25),edgeM);e.renderOrder=5;parent.add(e);
+  return {setPrint(p){if(p.uvT)p.uvT=p.uvT.clone();const m=sideM(TH.FrontSide,1.0,p);f.material=[capF,m];f.onBeforeRender=()=>{m.uniforms.wInv.value.copy(f.matrixWorld).invert()}}}};
+ let TBK3=null,deskI=null;const fSU={value:(()=>{const x=new TH.DataTexture(new Uint8Array([0,0,0,255]),1,1,TH.RGBAFormat);x.needsUpdate=true;return x})()},LMU={value:new TH.Matrix4()};
  /* 쉐이커: 뒷판(z 0~t) 위에 중간판(t~2t, 흔들리는 공간 뚫림)과 앞판(2t~3t)을 겹치고, 공간 안에 파츠를 넣음. 흔들면 파츠가 샤카샤카 움직임 */
  const buildSK=(L,G,grp,t,pivot)=>{const K=G.sk,sk=skOf(L),SP=G.ss?G.ss.plates:null,holesOf=sh=>{for(const h of [G.hole,G.hole2]){if(!h)continue;const hp=new TH.Path();hp.absarc(h.x,-h.y,h.r,0,Math.PI*2,true);sh.holes.push(hp)}return sh};
   const mid=holesOf(toShape(SP?SP.m.path:LP(G.loops[0]),TH.Shape));if(K.R&&!K.R.noCut)mid.holes.push(toShape(G.ss?{start:K.R.poly[0],segs:K.R.poly.slice(1).map(q=>['L',q])}:pathOf(K.R.poly.slice().reverse(),null),TH.Path));const mg=new TH.Group();addSolid(mid,t,mg);mg.position.z=t;grp.add(mg);
@@ -3574,13 +3833,13 @@ async function show3D(){
  for(const [h,mg] of [[G.hole,G.ringMerged],[G.hole2,G.ring2Merged]]){if(!h)continue;const hp=new TH.Path();hp.absarc(h.x,-h.y,h.r,0,Math.PI*2,true);const si=mg?0:G.loops.findIndex(l=>inPoly([h.x,h.y],l.p));
   if(si>=0)shapes[si].holes.push(hp);else{const rs=new TH.Shape();rs.absarc(h.x,-h.y,h.R,0,Math.PI*2,false);rs.holes.push(hp);shapes.push(rs)}}
  if(G.slot){const sl=G.slot,si=G.loops.findIndex(l=>inPoly([sl.x,sl.y],l.p));if(si>=0)shapes[si].holes.push(toShape(rrectSegs(sl.x-sl.w/2,sl.y-sl.h/2,sl.w,sl.h,sl.r),TH.Path))}
- addSolid(shapes,t,grp);
+ const sol=addSolid(shapes,t,grp);
  /* 누들 스토퍼: 받침대를 눕혀 촉을 끼움 타공에 꽂은 모습 — 받침대는 캐릭터 뒤쪽(컵 뚜껑 위)으로 뻗음 */
  if(G.slot&&G.nd&&!dio){ndZ=t/2;const n=G.nd,bg=new TH.Group();addSolid(toShape(ndBasePath(n.D,n.off).path,TH.Shape),ND.h,bg);bg.rotation.x=-Math.PI/2;bg.position.set(n.cx,-G.slot.y-ND.h/2,0);grp.add(bg);
   const yTop=-G.slot.y+ND.h/2,R=n.D/2;
   /* 책상 모서리에 걸린 모습 (플슈님 12/16): 받침대 밑에 나무 책상, 캐릭터 다리는 책상 앞으로 내려옴 */
-  if(S.ndDesk!==false){const yB=yTop-ND.h,dw=Math.max(n.D+140,220),dh=26,dd=n.D+110,dk=new TH.Mesh(new TH.BoxGeometry(dw,dh,dd),new TH.MeshStandardMaterial({color:0xD9C4A4,roughness:0.85,metalness:0}));dk.position.set(n.cx,yB-dh/2-0.05,-dd/2-0.8);grp.add(dk);
-   const ed=new TH.Mesh(new TH.BoxGeometry(dw,1.2,1.2),new TH.MeshStandardMaterial({color:0xC4AA86,roughness:0.8,metalness:0}));ed.position.set(n.cx,yB-0.6,-0.8);grp.add(ed)}
+  if(S.ndDesk!==false){const yB=yTop-ND.h,dw=Math.max(n.D+140,220),dh=26,dd=n.D+110,dk=new TH.Mesh(new TH.BoxGeometry(dw,dh,dd),new TH.MeshStandardMaterial({color:0xD9C4A4,roughness:0.85,metalness:0}));dk.position.set(n.cx,yB-dh/2-0.05,-dd/2-0.8);dk.userData.desk=true;grp.add(dk);deskI={x:n.cx,y:yB-0.05,z:-dd/2-0.8,w:dw,d:dd};
+   const ed=new TH.Mesh(new TH.BoxGeometry(dw,1.2,1.2),new TH.MeshStandardMaterial({color:0xC4AA86,roughness:0.8,metalness:0}));ed.position.set(n.cx,yB-0.6,-0.8);ed.userData.desk=true;grp.add(ed)}
   {const bpc=basePrintOf(L,G);if(bpc){const tx=new TH.CanvasTexture(bpc.cv);tx.encoding=TH.sRGBEncoding;const pm=new TH.Mesh(new TH.PlaneGeometry(n.D,n.D),new TH.MeshBasicMaterial({map:tx,alphaTest:0.5}));pm.rotation.x=-Math.PI/2;pm.position.set(n.cx,yTop+0.05,-R);grp.add(pm)}}
   /* 젓가락 받침대 2개를 홈에 세우고, 파인 홈에 젓가락 한 벌을 올림 */
   if(n.chop){const C=CHOP[n.chop.k],wood=new TH.MeshStandardMaterial({color:0xC99A66,roughness:0.6,metalness:0});
@@ -3603,6 +3862,7 @@ async function show3D(){
  const pmat=(cv,side)=>new TH.MeshBasicMaterial({map:mk(cv,false),transparent:true,alphaTest:0.02,depthWrite:true,side:side||TH.FrontSide});
  const front=new TH.Mesh(flat,pmat(stack([c2,wl,tc])));front.position.z=zP+(P.joint?0.08:0.2);front.renderOrder=0;grp.add(front);
  const back=new TH.Mesh(flat,pmat(stack([tc,wl,c2]),TH.BackSide));back.position.z=zP+(P.joint?-0.08:0.1);back.renderOrder=0;grp.add(back);
+ {const mF=front.material.map,mB=back.material.map;mF.updateMatrix();sol.setPrint({pF:mF,pB:mB,uvT:mF.matrix,T:t,zP:zP+(P.joint?0:0.15)})}
  if(G.tab&&!dio){const tb=G.tab,b=G.baseP,bs=toShape(basePath(b,0,0),TH.Shape),sl=new TH.Path(),ox=b.sx||0,oy=-(b.sy||0);sl.moveTo(ox-b.slotW/2,oy-b.slotH/2);sl.lineTo(ox+b.slotW/2,oy-b.slotH/2);sl.lineTo(ox+b.slotW/2,oy+b.slotH/2);sl.lineTo(ox-b.slotW/2,oy+b.slotH/2);sl.lineTo(ox-b.slotW/2,oy-b.slotH/2);bs.holes.push(sl);
   const bg=new TH.Group();addSolid(bs,b.t,bg);
   {const bpc=basePrintOf(L,G);if(bpc){const tx3=new TH.CanvasTexture(bpc.cv);tx3.encoding=TH.sRGBEncoding;tx3.anisotropy=R.capabilities.getMaxAnisotropy();
@@ -3673,6 +3933,7 @@ async function show3D(){
   let s4=0,s2=0,span=0;for(const q of pts)span=Math.max(span,Math.abs(q[0]-bx));for(const q of pts){const dx=q[0]-bx,dy=yb-q[1];if(Math.abs(dx)<span*0.35&&dy<span*0.3){s4+=dx**4;s2+=dx*dx*dy}}
   const rho=Math.max(5,Math.min(400,s2>0?s4/(2*s2):60)),pv=new TH.Group();pv.position.set(bx,-yb+rho,0);body.position.set(-bx,yb-rho,0);pv.add(body);grp.add(pv);
   SW.push({g:pv,d:0,az:0,vz:0,ax:0,vx:0,roll:{x:bx,rho}});rollPad=rho*0.45}
+ else if(G.tb)TBK3=tb3Build(TH,R,L,G,img,grp,{Ld:LdU,fS:fSU,LM:LMU,kF:{value:0.45}});
  else buildPart(L,G,img,P,t,grp,isRoom(L));
  /* 크기 비교용 500원 동전(지름 26.5mm, 두께 1.92mm)을 옆에 세움 */
  if(cmpOf()==='coin'){const b0=new TH.Box3().setFromObject(grp),R=13.25,T=1.92,cc=mkCanvas(256,256),cx2=cc.getContext('2d');
@@ -3697,11 +3958,14 @@ async function show3D(){
  if(roomCtl){roomCtl.doors.forEach(d=>roomCtl.setT(d,1));grp.updateMatrixWorld(true);box.union(new TH.Box3().setFromObject(grp));const t0=S.d3d===false?0:1;roomCtl.doors.forEach(d=>roomCtl.setT(d,t0))}
  const ctr=box.getCenter(new TH.Vector3()),size=box.getSize(new TH.Vector3());grp.position.sub(ctr);
  const rad=size.length()/2,cam=new TH.PerspectiveCamera(35,1,Math.max(1,rad*0.08),rad*40);
+ /* 배경·그림자(12/23): 매다는 것·띠부씰·납작한 것은 뒤 벽에, 세워 두는 것은 바닥에 그림자가 깔림 */
+ const sbox=box.clone().translate(ctr.clone().negate()),stand=!!RP3||!!(G&&(G.tab||G.ss||G.roly||(G.slot&&G.nd)||G.stand))||!!(L&&isDio(L))||['코롯토','스탠드','디오라마','룸','누들'].includes(P.kind),smode=G&&G.tb?'wall':(stand?'floor':'wall');
+ const studio=v3Studio(TH,R,scene,grp,cam,host,{mode:smode,box:sbox,rad,gap:G&&G.tb?rad*0.1:rad*0.42,floorY:sbox.min.y,desk:deskI?{x:deskI.x-ctr.x,y:deskI.y-ctr.y,z:deskI.z-ctr.z,w:deskI.w,d:deskI.d}:null,Ld:LdU,bgL:bgLU,edgeM,inner:TBK3?{fS:fSU,LM:LMU}:null});
  /* 보던 시점은 항목마다 기억: 다시 그려도(문 여닫기·옵션 바꾸기) 처음 시점으로 돌아가지 않음. 두 번 누르면 처음 시점 */
- const st0={yaw:-0.55,pitch:0.22,dist:rad/Math.sin(35*Math.PI/360)*1.08},camKey=RP3?'r'+RP3.id:'l'+L.id,sv=V3CAM[camKey],st=sv?{yaw:sv.yaw,pitch:sv.pitch,dist:Math.max(rad*0.6,Math.min(rad*12,sv.k*st0.dist))}:{...st0},keep=()=>{V3CAM[camKey]={yaw:st.yaw,pitch:st.pitch,k:st.dist/st0.dist}};
+ const st0={yaw:G&&G.tb?-0.3:-0.55,pitch:G&&G.tb?0.14:0.22,dist:rad/Math.sin(35*Math.PI/360)*(G&&G.tb?1.0:1.08)},camKey=RP3?'r'+RP3.id:'l'+L.id,sv=V3CAM[camKey],st=sv?{yaw:sv.yaw,pitch:sv.pitch,dist:Math.max(rad*0.6,Math.min(rad*12,sv.k*st0.dist))}:{...st0},keep=()=>{V3CAM[camKey]={yaw:st.yaw,pitch:st.pitch,k:st.dist/st0.dist}};
  const place=()=>{cam.position.set(st.dist*Math.sin(st.yaw)*Math.cos(st.pitch),st.dist*Math.sin(st.pitch),st.dist*Math.cos(st.yaw)*Math.cos(st.pitch));cam.lookAt(0,0,0)};
  let dirty=true,anim=null;const ease=u=>u<0.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
- SW.sort((a,b)=>a.d-b.d);let lastT=performance.now();
+ SW.sort((a,b)=>a.d-b.d);let lastT=performance.now(),tbT=performance.now();
  const swing=now=>{if(!SW.length)return false;const dt=Math.min(0.033,(now-lastT)/1000);lastT=now;let moving=false;const acc=new Map();
   for(const p of SW){if(p.held){const pa=p._pa||[p.az,p.ax],pv=p._pv||[0,0],v=[(p.az-pa[0])/Math.max(dt,1e-3),(p.ax-pa[1])/Math.max(dt,1e-3)];acc.set(p,[(v[0]-pv[0])/Math.max(dt,1e-3),(v[1]-pv[1])/Math.max(dt,1e-3)]);p._pa=[p.az,p.ax];p._pv=v;moving=true;continue}p._pa=null;p._pv=null;
    const w=p.roll?4.2:p.d?9:6.5,z=p.roll?0.1:0.15;if(p.roll){p.ax=p.vx=0}let azz=-w*w*p.az-2*z*w*p.vz,axx=-w*w*p.ax-2*z*w*p.vx;
@@ -3714,28 +3978,34 @@ async function show3D(){
   {const now=performance.now();if(swing(now))dirty=true;
    /* 쉐링 파츠: 흔들림·시점 돌리기에 따라 출렁임 */for(const p of SW)if(p.sk){const dy=p._cy==null?0:st.yaw-p._cy,dp=p._cp==null?0:st.pitch-p._cp,dt=p._ct?(now-p._ct)/1000:1/60;p._cy=st.yaw;p._cp=st.pitch;p._ct=now;const k=Math.abs(dy)+Math.abs(dp)>1e-4;if(p.sk.tick(p.az,dt,k?Math.max(-120,Math.min(120,-dy*2500)):0,k?Math.max(-120,Math.min(120,-dp*2500)):0))dirty=true}}
   if(anim){const now=performance.now();let fin=true;for(const a of anim.ds){const u=Math.min(1,Math.max(0,(now-anim.t0-a.delay)/anim.dur));if(u<1)fin=false;roomCtl.setT(a.d,a.from+(anim.to-a.from)*ease(u))}dirty=true;if(fin)anim=null}
-  if(dirty){place();R.render(scene,cam);dirty=false}T3.raf=requestAnimationFrame(loop)};
+  {const nw=performance.now();if(TBK3&&TBK3.tick(Math.min(0.05,(nw-tbT)/1000)))dirty=true;tbT=nw}
+  if(dirty){place();studio.update();if(TBK3)TBK3.light(LdU.value);R.render(scene,cam);dirty=false}T3.raf=requestAnimationFrame(loop)};
  const size2=()=>{const w=host.clientWidth||400,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true};
- T3={R,raf:0,ro:new ResizeObserver(size2),look:y=>{st.yaw=y;st.pitch=0.08;st.dist=st0.dist;keep();dirty=true},swing:()=>SW.map(p=>[p.d,+p.az.toFixed(3),+p.ax.toFixed(3)]),skP:()=>{const p=SW.find(q=>q.sk);return p?{ov:p.sk.ov(),P:p.sk.P()}:null},skRun:(azs,dt,kx)=>{const p=SW.find(q=>q.sk);if(!p)return null;let ex=0,ov=0;for(const a of azs){p.sk.tick(a,dt,kx||0,kx||0);ex=Math.max(ex,p.sk.ex());ov=Math.max(ov,p.sk.ov())}return {ex,ov,end:p.sk.ex(),ove:p.sk.ov(),P:p.sk.P()}},kick,room:!!roomCtl,get cam(){return {...st}},boxes:()=>{const o={};grp.updateMatrixWorld(true);grp.traverse(x=>{if(x.userData&&x.userData.pc){const b=new TH.Box3().setFromObject(x);o[x.name]=[b.min.x+ctr.x,b.min.y+ctr.y,b.min.z+ctr.z,b.max.x+ctr.x,b.max.y+ctr.y,b.max.z+ctr.z].map(v=>Math.round(v*100)/100)}});return o},get doorT(){return roomCtl?roomCtl.doors.map(d=>d.t):[]},
+ T3={R,raf:0,ro:new ResizeObserver(size2),studio,get tb(){return TBK3},setBg:k=>{studio.setBg(k);dirty=true},tbReset:()=>{if(TBK3){TBK3.reset();dirty=true}},look:y=>{st.yaw=y;st.pitch=0.08;st.dist=st0.dist;keep();dirty=true},swing:()=>SW.map(p=>[p.d,+p.az.toFixed(3),+p.ax.toFixed(3)]),skP:()=>{const p=SW.find(q=>q.sk);return p?{ov:p.sk.ov(),P:p.sk.P()}:null},skRun:(azs,dt,kx)=>{const p=SW.find(q=>q.sk);if(!p)return null;let ex=0,ov=0;for(const a of azs){p.sk.tick(a,dt,kx||0,kx||0);ex=Math.max(ex,p.sk.ex());ov=Math.max(ov,p.sk.ov())}return {ex,ov,end:p.sk.ex(),ove:p.sk.ov(),P:p.sk.P()}},kick,room:!!roomCtl,get cam(){return {...st}},boxes:()=>{const o={};grp.updateMatrixWorld(true);grp.traverse(x=>{if(x.userData&&x.userData.pc){const b=new TH.Box3().setFromObject(x);o[x.name]=[b.min.x+ctr.x,b.min.y+ctr.y,b.min.z+ctr.z,b.max.x+ctr.x,b.max.y+ctr.y,b.max.z+ctr.z].map(v=>Math.round(v*100)/100)}});return o},get doorT(){return roomCtl?roomCtl.doors.map(d=>d.t):[]},
   /* 문 여닫기: 다시 만들지 않고 경첩 축으로 부드럽게 돌림(천천히 출발해 천천히 멈춤). 양문은 살짝 시간차 */
   setDoor:open=>{if(!roomCtl)return;anim={t0:performance.now(),dur:900,to:open?1:0,ds:roomCtl.doors.map((d,i)=>({d,from:d.t,delay:i*130}))};dirty=true},
   /* 화이트 강조: 그림을 옅게 하고 화이트를 파랗게 — 재질 값만 바꿈 */
   setWhite:on=>{if(!roomCtl)return;for(const m of roomCtl.colM){m.transparent=on;m.opacity=on?0.18:1;m.alphaTest=on?0.05:0.5;m.depthWrite=!on;m.needsUpdate=true}for(const m of roomCtl.whM)m.color.set(on?0x288cff:0xf6f6f4);dirty=true}};
  T3.ro.observe(host);size2();if(roomCtl&&S.w3d)T3.setWhite(true);
- const el=R.domElement;let drag=null,grab=null;
+ host.insertAdjacentHTML('beforeend',bg3HTML()+(TBK3?'<div class="v3hint">스티커를 눌러 끌면 살살 떼어져요 · 빈 곳을 끌면 돌려 봐요</div>':''));
+ {const pal=host.querySelector('.v3bg');pal.addEventListener('click',e=>{const b=e.target.closest('[data-bg3]');if(!b)return;bg3Set(b.dataset.bg3);pal.querySelectorAll('[data-bg3]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));studio.setBg(b.dataset.bg3);dirty=true})}
+ const tbHint=()=>{const h=host.querySelector('.v3hint');if(h)h.classList.add('off')};
+ const el=R.domElement;let drag=null,grab=null,peel=false;
  /* 시점 돌리기(빈 곳을 끌기)는 흔들리지 않음. 키링을 눌러 끌면 마우스를 따라오고, 놓으면 찰랑찰랑(플슈님 11/27) */
  const ray=new TH.Raycaster(),ndc=e=>{const r=el.getBoundingClientRect();return new TH.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1)};
  const pickSW=e=>{if(!SW.length)return null;ray.setFromCamera(ndc(e),cam);const hits=ray.intersectObjects(SW.find(p=>p.d===0).g.children,true);if(!hits.length)return null;
   let best=null;for(const p of SW){let o=hits[0].object;while(o){if(o===p.g){if(!best||p.d>best.d)best=p;break}o=o.parent}}return best?{p:best,hit:hits[0].point.clone()}:null};
- el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];const g=pickSW(e);
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];
+  if(TBK3){ray.setFromCamera(ndc(e),cam);const rc=el.getBoundingClientRect();if(TBK3.down(ray.ray,v=>{const p=v.clone().project(cam);return [(p.x+1)/2*rc.width,(1-p.y)/2*rc.height]},e.clientX-rc.left,e.clientY-rc.top)){peel=true;el.style.cursor='grabbing';tbHint();dirty=true;return}}
+  const g=pickSW(e);
   if(g){const pw=new TH.Vector3();g.p.g.getWorldPosition(pw);grab={p:g.p,x0:e.clientX,y0:e.clientY,az0:g.p.az,ax0:g.p.ax,Lp:Math.max(20,pw.distanceTo(g.hit)),t:performance.now(),hist:[]};g.p.held=true}
   el.style.cursor='grabbing'});
- el.addEventListener('pointermove',e=>{if(!drag){if(SW.length)el.style.cursor=pickSW(e)?'pointer':'grab';return}
+ el.addEventListener('pointermove',e=>{if(peel){ray.setFromCamera(ndc(e),cam);TBK3.move(ray.ray);dirty=true;return}if(!drag){if(SW.length)el.style.cursor=pickSW(e)?'pointer':'grab';return}
   if(grab){const p=grab.p,mm=st.dist*0.0016,D=(e.clientX-grab.x0)*mm,V=(e.clientY-grab.y0)*mm,rx=Math.cos(st.yaw),rz=-Math.sin(st.yaw),fx=Math.sin(st.yaw),fz=Math.cos(st.yaw);
    const dx=D*rx+V*0.6*fx*Math.sin(st.pitch),dz=D*rz+V*0.6*fz*Math.sin(st.pitch);if(p.roll){p.az=Math.max(-0.45,Math.min(0.45,grab.az0-dx/grab.Lp));p.ax=0;p.g.position.x=p.roll.x-p.roll.rho*p.az}else{const sg=p.up?-1:1,lim=p.up?0.38:0.6;/* 세워 둔 쉐이커 스탠드는 덜 기울어짐 */p.az=Math.max(-lim,Math.min(lim,grab.az0+sg*dx/grab.Lp));p.ax=Math.max(-lim,Math.min(lim,grab.ax0-sg*dz/grab.Lp))}
    p.g.rotation.z=p.az;p.g.rotation.x=p.ax;const now=performance.now();grab.hist.push([now,p.az,p.ax]);while(grab.hist.length>6)grab.hist.shift();dirty=true;return}
   st.yaw-=(e.clientX-drag[0])*0.008;st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch+(e.clientY-drag[1])*0.008));drag=[e.clientX,e.clientY];keep();dirty=true});
- el.addEventListener('pointerup',()=>{if(grab){const p=grab.p,h=grab.hist;p.held=false;if(h.length>1){const a=h[0],b=h[h.length-1],dt=Math.max(0.016,(b[0]-a[0])/1000);p.vz=Math.max(-6,Math.min(6,(b[1]-a[1])/dt));p.vx=Math.max(-6,Math.min(6,(b[2]-a[2])/dt))}else{p.vz=p.vx=0}lastT=performance.now();grab=null;dirty=true}
+ el.addEventListener('pointerup',()=>{if(peel){TBK3.up();peel=false;drag=null;el.style.cursor='grab';dirty=true;return}if(grab){const p=grab.p,h=grab.hist;p.held=false;if(h.length>1){const a=h[0],b=h[h.length-1],dt=Math.max(0.016,(b[0]-a[0])/1000);p.vz=Math.max(-6,Math.min(6,(b[1]-a[1])/dt));p.vx=Math.max(-6,Math.min(6,(b[2]-a[2])/dt))}else{p.vz=p.vx=0}lastT=performance.now();grab=null;dirty=true}
   drag=null;el.style.cursor='grab'});
  el.addEventListener('wheel',e=>{e.preventDefault();st.dist=Math.max(rad*0.6,Math.min(rad*12,st.dist*(e.deltaY>0?1.1:1/1.1)));keep();dirty=true},{passive:false});
  el.addEventListener('dblclick',()=>{Object.assign(st,st0);keep();dirty=true});
