@@ -183,7 +183,7 @@ details.tipd{margin:-18px 0 24px;font-size:13px;color:var(--t2)}details.tipd sum
 .ssbtn:hover{filter:brightness(.95)}
 .hwbar{position:absolute;left:50%;top:80px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:12px;padding:8px 14px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.10),0 0 0 1px var(--line);white-space:nowrap}.stage.hwon .chips{top:136px}.stage.hwon .board{top:48px}
 .hwq{display:flex;align-items:center;gap:8px;font-weight:600}.hwq .req{font-size:11px;font-weight:700;color:#fff;background:#E3211C;border-radius:4px;padding:1px 5px}.hwq select{height:34px;border-radius:8px;border:1.5px solid var(--line);padding:0 8px;font:inherit;font-weight:500;max-width:300px}
-.btn.wblock{opacity:.45;cursor:help}.item .wneed{font-size:12px;font-weight:700;color:#C4170F;margin-top:2px}.item .wdone{font-size:12px;font-weight:600;color:#2F855A;margin-top:2px}.item.wn{box-shadow:inset 3px 0 0 #E3211C}.item.wflash,.wokcb.wflash{animation:hwsh .4s 2;background:#FFF1F0}
+.btn.wblock{opacity:.45;cursor:help}.item .wneed{font-size:12px;font-weight:700;color:#C4170F;margin-top:2px}.item .wdone{font-size:12px;font-weight:600;color:#2F855A;margin-top:2px}.lowr{color:#E3211C;font-weight:700}.item .lowr{font-size:12px;margin-top:2px}.lowr.big{margin:6px 0 2px;font-size:15px}.lowr.big small{display:block;font-size:11.5px;font-weight:500;color:#C53030;margin-top:1px}.item.wn{box-shadow:inset 3px 0 0 #E3211C}.item.wflash,.wokcb.wflash{animation:hwsh .4s 2;background:#FFF1F0}
 /* (12/24) 화이트 확인 체크: 아래 도구 막대 왼쪽 끝 */.tb.tbw{left:10px;right:10px;transform:none;width:fit-content;margin:0 auto;flex-wrap:wrap;justify-content:center;height:auto;min-height:40px;row-gap:4px;padding:4px 6px}/* 2단계 도구 막대: 화면이 좁으면 두 줄로 (화이트 확인 칸이 가려지지 않게) */
 .tb .wokbar{margin:0;height:32px;padding:0 12px;border-radius:8px;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;cursor:pointer;background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1.5px #F59E0B;white-space:nowrap}.tb .wokbar.on{background:light-dark(#E9F7EF,#12291D);color:#1A7F45;box-shadow:inset 0 0 0 1.5px #34A853}.tb .wokbar input{margin:0;width:16px;height:16px}
 .wmrow{display:flex;align-items:center;gap:8px;margin-top:10px}.wmrow .wml{font-size:13px;font-weight:700}.wgrow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px}.wgrow input{flex:1;min-width:80px}.wgrow b{min-width:38px;text-align:right}
@@ -710,11 +710,26 @@ var WK100=false,FLATDRAG=true,RINGMERGE=false;const SIMP3=/^(키링|스탠드)$/
    · 주문 크기보다 크면 주문 크기로 줄임.  dpi가 없거나 화면용(72·96 등)이면 예전처럼 주문 크기에 맞춤 */
 function fileSizeRule(L,img){const d=img&&img.meta&&img.meta.dpi;if(!(d>=250&&d<=400)||!img.bb)return;const fs=(img.bb.w+img.bb.h)/d*25.4,os=L.sum;if(!(os>0))return;
  if(fs>os+1){L.szNote=['i',`파일이 주문보다 커요(${f1(fs)}mm) → 주문 크기 ${os}mm로 줄였어요.`];return}
- if(fs<os*2/3){const ed=Math.round((img.bb.w+img.bb.h)/(os/25.4));L.szNote=['w',`파일 크기가 ${f1(fs)}mm로 주문(${os}mm)의 2/3도 안 돼요 → 주문 크기 ${os}mm로 키웠어요. 키우면 약 ${ed}dpi${ed<200?' — 흐릴 수 있어 해상도 확인 필요':''}.`];return}/* 너무 작은 파일(주문의 2/3 미만)은 dpi를 믿지 않고 주문 크기로 (플슈님 12/22 1222-05, 프로젝트 2/3 기준) */
+ if(fs<os*2/3){/* 너무 작은 파일(주문의 2/3 미만)은 dpi를 믿지 않음 (12/22 1222-05). 그래도 300dpi 크기보다 크게 키우지 않음 (플슈님 12/24) → sizeCap이 정함 */L._dpiNo=1;return}
  L.sum=Math.round(fs*10)/10;L.szNote=fs<=os-20?['w',`파일 크기가 ${f1(fs)}mm라서 한 단계 작은 ${os-20}mm 옵션으로도 만들 수 있어요(${os}mm 주문) — 주문 사이즈 확인. 크기는 파일 그대로 뒀어요.`]:Math.abs(fs-os)>0.5?['i',`파일 크기 그대로 ${f1(fs)}mm로 맞췄어요(${os}mm 주문, ${d}dpi). 고객이 맞춰 보낸 크기라 키우지 않아요.`]:null}
 function guessSum(n){const m=n.match(/(\d{2,3})\s*mm/i);return m?+m[1]:100}
 function guessQty(n){const m=n.match(/(\d+)\s*개/);return m?Math.min(999,+m[1]):1}
 function maxMM(img){const dpi=300;return [img.bb.w/dpi*25.4,img.bb.h/dpi*25.4]}
+/* 해상도 (플슈님 12/24): 프로그램이 스스로 정하는 크기는 그림의 300dpi 크기(그림 부분 가로+세로)보다 키우지 않음.
+   작업 크기(또는 그림이 작아 못 맞춘 주문 크기)가 300dpi 크기보다 10% 이상 크면 빨간 "해상도 부족 · 현재 Ndpi" */
+const LOWK=1.1,LOWD=300/LOWK,s300=img=>(img.bb.w+img.bb.h)/300*25.4,dpiAt=(img,sum)=>(img.bb.w+img.bb.h)/(sum/25.4);
+function sizeCap(L,img){if(!img||!img.bb||!(L.sum>0))return;const d=img.meta&&img.meta.dpi,no=!!L._dpiNo;delete L._dpiNo;if(d>=250&&d<=400&&!no)return;/* 파일 크기를 믿는 경우는 fileSizeRule이 정함 */
+ const s3=Math.floor(s300(img)*10+1e-6)/10,os=L.sum;if(os<=s3+0.05)return;const ed=Math.round(dpiAt(img,os)),big=os>=s3*LOWK;L.sum=s3;L.tgt=os;
+ L.szNote=[big?'w':'i',`${no?`파일 크기가 주문(${nfmt(os)}mm)의 2/3도 안 돼요. `:''}그림이 작아서 주문 크기 ${nfmt(os)}mm로 키우지 않고 300dpi 크기 ${f1(s3)}mm로 뒀어요. 주문 크기로 만들면 약 ${ed}dpi${big?' — 해상도 부족, 고객 확인 필요':''}.`]}
+function linkLow(L){const img=getImg(L.imageId);if(!img||!img.bb)return null;
+ if(isSS(L)){let d=Infinity;for(const v of [img,L.sk&&getImg(L.sk.front)])if(v&&v.effDpi)d=Math.min(d,v.effDpi);return d<LOWD?{dpi:Math.round(d),tg:false}:null}
+ const {W,H}=dims(L),sum=W+H,tg=+L.tgt||0;let d=Infinity,dt=Infinity;for(const i of [img,getImg(L.backId)]){if(!i||!i.bb)continue;d=Math.min(d,dpiAt(i,sum));if(tg>sum)dt=Math.min(dt,dpiAt(i,tg))}
+ return d<LOWD?{dpi:Math.round(d),tg:false,sum}:dt<LOWD?{dpi:Math.round(dt),tg:true,sum,ord:tg}:null}
+function lowRes(img){if(!img||!img.bb||img.forBase||img.virt)return null;let r=null,used=false;const put=x=>{if(x&&(!r||x.dpi<r.dpi))r=x};
+ for(const L of S.links){if(isSS(L)){const sk=L.sk;if(L.srcId===img.id||sk&&sk.frontSrc===img.id){used=true;const v=getImg(L.srcId===img.id?L.imageId:sk&&sk.front);if(v&&v.effDpi&&v.effDpi<LOWD)put({dpi:v.effDpi,tg:false})}continue}
+  if(L.imageId!==img.id&&L.backId!==img.id)continue;used=true;const {W,H}=dims(L),sum=W+H,tg=+L.tgt||0,d=dpiAt(img,sum),dt=tg>sum?dpiAt(img,tg):Infinity;if(d<LOWD)put({dpi:Math.round(d),tg:false,sum});else if(dt<LOWD)put({dpi:Math.round(dt),tg:true,sum,ord:tg})}
+ if(!used&&/\d{2,3}\s*mm/i.test(img.name||'')){/* 아직 연결 전: 이름의 크기로 연결하면 어떻게 될지 미리 봄 */const t={sum:guessSum(img.name),sizeSet:true};fileSizeRule(t,img);sizeCap(t,img);const d=dpiAt(img,t.sum),dt=t.tgt?dpiAt(img,t.tgt):Infinity;if(d<LOWD)put({dpi:Math.round(d),tg:false,sum:t.sum});else if(dt<LOWD)put({dpi:Math.round(dt),tg:true,sum:t.sum,ord:t.tgt})}
+ return r}
 
 /* 미리보기(덜 지워진 부분 / 투명 영역) */
 /* 불투명 기준(플슈님 12/2): 불투명도 90% 이상은 꽉 찬 것으로 봄 — 선화 가장자리의 95~99% 픽셀이 반투명으로 잡히지 않게 */
@@ -938,7 +953,7 @@ function mselMg(L,v){const M=mselL();if(!M)return [L];return M.filter(l=>mgAble(
 function sizeVal(L){const m=L.sizeMode||'sum',d=dims(L);return m==='w'?d.W:m==='h'?d.H:L.sum}
 function setSize(L,mode,val){const img=getImg(L.imageId),bw=img.bb.w,bh=img.bb.h;val=+val;if(!isFinite(val)||val<=0)return false;
  const sum=mode==='w'?val*(bw+bh)/bw:mode==='h'?val*(bw+bh)/bh:val;if(sum<10||sum>900){toast('크기가 너무 작거나 커요');return false}
- if(L.slot){if(L.slotMan&&L.sum>0){const f=sum/L.sum;L.slot={x:L.slot.x*f,y:L.slot.y*f}}else L.slot=null}L.sizeMode=mode;L.sum=Math.round(sum*1000)/1000;L.szNote=null;L.hole=null;L.hole2=null;L.tabX=null;L.flatX0=null;L.flatX1=null;L._A=null;L._B=null;return true}
+ if(L.slot){if(L.slotMan&&L.sum>0){const f=sum/L.sum;L.slot={x:L.slot.x*f,y:L.slot.y*f}}else L.slot=null}L.sizeMode=mode;L.sum=Math.round(sum*1000)/1000;L.szNote=null;L.tgt=null;L.hole=null;L.hole2=null;L.tabX=null;L.flatX0=null;L.flatX1=null;L._A=null;L._B=null;return true}
 const sizeLabel=L=>{const m=L.sizeMode||'sum';return m==='sum'?`${nfmt(L.sum)}mm`:`${SZM[m]}${nfmt(sizeVal(L))}mm`};
 function dims(L){if(isDT(L))dtSync(L);if(isTB(L))tbSync(L);if(isSS(L)){const T=ssTpl(L);return {W:T.W,H:T.H}}const img=getImg(L.imageId),bw=img.bb.w,bh=img.bb.h;return {W:L.sum*bw/(bw+bh),H:L.sum*bh/(bw+bh)}}
 /* 반듯한 도형 그림 알아보기: 사각 / 둥근 사각 / 원·타원 */
@@ -1201,7 +1216,7 @@ function ssVirt(L,slot){const sk=skOf(L),s=ssOf(L),back=slot==='b',srcId=back?L.
  if(!back&&T.gacha){/* 가챠 앞판: 출구 홈·축 구멍 둘레 2mm는 인쇄하지 않음 */mx.globalCompositeOperation='destination-out';const n=T.notch,np=new Path2D(`M${n[0][0]} ${n[0][1]+3}L${n[0][0]} ${n[0][1]}L${n[1][0]} ${n[1][1]}L${n[2][0]} ${n[2][1]}L${n[3][0]} ${n[3][1]}L${n[3][0]} ${n[3][1]+3}Z`);mx.fill(np);mx.lineWidth=4;mx.lineJoin='round';mx.stroke(np);mx.beginPath();mx.arc(T.hole.x,T.hole.y,T.hole.r+2,0,Math.PI*2);mx.fill()}
  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-in';x.drawImage(m,0,0);
  let full=false;{const a=x.getImageData(0,0,cw,ch).data,b=mx.getImageData(0,0,cw,ch).data;let nm=0,miss=0;for(let i=3;i<a.length;i+=4)if(b[i]>250){nm++;if(a[i]<OPQ)miss++}full=nm>0&&miss/nm<0.002&&!(!back&&T.gacha)}
- Object.assign(v,{cv,w:cw,h:ch,name:src.name,size:src.size,meta:{...src.meta,type:'PNG'},bb:{x0:0,y0:0,x1:cw-1,y1:ch-1,w:cw,h:ch},st:{tr:0.5,semi:0,inSemi:0,op:0.5,whiteBg:false,filledBg:false},vkey:key,view:null,parts:null,src:src.id,fitUsed:fit,full,low:eff<300/25.4*2/3,effDpi:Math.round(eff*25.4)});
+ Object.assign(v,{cv,w:cw,h:ch,name:src.name,size:src.size,meta:{...src.meta,type:'PNG'},bb:{x0:0,y0:0,x1:cw-1,y1:ch-1,w:cw,h:ch},st:{tr:0.5,semi:0,inSemi:0,op:0.5,whiteBg:false,filledBg:false},vkey:key,view:null,parts:null,src:src.id,fitUsed:fit,full,low:eff*25.4<LOWD,effDpi:Math.round(eff*25.4)});
  v.ver++;makeThumbs(v);return v}
 function ssSync(L){ssVirt(L,'b');ssVirt(L,'f')}
 function ssRaster(poly,c,ox,gw,gh){const cv=mkCanvas(gw,gh),x=cv.getContext('2d',{willReadFrequently:true});x.setTransform(1/c,0,0,1/c,ox,ox);x.beginPath();poly.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.fill();const d=x.getImageData(0,0,gw,gh).data,m=new Uint8Array(gw*gh);for(let i=0;i<m.length;i++)m[i]=d[i*4+3]>127?1:0;return m}
@@ -1211,7 +1226,7 @@ const ND={w:10.85,h:2.92,r:1,edge:5,tabW:10,tabH:2.9,gap:5,Ds:[70,80,90,100]};
 const cutW=G=>{const b=G.cutBox||G.bbox;return b[2]-b[0]},cutH=G=>{const b=G.cutBox||G.bbox;return b[3]-b[1]};
 const isND=L=>{const P=L&&getProd(L.productId);return !!P&&P.kind==='누들'};
 const ndMini=P=>!!(P&&catOf(P).mini);
-const ndD=L=>{const P=getProd(L.productId);if(ndMini(P))return 70;if(ND.Ds.includes(+L.ndD))return +L.ndD;const b=P&&P.ordBase;if(b&&b.ndD)return b.ndD;if(b&&b.ndDs){const sum=+L.sum||0,c=b.ndDs.filter(d=>d.cap&&sum<=d.cap+1).sort((x,y)=>x.cap-y.cap)[0];if(c)return c.D}return 70};/* 주문에서 읽은 받침대 지름(12/21)이 기본값, 직원·고객이 고르면 그 값 */
+const ndD=L=>{const P=getProd(L.productId);if(ndMini(P))return 70;if(ND.Ds.includes(+L.ndD))return +L.ndD;const b=P&&P.ordBase;if(b&&b.ndD)return b.ndD;if(b&&b.ndDs){const sum=+(L.tgt||L.sum)||0,c=b.ndDs.filter(d=>d.cap&&sum<=d.cap+1).sort((x,y)=>x.cap-y.cap)[0];if(c)return c.D}return 70};/* 주문에서 읽은 받침대 지름(12/21)이 기본값, 직원·고객이 고르면 그 값 */
 /* 그림을 비우는 모양: 원(키링 내부 타공) 또는 둥근 사각(누들 끼움 타공). 값이 0보다 작으면 비우는 곳(mm) */
 const clipSD=(CL,x,y)=>{if(CL.w==null)return Math.hypot(x-CL.x,y-CL.y)-CL.clip;const hw=CL.w/2+CL.clip,hh=CL.h/2+CL.clip,r=Math.min(CL.r+CL.clip,hw,hh),ax=Math.abs(x-CL.x)-(hw-r),ay=Math.abs(y-CL.y)-(hh-r);return Math.hypot(Math.max(ax,0),Math.max(ay,0))+Math.min(Math.max(ax,ay),0)-r};
 const clipExt=CL=>CL.w==null?CL.clip:Math.max(CL.w,CL.h)/2+CL.clip;
@@ -1865,7 +1880,7 @@ function geom(L){
   for(const b of SSx.bases.slice().reverse()){y-=b.h;ex.push({t:'base',b,x:gx,y,w:b.w,h:b.h});y-=5;mw=Math.max(mw,b.w)}
   if(SSx.gacha){const d=SSx.dial,kn=SSx.knob;y-=2*d.R;ex.push({t:'dial',d,x:gx,y,w:2*d.R,h:2*d.R});mw=Math.max(mw,2*d.R);y-=5+kn.h;ex.push({t:'knob',kn,x:gx,y,w:kn.w,h:kn.h});mw=Math.max(mw,kn.w)}
   G.ssEx=ex;G.pbox=[G.pbox[0],Math.min(G.pbox[1],y-hw),gx+mw+hw,G.pbox[3]];
-  const v=getImg(L.imageId);G.ssLow=!!(v&&v.low);if(G.ssLow)G.notes.unshift(`해상도 확인 필요 — 그림이 판 크기로 늘어나 약 ${v.effDpi}dpi예요(권장 300dpi).`);
+  const v=getImg(L.imageId);G.ssLow=!!(v&&v.low);if(G.ssLow)G.notes.unshift(`해상도 부족 · 현재 ${v.effDpi}dpi — 그림이 판 크기로 늘어나요(권장 300dpi).`);
   if(SSx.gacha)G.infos.push(`가챠: 촉과 받침대 홈의 위치는 가챠 템플릿 그대로이고, 크기만 지금 규격이에요(촉 ${SSx.tw}mm · 높이 ${SST.th}mm, 홈 ${f1(SSx.tw+SST.slotPlus)}×${SST.slotH}mm).`)}if(G.nd){const n=G.nd;G.pbox=[Math.min(x0,n.cx-n.D/2)-hw,n.by-n.D-hw,Math.max(x1,n.cx+n.D/2,n.lead?n.lead.start[0]:-1e9,n.chop?n.cx+n.D/2+6+CHOP[n.chop.k].W+2:-1e9)+hw,y1+hw]}
  if(isSK(L)&&G.loops.length)skGeom(L,G);
  return G}
@@ -2123,9 +2138,9 @@ view.addEventListener('click',e=>{
 /* 원본 비침 슬라이더 */
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='s_bpz'){const v=$('#bpzv');if(v)v.textContent=e.target.value+'%'}if(e.target&&e.target.id==='ghost'){S.ghost=+e.target.value;const g=$('#ghv');if(g)g.textContent=S.ghost+'%';S.ghostOff=false;const img=getImg(S.selImg);if(img&&img.view&&img.view.gh)img.view.gh.style.opacity=S.ghost/100;if(S.mode!=='left'){S.mode='left'}render()}});
 /* 2단계 — 파일 검사 */
-function imgState(img){return img.st.whiteBg?'e':(img.st.filledBg||img.meta.type==='JPG'||img.st.inSemi>0.005)?'w':''}
-function imgItem(img,sel,drag){const [mw,mh]=maxMM(img);
- return `<button class="item${!drag&&!whiteOK(img)?' wn':''}" data-img="${img.id}" aria-selected="${sel}" ${drag?'draggable="true"':''}><img src="${img.thumb}" alt=""><div><div class="nm" title="${esc(img.name)}">${esc(fname(img.name))}</div><div class="mt tn">${isBack(img.name)?'<b style="color:var(--accent)">뒷면</b> · ':''}${img.w}×${img.h} · 최대 ${f1(mw)}×${f1(mh)}mm</div>${drag?'':!whiteOK(img)?'<div class="wneed">⚠ 화이트 확인 필요</div>':whiteNeed(img)?'<div class="wdone">✓ 화이트 확인함</div>':''}</div><span class="dot ${imgState(img)}"></span><span class="idel" role="button" tabindex="0" data-delimg="${img.id}" title="이 파일 지우기" aria-label="이 파일 지우기">${ic('x')}</span></button>`}
+function imgState(img,lr){return img.st.whiteBg?'e':(img.st.filledBg||img.meta.type==='JPG'||img.st.inSemi>0.005||(lr===undefined?lowRes(img):lr))?'w':''}
+function imgItem(img,sel,drag){const [mw,mh]=maxMM(img),lr=lowRes(img);
+ return `<button class="item${!drag&&!whiteOK(img)?' wn':''}" data-img="${img.id}" aria-selected="${sel}" ${drag?'draggable="true"':''}><img src="${img.thumb}" alt=""><div><div class="nm" title="${esc(img.name)}">${esc(fname(img.name))}</div><div class="mt tn">${isBack(img.name)?'<b style="color:var(--accent)">뒷면</b> · ':''}${img.w}×${img.h} · 최대 ${f1(mw)}×${f1(mh)}mm</div>${lr?`<div class="lowr">해상도 부족 · 현재 ${lr.dpi}dpi</div>`:''}${drag?'':!whiteOK(img)?'<div class="wneed">⚠ 화이트 확인 필요</div>':whiteNeed(img)?'<div class="wdone">✓ 화이트 확인함</div>':''}</div><span class="dot ${imgState(img,lr)}"></span><span class="idel" role="button" tabindex="0" data-delimg="${img.id}" title="이 파일 지우기" aria-label="이 파일 지우기">${ic('x')}</span></button>`}
 function r2(){
  const img=getImg(S.selImg)||S.images[0];if(img)S.selImg=img.id;
  if(img&&!img._seen){img._seen=1;S.mode=whiteNeed(img)?'left':'transp';S.ghostOff=false}
@@ -2207,11 +2222,12 @@ function detailHTML(img){
  if(m.type==='JPG')al.push(['w','JPG 파일','투명 영역이 없어요. PNG를 권장해요.']);
  if(img.st.inSemi>0.005)al.push(['w',`반투명 ${f1(img.st.inSemi*100)}%`,'망사·연기·투명 그라데이션 같은 반투명 부분이 있어요. 반투명한 곳은 흰색 밑칠도 옅게 넣어 비치는 느낌을 살려요.']);
  if(m.dpi&&m.dpi<300)al.push(['w',`저장 해상도 ${m.dpi}dpi`,'크기는 300dpi 기준으로 계산해요.']);
+ const lr=lowRes(img);if(lr)al.unshift(['w',`해상도 부족 · 현재 ${lr.dpi}dpi`,lr.tg?`주문 크기 ${nfmt(lr.ord)}mm로 만들면 이 해상도예요. 그림이 작아서 키우지 않고 ${f1(lr.sum)}mm로 뒀어요 — 고객 확인이 필요해요.`:`작업 크기 ${f1(lr.sum||0)}mm(가로+세로)가 이 그림의 300dpi 크기 ${f1(s300(img))}mm보다 ${Math.round(((lr.sum||0)/s300(img)-1)*100)}% 커요. 크게 키우면 흐릴 수 있어요.`]);
  const st=al.some(x=>x[0]==='e')?'e':al.length?'w':'ok',
   head=st==='e'?[S.staff?'반려 대상':'이 파일로는 만들 수 없어요',al.find(x=>x[0]==='e')[1]]:st==='w'?(S.staff?[`확인 필요 ${al.length}건`,al.map(x=>x[1]).join(' · ')]:['만들 수 있어요',whiteNeed(img)&&!img.wok?'아래 화이트 확인만 해 주세요':whiteNeed(img)?'화이트 확인까지 마쳤어요':'아래 내용을 한 번 봐 주세요']):[S.staff?'출력 가능':'만들 수 있어요','배경이 깔끔하게 지워져 있어요'];
  const fold=(k,title,sub,body)=>`<details class="fold" data-fold="${k}"${dO[k]?' open':''}><summary><span class="ft">${title}</span>${sub?`<span class="fs">${sub}</span>`:''}${ic('chev')}</summary><div class="fb">${body}</div></details>`;
  const heroH=`<div class="chkhero ${st}">${ic(st==='e'?'err':st==='w'?'alert':'ok')}<div><b>${head[0]}</b><span>${head[1]}</span></div></div>
-`,mmH=` <div class="mmcard"><div class="mml">이 크기까지 선명하게 만들 수 있어요 <small>가로 × 세로</small></div><div class="mmv tn">${f1(mw)} <i>×</i> ${f1(mh)}<u>mm</u></div>
+`,mmH=` <div class="mmcard"><div class="mml">이 크기까지 선명하게 만들 수 있어요 <small>가로 × 세로</small></div><div class="mmv tn">${f1(mw)} <i>×</i> ${f1(mh)}<u>mm</u></div>${lr?`<div class="lowr big">해상도 부족 · 현재 ${lr.dpi}dpi<small>${lr.tg?`주문 ${nfmt(lr.ord)}mm 기준 · 지금 ${f1(lr.sum)}mm로 둠`:`작업 크기 ${f1(lr.sum||0)}mm(가로+세로) 기준`}</small></div>`:''}
   <dl class="mmkv"><dt>캔버스 전체</dt><dd class="tn" title="${img.w} × ${img.h} px">${f1(mm(img.w))} × ${f1(mm(img.h))} mm</dd><dt>저장 해상도</dt><dd>${m.dpi?m.dpi+' dpi':'저장 안 됨'}</dd><dt>투명 영역</dt><dd class="tn">${f1(img.st.tr*100)}%</dd></dl></div>
 `,issBody=al.length?al.map(([k,t,d])=>`<div class="iss ${k}">${ic(k==='e'?'err':'alert')}<div><b>${t}</b>${d}</div></div>`).join(''):`<div class="iss ok">${ic('ok')}<div><b>출력 가능</b>배경이 깔끔하게 지워져 있어요.</div></div>`,
   partH=` <div class="tcard"><div class="tt">${ic('eraser')}입자 정리</div><p class="hint">${P?(P.list.length?`떨어진 작은 조각 <b>${P.list.length}개</b>를 주황 원으로 표시했어요. 작품의 일부가 아닌지 확인하고 지우세요.`:'떨어진 작은 조각이 없어요.'):'배경에 떨어진 작은 조각을 찾아 지워요.'}</p>
@@ -2364,7 +2380,7 @@ function u4Undo(){u4Check();const z=U4.st.pop();if(!z){toast('더 되돌릴 게 
 {const q=()=>{clearTimeout(U4.t);U4.t=setTimeout(u4Check,60)};window.addEventListener('pointerdown',()=>{U4.down=true},true);window.addEventListener('pointerup',()=>{U4.down=false},true);for(const ev of ['pointerup','change','click','keyup'])window.addEventListener(ev,q,true);window.addEventListener('hashchange',q);setInterval(u4Check,1500);
  window.addEventListener('keydown',e=>{if(S.step!==4||S.cdraw||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.key.toLowerCase()!=='z')return;const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable))return;e.preventDefault();u4Undo()})}
 /* 작업 화면 → 시안 만들기: 이 고객 폴더를 그대로 넣어 시안을 만듦 */
-async function custToSian(){const h=S.custH;if(!h)return;SI.dirH=null;SI.miss='';SI.texts=[];SI.hitT=null;SI.chOn=false;SI.pages=[];SI.items=[];SI.cur=0;SI.name='';SI.hit=null;SI.order=null;SI.warn=[];SI.folder='';SI.ordOpen=false;siTok++;
+async function custToSian(){const h=S.custH;if(!h)return;SI.dirH=null;SI.miss='';SI.texts=[];SI.hitT=null;SI.hitC=[];SI.hits=null;SI.mq=null;SI.chOn=false;SI.pages=[];SI.items=[];SI.cur=0;SI.name='';SI.hit=null;SI.order=null;SI.warn=[];SI.folder='';SI.ordOpen=false;siTok++;
  S.admTab='sian';location.hash='#admin';await new Promise(r=>setTimeout(r,400));try{siStatus('고객 폴더 읽는 중…');await siAddFolder(await siWalkH(h),{h})}catch(e){console.error(e);toast('시안 만들기에서 고객 폴더를 읽지 못했어요. [고객 폴더 고르기]로 다시 골라 주세요')}}
 function wsReset(){S.links=[];S.products=[];S.images=[];S.selImg=null;S.selLink=null;S.custH=null;S.custOrder=null;S.custName='';S.ordMode=null;S.job='';S.step=1;S.cdraw=false;try{U4.st=[];U4.last=null}catch(e){}render();scrollTo({top:0});toast('초기화했어요. 주문을 가져오거나 [주문 없음]을 눌러 시작해요')}
 window.addEventListener('keydown',e=>{if(S.step!==2||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.key.toLowerCase()!=='z')return;const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.isContentEditable))return;
@@ -2378,7 +2394,7 @@ function r3(){
  ${S.products.map(p=>{const ls=S.links.filter(l=>l.productId===p.id),q=ls.reduce((s,l)=>s+(+l.qty||0),0),dbl=p.side==='양면';
   return `<section class="prod"><div class="ph"><span class="gl">${ic(KIC[p.kind])}</span><div><b>${esc(plabel(p))}</b><span>${isRoomP(p)?`판 그림 ${Object.values(roomOf(p).a).reduce((s,a)=>s+(a.in?1:0)+(a.out?1:0),0)}개 · 스탠드 ${ls.length}개 (메인 ${ls.filter(l=>l.rrole==='main').length} · 추가 ${ls.filter(l=>l.rrole==='sub').length} · 천장 ${ls.filter(l=>l.rrole==='ceil').length})`:p.kind==='디오라마'?`스탠드 ${ls.length}개 · ${ls.length?dioQty(p):0}세트${dioSets(p).length>1?'':' · 도안이 다른 세트는 [세트 추가]로 나눠요'}`:`파일 ${ls.length} · 수량 ${q}개`}</span>${typeof custQtyHTML==='function'?custQtyHTML(p,ls):''}</div>${p.kind==='디오라마'?dioSetBtns3(p):''}</div>${isRoomP(p)?roomPanelsHTML(p)+roomStandsHTML(p):''}
   ${ls.length&&!isRoomP(p)?`<table class="ltab"><colgroup><col style="width:56px"><col>${dbl?'<col style="width:190px">':''}<col style="width:200px"><col style="width:130px"><col style="width:48px"></colgroup><thead><tr><th></th><th>파일</th>${dbl?'<th>뒷면 그림</th>':''}<th>${isSSP(p)?'모양 · 크기':'크기 (합·가로·세로)'}</th><th>수량</th><th></th></tr></thead><tbody>
-  ${ls.map(l=>{const img=getImg(l.imageId),{W,H}=dims(l),[mw,mh]=maxMM(img),SSl=isSS(l)?ssTpl(l):null,low=SSl?!!img.low:(mw<W*2/3||mh<H*2/3);return `<tr><td><img src="${img.thumb}" alt=""></td><td><div class="nm" title="${esc(img.name)}">${esc(fname(img.name))}</div><div class="mt tn">${f1(W)} × ${f1(H)} mm${low?' · <b>해상도 확인</b>':''}</div></td>
+  ${ls.map(l=>{const img=getImg(l.imageId),{W,H}=dims(l),[mw,mh]=maxMM(img),SSl=isSS(l)?ssTpl(l):null,lw=linkLow(l);return `<tr><td><img src="${img.thumb}" alt=""></td><td><div class="nm" title="${esc(img.name)}">${esc(fname(img.name))}</div><div class="mt tn">${f1(W)} × ${f1(H)} mm${lw?` · <b class="lowr">해상도 부족 · 현재 ${lw.dpi}dpi</b>`:''}</div></td>
    ${dbl?`<td><select class="inp" data-bk="${l.id}" aria-label="뒷면 그림"><option value="0">앞면과 같은 그림</option>${S.images.filter(i=>i.id!==l.imageId).map(i=>`<option value="${i.id}" ${l.backId===i.id?'selected':''}>${esc(fname(i.name))}</option>`).join('')}</select></td>`:''}
    <td>${SSl?`<select class="inp szsel" style="width:86px" data-l="${l.id}" data-f="ssshape" aria-label="모양"><option value="sq" ${SSl.shape==='sq'?'selected':''}>사각형</option><option value="cf" ${SSl.shape==='cf'?'selected':''}>관형</option></select> <select class="inp szsel" style="width:92px" data-l="${l.id}" data-f="sssize" aria-label="크기"><option value="R" ${SSl.size==='R'?'selected':''}>R (100)</option><option value="L" ${SSl.size==='L'?'selected':''}>L (150)</option></select>`:`<select class="inp szsel" data-l="${l.id}" data-f="mode" aria-label="크기 기준">${Object.entries(SZM).map(([k,t])=>`<option value="${k}" ${(l.sizeMode||'sum')===k?'selected':''}>${t}</option>`).join('')}</select><input type="number" min="1" max="900" step="0.1" value="${nfmt(sizeVal(l))}" data-l="${l.id}" data-f="sum" aria-label="크기"><span class="u">mm</span>`}</td><td><input type="number" min="1" max="9999" value="${l.qty}" data-l="${l.id}" data-f="qty" aria-label="수량"><span class="u">개</span></td>
    <td style="text-align:right"><button class="ib-btn" data-del="${l.id}" aria-label="연결 지우기">${ic('x')}</button></td></tr>`}).join('')}</tbody></table>`:''}
@@ -2391,7 +2407,7 @@ function addLink(pid,iid,quiet){const say=quiet?(()=>{}):toast;let img=getImg(ii
   if(fr){const ex=S.links.find(l=>l.productId===pid&&l.imageId===fr.id);if(ex){ex.backId=img.id;ex.backMirror=null;say('앞면 파일의 뒷면으로 묶었어요');render();return}backId=img.id;img=fr;say('앞면 파일과 함께 묶어 연결했어요')}
   else{const bk=findBack(img);if(bk){backId=bk.id;say(`뒷면 파일(${fname(bk.name)})을 함께 묶었어요`)}}}
  else if(findFront(img)||findBack(img))say('뒷면 파일이 있어요. 앞뒤가 다른 그림은 양면 상품에 연결해 주세요');
- const NL={id:nid(),productId:pid,imageId:img.id,backId,qty:guessQty(img.name),sum:guessSum(img.name),merge:RINGMERGE,sizeSet:/\d{2,3}\s*mm/i.test(img.name)};if(!NL.sizeSet)NL.sizeMode='h';else fileSizeRule(NL,img);if(isSSP(P)){NL.srcId=img.id;NL.backId=null;const sz=/(^|[^a-z])l(사이즈|size)?([^a-z]|$)|150/i.test(fname(img.name))?'L':'R';NL.ss={shape:/관형|coffin/i.test(img.name)?'cf':'sq',size:sz,gacha:/가챠|gacha/i.test(img.name),fit:null,dx:0,dy:0,ffit:null};NL.sum=0}if(isTBP(P)){if(!/\d+\s*(개|매)/.test(fname(img.name)))NL.qty=TB.unit}if(isDTP(P)){const m=fname(img.name).match(/(^|[^a-z])(S|M|L)(사이즈|size)?([^a-z]|$)/i);NL.dtf=m?m[2].toUpperCase():/100\s*mm/.test(img.name)?'L':/70\s*mm/.test(img.name)?'M':'S';NL.qty=Math.max(DTF.unit,Math.ceil((+NL.qty||1)/DTF.unit)*DTF.unit);NL.sizeSet=true;NL.sizeMode='sum'}if(typeof custBaseSet==='function')custBaseSet(NL,P);S.links.push(NL);if(NL.srcId)ssSync(NL);if(!quiet)render()}
+ const NL={id:nid(),productId:pid,imageId:img.id,backId,qty:guessQty(img.name),sum:guessSum(img.name),merge:RINGMERGE,sizeSet:/\d{2,3}\s*mm/i.test(img.name)};if(!NL.sizeSet)NL.sizeMode='h';else{fileSizeRule(NL,img);if(!isSSP(P)&&!isTBP(P)&&!isDTP(P))sizeCap(NL,img)}if(isSSP(P)){NL.srcId=img.id;NL.backId=null;const sz=/(^|[^a-z])l(사이즈|size)?([^a-z]|$)|150/i.test(fname(img.name))?'L':'R';NL.ss={shape:/관형|coffin/i.test(img.name)?'cf':'sq',size:sz,gacha:/가챠|gacha/i.test(img.name),fit:null,dx:0,dy:0,ffit:null};NL.sum=0}if(isTBP(P)){if(!/\d+\s*(개|매)/.test(fname(img.name)))NL.qty=TB.unit}if(isDTP(P)){const m=fname(img.name).match(/(^|[^a-z])(S|M|L)(사이즈|size)?([^a-z]|$)/i);NL.dtf=m?m[2].toUpperCase():/100\s*mm/.test(img.name)?'L':/70\s*mm/.test(img.name)?'M':'S';NL.qty=Math.max(DTF.unit,Math.ceil((+NL.qty||1)/DTF.unit)*DTF.unit);NL.sizeSet=true;NL.sizeMode='sum'}if(typeof custBaseSet==='function')custBaseSet(NL,P);S.links.push(NL);if(NL.srcId)ssSync(NL);if(!quiet)render()}
 /* 3단계 디오라마 세트 버튼: 마지막 세트에 [세트 추가], 추가 세트에 [세트 빼기] */
 function dioSetBtns3(p){const G=dioSets(p),last=G[G.length-1]===p,ex=dioIsExtra(p);return `<div class="dsb3">${ex?`<button class="btn sm ghost" data-dsdel="${p.id}" title="이 세트를 빼요 (연결한 그림은 연결이 풀려요)">세트 빼기</button>`:''}${last?`<button class="btn sm" data-dsadd="${p.id}" title="도안이 다른 디오라마 세트를 하나 더 만들어요. 세트마다 받침대가 따로 하나씩 만들어져요. 다른 세트에 연결된 그림을 새 세트에 연결하면 그 세트에서 옮겨 와요">${ic('plus')}세트 추가</button>`:''}</div>`}
 /* 3단계 여러 개 고르기: Ctrl(⌘)=하나씩 더하기·빼기, Shift=범위 */
@@ -2482,13 +2498,13 @@ function sizeAskHTML(L){if(!needSize(L))return '';const img=getImg(L.imageId),[m
  const ok=h=>{if(!sp||!sp.max)return true;const sum=h*(1+r);return sum<=sp.max+0.5&&sum>=(sp.min||0)-0.5};
  let hs=[40,50,60,70,80,100,120,150,180,200,250,300].filter(ok);if(!hs.length)hs=[Math.round(dims(L).H)];
  return `<div class="szask"><div><b>크기를 정해 주세요</b><span>세로(키) 길이예요. 가로는 그림 비율대로 따라가요 · 이 그림은 세로 <b>약 ${Math.round(mh)}mm</b>까지 선명해요</span></div>
- <div class="szchips">${hs.map(h=>`<button data-szh="${h}"${h>mh*1.5?' class="dim" title="그림을 많이 키워야 해서 흐릴 수 있어요"':''}>${h>=100?(h/10)+'cm':h+'mm'}${h>mh*1.5?'<i>흐릴 수 있음</i>':''}</button>`).join('')}<button data-szh="keep" class="ghost" title="지금 미리보기 크기(세로 ${Math.round(dims(L).H)}mm) 그대로">지금 크기(${Math.round(dims(L).H)}mm)로</button></div></div>`}
-function chipsHTML(G,L){const img=getImg(L.imageId),[mw,mh]=maxMM(img),low=G.ss?G.ssLow:(mw<G.W*2/3||mh<G.H*2/3);
- if(G.ss){const c=(ok,t)=>`<span class="chip">${ic(ok?'check':'alert',ok?'ok':'w')}${t}</span>`,n=(G.sk&&G.sk.parts||[]).length;return c(true,`${G.ss.nm} · 9T`)+c(true,'화이트 K100')+c(true,'위·아래 받침대')+c(n>=1&&n<=10,`파츠 ${n}개`)+c(!low,low?'해상도 확인':'해상도')}
+ <div class="szchips">${hs.map(h=>`<button data-szh="${h}"${h>=mh*LOWK?' class="dim" title="그림을 300dpi 크기보다 10% 넘게 키워야 해서 흐릴 수 있어요"':''}>${h>=100?(h/10)+'cm':h+'mm'}${h>=mh*LOWK?`<i>해상도 부족 · ${Math.round(300*mh/h)}dpi</i>`:''}</button>`).join('')}<button data-szh="keep" class="ghost" title="지금 미리보기 크기(세로 ${Math.round(dims(L).H)}mm) 그대로">지금 크기(${Math.round(dims(L).H)}mm)로</button></div></div>`}
+function chipsHTML(G,L){const img=getImg(L.imageId),lw=linkLow(L),low=!!lw,lowT=lw?`<b class="lowr">해상도 부족 · 현재 ${lw.dpi}dpi</b>`:'';
+ if(G.ss){const c=(ok,t)=>`<span class="chip">${ic(ok?'check':'alert',ok?'ok':'w')}${t}</span>`,n=(G.sk&&G.sk.parts||[]).length;return c(true,`${G.ss.nm} · 9T`)+c(true,'화이트 K100')+c(true,'위·아래 받침대')+c(n>=1&&n<=10,`파츠 ${n}개`)+c(!low,low?lowT:'해상도')}
  const c=(ok,t)=>`<span class="chip">${ic(ok?'check':'alert',ok?'ok':'w')}${t}</span>`;
- if(G.tb)return c(true,`띠부씰 ${G.tb.SW}×${G.tb.SH}mm`)+c(true,'반칼 1mm')+c(true,G.tb.o.clr?'반투명 (화이트 없음)':'화이트 '+(G.whiteImg?WNM.i:WNM.v))+c(!low,low?'해상도 확인':'해상도');
- if(G.dtf)return c(true,`DTF ${G.dtf.k} ${G.dtf.s}×${G.dtf.s}mm`)+c(true,'사각 완커팅')+c(true,'화이트 '+(G.whiteImg?WNM.i:WNM.v))+c(!low,low?'해상도 확인':'해상도');
- return c(G.loops.length===1&&G.A.off>=1,`칼선 여백 ${G.A.off}mm`)+c(true,'화이트 '+(G.whiteImg?WNM.i:WNM.v))+(G.dio?c(true,`촉 ${G.tab.w}mm · ${isRoom(L)?(L.rrole==='ceil'?'룸 천장 위에 꽂혀요':'룸 바닥에 꽂혀요'):'디오라마 부품'}`):G.stand?c(G.tab.w!==5,`촉 ${G.tab.w}mm · 받침 ${G.baseP.shape==='F'?'그림모양 '+Math.round(G.baseP.realW)+'×'+Math.round(G.baseP.realH):G.baseP.w+'×'+G.baseP.h}`):G.nd?c(true,`받침대 ${G.nd.D}mm · 끼움 타공 ${G.slot.internal?'안쪽':'바깥'}`):(isMG(L)?c(true,catOf(getProd(L.productId)).pen?`볼펜 ${penOf(L)} · 타공 없음`:catOf(getProd(L.productId)).clip?'뒤 집게(10×20) · 타공 없음':'뒤 10mm 자석 · 타공 없음'):isPT(L)?c(true,'타공 없음'):c(true,'타공 Ø'+f1(h1r(L)*2))))+(G.stand&&G.hole?c(true,'키링 타공'):'')+(G.hole&&G.hole.internal?c(false,'내부 타공 +100원'):'')+(G.opt?c(false,`옵션 크기 합 ${G.opt.sum}mm`):'')+c(!low,low?'해상도 확인':'해상도')}
+ if(G.tb)return c(true,`띠부씰 ${G.tb.SW}×${G.tb.SH}mm`)+c(true,'반칼 1mm')+c(true,G.tb.o.clr?'반투명 (화이트 없음)':'화이트 '+(G.whiteImg?WNM.i:WNM.v))+c(!low,low?lowT:'해상도');
+ if(G.dtf)return c(true,`DTF ${G.dtf.k} ${G.dtf.s}×${G.dtf.s}mm`)+c(true,'사각 완커팅')+c(true,'화이트 '+(G.whiteImg?WNM.i:WNM.v))+c(!low,low?lowT:'해상도');
+ return c(G.loops.length===1&&G.A.off>=1,`칼선 여백 ${G.A.off}mm`)+c(true,'화이트 '+(G.whiteImg?WNM.i:WNM.v))+(G.dio?c(true,`촉 ${G.tab.w}mm · ${isRoom(L)?(L.rrole==='ceil'?'룸 천장 위에 꽂혀요':'룸 바닥에 꽂혀요'):'디오라마 부품'}`):G.stand?c(G.tab.w!==5,`촉 ${G.tab.w}mm · 받침 ${G.baseP.shape==='F'?'그림모양 '+Math.round(G.baseP.realW)+'×'+Math.round(G.baseP.realH):G.baseP.w+'×'+G.baseP.h}`):G.nd?c(true,`받침대 ${G.nd.D}mm · 끼움 타공 ${G.slot.internal?'안쪽':'바깥'}`):(isMG(L)?c(true,catOf(getProd(L.productId)).pen?`볼펜 ${penOf(L)} · 타공 없음`:catOf(getProd(L.productId)).clip?'뒤 집게(10×20) · 타공 없음':'뒤 10mm 자석 · 타공 없음'):isPT(L)?c(true,'타공 없음'):c(true,'타공 Ø'+f1(h1r(L)*2))))+(G.stand&&G.hole?c(true,'키링 타공'):'')+(G.hole&&G.hole.internal?c(false,'내부 타공 +100원'):'')+(G.opt?c(false,`옵션 크기 합 ${G.opt.sum}mm`):'')+c(!low,low?lowT:'해상도')}
 /* 쉐이커 스탠드 모양·크기·가챠 바꾸기: 흔들리는 공간이 달라지니 직접 옮긴 파츠·그림 자리는 처음으로 */
 function ssSet(L,ch){const s=ssOf(L),sk=skOf(L);Object.assign(s,ch);if(s.shape==='cf')s.gacha=false;s.dx=s.dy=0;sk.fdx=sk.fdy=0;sk.parts.forEach(q=>q.man=false);L._A=null;L._B=null;L._SK=null}
 function ssHeadHTML(L,P,G){const s=ssOf(L),T=G.ss,v=getImg(L.imageId)||{},sq=T.shape==='sq',sel=(a,b)=>a===b?'selected':'';
@@ -2501,7 +2517,7 @@ function ssHeadHTML(L,P,G){const s=ssOf(L),T=G.ss,v=getImg(L.imageId)||{},sq=T.s
  <p class="hint">그림은 템플릿의 인쇄 영역 안에만 들어가요(화이트는 템플릿 모양 그대로, 그림은 화이트보다 ${SET.inK}mm 커요). 작업판의 <b>뒷판</b> 그림을 끌어 자리를 옮길 수 있어요.${(+s.dx||+s.dy)?' <button class="btn ghost sm" data-ssfit="reset">옮긴 자리 되돌리기</button>':''}</p></div>`}
 function settingsHTML(L){
  const P=getProd(L.productId),img=getImg(L.imageId);let G;try{G=geom(L)}catch(e){console.error(e);return `<div class="ib"><div class="iss e">${ic('err')}<div><b>칼선을 만들지 못했어요</b></div></div></div>`}
- const [mw,mh]=maxMM(img),low=!G.ss&&(mw<G.W*2/3||mh<G.H*2/3),notes=G.notes.slice();if(low)notes.unshift(`해상도 확인 필요 — 300dpi 기준 최대 ${f1(mw)}×${f1(mh)}mm인데 ${f1(G.W)}×${f1(G.H)}mm로 만들어요.`);
+ const [mw,mh]=maxMM(img),lw=!G.ss&&linkLow(L),notes=G.notes.slice();if(lw&&!lw.tg)notes.unshift(`해상도 부족 · 현재 ${lw.dpi}dpi — 300dpi 기준 최대 ${f1(mw)}×${f1(mh)}mm인데 ${f1(G.W)}×${f1(G.H)}mm로 만들어요.`);
  if(img.st.whiteBg)notes.unshift('흰 배경 PNG — 반려 대상이에요.');
  const BI=lsideOf(L,P)==='양면'?backInfo(L):null;if(BI)notes.push(...BI.notes);
  if(marginOf(L)<1)notes.unshift('칼선 여백 0.5mm — 그림과 칼선이 아주 가까워요. 자르는 과정에서 그림 가장자리가 손상될 수 있어요.');
@@ -2913,7 +2929,7 @@ const SS_P={
  stjL:{no:'13452740291',nm:'양면 접합 아크릴 스탠드 260mm~500mm',min:260,max:500,print:false,g:['1. 이미지 크기','2. 제작 수량'],qt:'',extra:'추가비용',stand:true,check:true}};
 const SS_BASE={R:'(기본) 직사각형 받침대',S:'정사각형 받침대',E:'타원형 받침대',C:'원형 받침대',F:'커스텀 받침대'};
 function ssQty(n){return n>=1000?'1000개 이상':n>=500?'500~999개':n>=300?'300~499개':n>=100?'100~299개':n>=30?'30~99개':n>=10?'10~29개':'1~9개'}
-function ssItem(L){const P=getProd(L.productId),G=geom(L),{W,H}=dims(L),sum=G.opt?G.opt.sum:W+H,stand=P.kind==='스탠드',joint=!!P.joint;
+function ssItem(L){const P=getProd(L.productId),G=geom(L),{W,H}=dims(L),sum=G.opt?G.opt.sum:Math.max(W+H,+L.tgt||0)/* 그림이 작아 주문 크기로 키우지 않은 것(12/24)은 옵션·파일 이름을 주문 크기로 — 시안에서 주문 상품과 짝지을 때 헷갈리지 않게 */,stand=P.kind==='스탠드',joint=!!P.joint;
  if(G.ss){/* 쉐이커 스탠드: 모양 · 크기 · 파츠 수 + 인쇄 변경 · 가챠 */const TT=G.ss,K=G.sk||{parts:[]},n=(K.parts||[]).length,sk=skOf(L),sp=SS_P.ss,qty=+L.qty||1,rows=[],extra=[],warn=[],z=TT.size;
   rows.push([sp.g[0],TT.shape==='cf'?'관형':'사각형']);rows.push([sp.g[1],z==='L'?'L사이즈(150)':'R사이즈(100)']);rows.push([sp.g[2],`${Math.min(10,Math.max(5,n))}개`,n<5?`지금 ${n}개 — 기본 5개까지 같은 값`:'']);rows.push(['구매 수량',`${qty}개`,`주문 수량을 <em>${qty}</em>로`]);
   if(n>10)warn.push(`파츠가 ${n}개예요. 스토어 옵션은 10개까지라 직원에게 문의해 주세요.`);
@@ -3113,7 +3129,7 @@ function roomNorm(P){const st=roomStands(P);for(const L of st)if(!RROLE[L.rrole]
  else mains.slice(1).forEach(L=>{L.rrole='sub'});
  return [...st.filter(L=>L.rrole==='main'),...st.filter(L=>L.rrole==='sub'),...st.filter(L=>L.rrole==='ceil')]}
 /* 기본 크기: 바닥 스탠드 = 그림 원래 크기(파일에 적힌 dpi 기준, 없으면 300dpi — 작업파일 1123-11·1123-13은 350dpi, 1124-08은 300dpi 그대로 넣었음), 너무 크면 방 안에 들어가게 줄임 / 천장 스탠드 = 칼선 너비가 룸 너비와 같게 */
-function roomDefSize(P,L){const R=roomR(P),A=R.asm,img=getImg(L.imageId);if(!img)return;const dpi=img.meta&&img.meta.dpi>=72?img.meta.dpi:300,mw=img.bb.w/dpi*25.4,mh=img.bb.h/dpi*25.4,m=marginOf(L);
+function roomDefSize(P,L){const R=roomR(P),A=R.asm,img=getImg(L.imageId);if(!img)return;const dpi=img.meta&&img.meta.dpi>=250?img.meta.dpi:300/* 300dpi보다 크게 키우지 않음 (12/24) */,mw=img.bb.w/dpi*25.4,mh=img.bb.h/dpi*25.4,m=marginOf(L);
  if(L.rrole==='ceil')setSize(L,'w',Math.max(10,A.Wp-2*m));
  else{const k=Math.min(1,Math.min(46,A.Hb-2-2*m)/mh,(A.Wp-7-2*m)/mw);setSize(L,'h',Math.max(8,Math.round(mh*k*10)/10))}} /* 그림 높이 46mm까지(작업파일 1123-11·1124-08의 메인 스탠드가 45~46mm) */
 function roomSetRole(P,L,role,soft){const cur=roomStands(P).find(l=>l!==L&&l.rrole==='main'),nm=l=>rkey(getImg(l.imageId).name);
