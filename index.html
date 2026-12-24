@@ -3067,7 +3067,7 @@ function ssDio(P){const lay=dioLayout(P);if(!lay)return null;const {D,b,parts}=l
  const ord=parts.slice().reverse(),rows=[],extra=[],warn=lay.warn.slice();
  ord.slice(0,2).forEach((t,i)=>rows.push([`${i+1}. 스탠드 ${i+1} 이미지 크기`,`스탠드${i+1} (가로+세로 합계) ${step(t)}mm이하`,`← ${fname(getImg(t.L.imageId).name)}`]));
  ord.slice(2,5).forEach((t,i)=>extra.push([`${i+4}. ${two?'양면':'단면'} 스탠드 ${i+3}`,`${i+4}. ${two?'양면':'단면'} 스탠드 ${i+3} 도안 크기 (가로+세로 합계) ${step(t)}mm 이하`,`${qty}개 · ${fname(getImg(t.L.imageId).name)}`]));
- extra.push(['3. 받침대 모양',b.shape==='E'?'타원형 받침대':'(기본) 직사각형 받침대','1개']);
+ extra.push(['3. 받침대 모양',b.shape==='E'?'타원형 받침대':b.shape==='F'?'이미지 맞춤 받침대 (옵션 이름 직원 확인)':'(기본) 직사각형 받침대','1개']);if(b.shape==='F')warn.push('이미지 맞춤 받침대는 맞는 주문 옵션을 직원이 확인해 드려요. 주문할 때 요청사항에 "이미지 맞춤 받침대"라고 적어 주세요.');
  if(D.print&&D.print.img)extra.push(['7. 받침대 도안 인쇄',`받침대 도안 단면 인쇄(스탠드 ${Math.min(5,Math.max(2,parts.length))}개일 때)(받침대 수량과 동일하게 추가)`,`${qty}개`]);
  if(parts.some(t=>step(t)>400))warn.push('400mm보다 큰 스탠드가 있어요. 직원에게 문의해 주세요.');
  if(P.joint)warn.push('접합 디오라마는 아직 스마트스토어 상품이 없어요. 주문 전에 톡톡으로 문의해 주세요.');
