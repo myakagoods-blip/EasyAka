@@ -2378,7 +2378,7 @@ view.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest)return;
  if(t.id==='r_role'){const L=getLink(S.selLink),P=L&&getProd(L.productId);if(P&&isRoomP(P)){roomSetRole(P,L,t.value);render()}return}
  if(t.id==='r_side'){const L=getLink(S.selLink),P=L&&getProd(L.productId);if(P&&isRoomP(P)){L.rside=t.value||null;render()}return}
  if(t.id==='r_px'||t.id==='r_pz'){const L=getLink(S.selLink),P=L&&getProd(L.productId);if(P&&isRoomP(P)){const lay=roomLayout(P),it=lay.its.find(i=>i.L.id===L.id);if(it){const q={x:it.pos.x,z:it.pos.z};q[t.id==='r_px'?'x':'z']=+t.value||0;roomOf(P).pos[L.id]=roomClamp(lay.R,it.role,it.slot.w,q);refresh4()}}return}
- if(t.id==='r_qty'||t.id==='r_door'){const P=curRoomP();if(!P)return;const D=roomOf(P);if(t.id==='r_qty')D.qty=Math.max(1,Math.round(+t.value||1));else D.door=t.value;render()}});
+ if(t.id==='r_qty'||t.id==='r_door'){const P=curRoomP();if(!P)return;const D=roomOf(P);if(t.id==='r_qty'){D.qty=Math.max(1,Math.round(+t.value||1));D.qtyHand=true}else D.door=t.value;render()}});
 view.addEventListener('dragstart',e=>{const it=e.target.closest('[data-img]');if(it&&S.step===3){const id0=+it.dataset.img,cur=sel3(),ids=cur.includes(id0)?cur:[id0];if(!cur.includes(id0)){S.selImg=id0;S.selImgs=[id0]}e.dataTransfer.setData('text/x-img',ids.join(','));e.dataTransfer.effectAllowed='copy';document.body.classList.add('dragging')}});
 /* 파일 지우기: 한 개 / 모두. 지운 직후 알림의 "되돌리기"로 복구 */
 function removeImages(ids){const set=new Set(ids),snap={images:S.images.slice(),links:S.links.map(l=>({...l})),selImg:S.selImg,selLink:S.selLink};
@@ -3092,6 +3092,8 @@ function roomSetFace(P,k,f,id){const A=roomOf(P).a,a=A[k]=A[k]||{},prev=getImg(a
  if(id===prev||!a.nf||!a.nf[f])return false;delete a.nf[f];return !!id}
 const RFLON='자동 반전을 다시 켰어요';
 function roomAssign(P,img){const D=roomOf(P),ro=roomRole(P,img.name);if(ro&&ro.skip)return {t:'skip'};
+ /* 세트 수(12/24): 같은 도안 N세트면 접수 때 파일 이름 끝이 "_N개" — 디오라마처럼 그 수로 맞춤. 수량(세트)을 직접 고치면 그 값.
+    직원용에서만(접수 때 정한 파일 이름 규칙) — 고객 파일 이름의 "2개"로 고객 모르게 세트가 늘지 않게 */if(ADM&&!D.qtyHand){const n=guessQty(img.name);if(n>(D.qty||1))D.qty=n}
  if(ro){const re=roomSetFace(P,ro.k,ro.face,img.id);return {t:'panel',k:ro.k,face:ro.face,re}}
  return {t:'stand',L:roomAddStand(P,img,null)}}
 function roomAddStands(pid,ids,role){const P=getProd(pid);if(!P)return;let n=0;
