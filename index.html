@@ -188,6 +188,8 @@ details.tipd{margin:-18px 0 24px;font-size:13px;color:var(--t2)}details.tipd sum
 .tbcol{position:absolute;left:10px;right:10px;bottom:16px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}.tbcol>*{pointer-events:auto}.tbcol .tb{position:static;left:auto;right:auto;bottom:auto;transform:none;margin:0}
 .wokbox{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 12px 7px;background:var(--bg-panel);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12),0 0 0 1px var(--line)}.wokbox small{font-size:11.5px;line-height:15px;color:#B45309;font-weight:600}.wokbox.on small{color:var(--ok);font-weight:500}
 .wokbox .wokbar,.tb .wokbar{margin:0;height:32px;padding:0 12px;border-radius:8px;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;cursor:pointer;background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1.5px #F59E0B;white-space:nowrap}.tb .wokbar.on{background:light-dark(#E9F7EF,#12291D);color:#1A7F45;box-shadow:inset 0 0 0 1.5px #34A853}.tb .wokbar input{margin:0;width:16px;height:16px}
+/* (12/28 플슈님) 화이트 확인 칸 크게 — 체크 상자 24px, 확인하면 칸이 초록 */
+.wokbox{padding:10px 14px 8px;gap:5px}.wokbox .wokbar{height:48px;padding:0 20px 0 14px;gap:11px;font-size:16px;border-radius:10px}.wokbox .wokbar input{margin:0;width:24px;height:24px;flex:none;cursor:pointer;accent-color:#1A7F45}.wokbox .wokbar.on{background:light-dark(#E9F7EF,#12291D);color:#1A7F45;box-shadow:inset 0 0 0 1.5px #34A853}.wokbox small{font-size:12px}
 .wmrow{display:flex;align-items:center;gap:8px;margin-top:10px}.wmrow .wml{font-size:13px;font-weight:700}.wgrow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px}.wgrow input{flex:1;min-width:80px}.wgrow b{min-width:38px;text-align:right}
 .hwq.need select{border-color:#E3211C;background:#FFF2F1;color:#C4170F;font-weight:700}.hwq.shake{animation:hwsh .4s}@keyframes hwsh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .hwtag{font-size:10.5px;font-weight:700;color:#C4170F;background:#FFE4E1;border-radius:4px;padding:1px 5px;margin-right:4px;white-space:nowrap}
@@ -352,7 +354,7 @@ svg .h{cursor:move}svg .ht{cursor:ew-resize}
 .pt.ptr{background:#F4F2EE;border-bottom:1.5px solid #DDD9D0;gap:8px}
 .pt.ptr .ptl{flex:none;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:#fff;background:#3A3833;border-radius:4px;padding:2px 7px}
 .pt.ptr .ptn{font-size:13.5px;font-weight:600;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.item{height:60px;grid-template-columns:40px minmax(0,1fr) auto auto;gap:8px}.item img{width:40px;height:40px}
+.item{height:auto;min-height:60px;padding-top:4px;padding-bottom:4px;grid-template-columns:40px minmax(0,1fr) auto auto;gap:8px}/* (12/28) 줄이 많아도 아래 칸과 안 겹치게 — 칸이 늘어남 */.item img{width:40px;height:40px}
 .item .nm{font-size:14px;line-height:20px}.item .mt{font-size:12.5px;line-height:18px;color:var(--t2)}
 .dot{width:8px;height:8px}
 .grp{font-size:13px;color:var(--t2);font-weight:600}
