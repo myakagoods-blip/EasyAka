@@ -188,6 +188,9 @@ details.tipd{margin:-18px 0 24px;font-size:13px;color:var(--t2)}details.tipd sum
 .tbcol{position:absolute;left:10px;right:10px;bottom:16px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}.tbcol>*{pointer-events:auto}.tbcol .tb{position:static;left:auto;right:auto;bottom:auto;transform:none;margin:0}
 .wokbox{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 12px 7px;background:var(--bg-panel);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12),0 0 0 1px var(--line)}.wokbox small{font-size:11.5px;line-height:15px;color:#B45309;font-weight:600}.wokbox.on small{color:var(--ok);font-weight:500}
 .wokbox .wokbar,.tb .wokbar{margin:0;height:32px;padding:0 12px;border-radius:8px;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;cursor:pointer;background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1.5px #F59E0B;white-space:nowrap}.tb .wokbar.on{background:light-dark(#E9F7EF,#12291D);color:#1A7F45;box-shadow:inset 0 0 0 1.5px #34A853}.tb .wokbar input{margin:0;width:16px;height:16px}
+/* (12/28 플슈님) 누들 촉 위치를 다른 그림에도 — 고르는 목록 */
+.ndcp{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg-sunken)}.ndcph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;margin-bottom:6px;color:var(--t1)}.ndcph a{font-size:12px;white-space:nowrap}
+.ndcpl{max-height:184px;overflow:auto;display:grid;gap:1px;margin:0 0 8px}.ndcpl label{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:7px;font-size:13px;padding:4px 2px;cursor:pointer;color:var(--t2)}.ndcpl label input{margin:0;width:16px;height:16px}.ndcpl label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ndcpl small{color:var(--t3);font-size:12px;white-space:nowrap}.ndcp .btn{width:100%}
 /* (12/28 플슈님) 화이트 확인 칸 크게 — 체크 상자 24px, 확인하면 칸이 초록 */
 .wokbox{padding:10px 14px 8px;gap:5px}.wokbox .wokbar{height:48px;padding:0 20px 0 14px;gap:11px;font-size:16px;border-radius:10px}.wokbox .wokbar input{margin:0;width:24px;height:24px;flex:none;cursor:pointer;accent-color:#1A7F45}.wokbox .wokbar.on{background:light-dark(#E9F7EF,#12291D);color:#1A7F45;box-shadow:inset 0 0 0 1.5px #34A853}.wokbox small{font-size:12px}
 .wmrow{display:flex;align-items:center;gap:8px;margin-top:10px}.wmrow .wml{font-size:13px;font-weight:700}.wgrow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px}.wgrow input{flex:1;min-width:80px}.wgrow b{min-width:38px;text-align:right}
@@ -1273,6 +1276,13 @@ const CHOP={S:{nm:'소형 젓가락 받침대 25X18mm',W:25,post:5,segs:[['L',[2
 const chopOf=L=>{const P=getProd(L.productId);return P&&P.kind==='누들'&&!ndMini(P)&&CHOP[L.chop]?L.chop:null};
 function chopPath(k,dx,dy){const C=CHOP[k],m=q=>[q[0]+dx,q[1]+dy],path={start:m(C.start),segs:C.segs.map(g=>g[0]==='L'?['L',m(g[1])]:['C',m(g[1]),m(g[2]),m(g[3])])},ll=SET.leadL>0?SET.leadL:0,st=m([C.start[0]+0.65*ll,C.start[1]+0.75*ll]);
  return {path,lead:ll?{start:st,corner:path.start,path:{start:st,open:true,segs:[['L',path.start]].concat(path.segs)}}:null}}
+/* (12/28 플슈님) 누들 스토퍼 촉 위치를 다른 그림에도 똑같이: 지금 보고 있는 그림이 기준, 아래 목록에서 고른 그림에 같은 촉 위치(받침대 가운데에서 mm)를 넣음.
+   왼쪽 목록에서 여러 개 골라 둔 그림은 미리 체크해 둠. 받침대가 작아 그만큼 못 가면 갈 수 있는 끝까지 */
+const ndOffTxt=l=>l.ndTab==null||!isFinite(+l.ndTab)?'자동':f1(+l.ndTab)+'mm';
+function ndCopyOthers(L){return S.links.filter(l=>l!==L&&isND(l)&&getImg(l.imageId))}
+function ndCopySel(L){const O=ndCopyOthers(L),pre=S.ndCp&&S.ndCp.from===L.id?S.ndCp.ids:(mselL()||[]).map(l=>l.id);return new Set(pre.filter(id=>O.some(l=>l.id===id)))}
+function ndCopyHTML(L,n){const O=ndCopyOthers(L);if(!O.length)return '';const sel=ndCopySel(L);
+ return `<div class="ndcp"><div class="ndcph"><b>이 촉 위치(${f1(n.off)}mm)를 다른 그림에도</b><a href="#" data-ndcpall>${sel.size===O.length?'모두 풀기':'모두 고르기'}</a></div><div class="ndcpl">${O.map(l=>`<label><input type="checkbox" data-ndcp="${l.id}" ${sel.has(l.id)?'checked':''}><span title="${esc(fname(getImg(l.imageId).name))}">${esc(fname(getImg(l.imageId).name))}</span><small>지금 ${ndOffTxt(l)}</small></label>`).join('')}</div><button type="button" class="btn sm" data-ndcpgo ${sel.size?'':'disabled'}>고른 ${sel.size}개에 똑같이 넣기</button></div>`}
 /* 누들 받침대 안쪽(인쇄 영역): 받침대 가운데 기준, 칼선에서 e만큼 안쪽 */
 function ndArchIn(R,e){const r=R-e,k=r*KAP;return {start:[r,R-e],segs:[['L',[r,0]],['C',[r,-k],[k,-r],[0,-r]],['C',[-k,-r],[-r,-k],[-r,0]],['L',[-r,R-e]],['L',[r,R-e]]]}}
 function ndBasePath(D,off){const R=D/2,rc=1.5,k=rc*KAP,K=R*KAP,a=off-ND.tabW/2,b=off+ND.tabW/2,th=ND.tabH;
@@ -2636,7 +2646,7 @@ function settingsHTML(L){
   <p class="hint">받침대의 촉이 들어가는 구멍이에요(${ND.w}×${ND.h}mm). 타공 높이가 캐릭터가 <b>앉는 높이</b>가 되고, 그 아래는 컵이나 선반 밖으로 내려와요. 작업판에서 빨간 타공을 끌어 옮길 수 있고, 그림 안으로 옮기면 내부 타공이 돼요. 타공 둘레 ${ND.edge}mm는 늘 아크릴로 감싸요.</p></div>
   <div class="sec">받침대<span class="sp"></span><button class="btn ghost sm" id="s_ndtauto" title="받침대가 캐릭터 가운데에 오도록">자동 위치</button></div><div class="ib"><div class="grid2">
   <label class="field">크기 (지름)${n.mini?`<select id="s_ndD" disabled><option>70 mm (미니 고정)</option></select>`:`<select id="s_ndD">${ND.Ds.map(v=>`<option value="${v}" ${n.D===v?'selected':''}>${v} mm</option>`).join('')}</select>`}</label>
-  <label class="field">촉 위치 (가운데에서 mm)<input type="number" step="0.5" id="s_ndt" value="${f1(n.off)}"></label></div>
+  <label class="field">촉 위치 (가운데에서 mm)<input type="number" step="0.5" id="s_ndt" value="${f1(n.off)}"></label></div>${ndCopyHTML(L,n)}
   ${n.mini?'':`<label class="field" style="margin-top:8px">젓가락 받침대<select id="s_chop"><option value="">없음</option>${Object.keys(CHOP).map(k=>`<option value="${k}" ${n.chop&&n.chop.k===k?'selected':''}>${CHOP[k].nm} × 2개 (+${k==='S'?'1000':'1200'}원씩)</option>`).join('')}</select></label>${n.chop?`<label class="field" style="margin-top:8px">젓가락 받침대 홈 간격 (mm)<input type="number" step="1" id="s_chopg" value="${f1(n.chop.gap)}"></label><p class="hint">젓가락 받침대 홈 2개는 받침대 가운데를 기준으로 좌우 같은 거리, 같은 높이(수평)로 뚫어요. 간격은 20~${f1(n.chop.gmax)}mm에서 고를 수 있어요(기본 = 지름-22mm).${L.basePrint?` 받침대에 인쇄가 있어서 홈 둘레 ${SET.inClear}mm는 그림을 비우고, 화이트는 ${SET.inS}mm 더 비워요.`:''}</p>`:''}`}
   <p class="hint">${n.mini?'미니 누들 스토퍼는 받침대 크기를 고를 수 없어요.':'받침대 크기는 스마트스토어 주문 옵션 "2. 받침대 크기"와 같아요.'} 촉은 타공과 같은 줄에 맞춰지고, 받침대는 캐릭터 가운데에 오도록 자동으로 놓여요${n.auto?'':' (지금은 직접 옮긴 위치)'}. 촉은 받침대 끝에서 ${ND.edge}mm 안쪽까지만 갈 수 있어요(가운데에서 ±${f1(n.lim)}mm). 작업판에서 받침대를 좌우로 끌어도 돼요.</p>
   <p class="hint" style="margin:14px 0 6px;font-weight:600;color:var(--t1)">받침대 인쇄</p><p class="hint" style="margin:0 0 8px">받침대는 <b>단면 인쇄</b>만 돼요 (컬러 · 화이트 한 면).</p><div class="seg" role="group" aria-label="받침대 인쇄" style="width:100%"><button data-bp="0" aria-pressed="${!L.basePrint}">인쇄 안 함</button><button data-bp="1" aria-pressed="${!!L.basePrint}">인쇄함</button></div>
@@ -2779,6 +2789,10 @@ view.addEventListener('click',e=>{if(S.step!==4)return;
  {const ja=e.target.closest('[data-jall]');if(ja){const G0=geom(L);L.jr=[];for(const j of G0.joints||[])L.jr[j.i]=+ja.dataset.jall;refresh4();return}}
  if(id==='s_slauto'){L.slot=null;L.slotMode=null;L.slotMan=false;L._A=null;refresh4();toast('끼움 타공을 자동 위치로 돌렸어요')}
  if(id==='s_ndtauto'){L.ndTab=null;refresh4()}
+ {const al=e.target.closest('[data-ndcpall]');if(al&&L){e.preventDefault();const O=ndCopyOthers(L),sel=ndCopySel(L);S.ndCp={from:L.id,ids:sel.size===O.length?[]:O.map(l=>l.id)};refresh4();return}}
+ {const go=e.target.closest('[data-ndcpgo]');if(go&&L&&isND(L)){const G0=geom(L),n=G0&&G0.nd;if(!n)return;const off=n.off,T=[...ndCopySel(L)].map(getLink).filter(l=>l&&l!==L&&isND(l)),cut=[];
+  for(const l of T){l.ndTab=off;try{const g=geom(l);if(g&&g.nd&&Math.abs(g.nd.off-off)>0.05)cut.push(`${fname(getImg(l.imageId).name)} ${f1(g.nd.off)}mm`)}catch(x){}}
+  S.ndCp={from:L.id,ids:[]};render();toast(`${fname(getImg(L.imageId).name)}의 촉 위치 ${f1(off)}mm를 ${T.length}개에 똑같이 넣었어요${cut.length?` · 받침대가 작아 끝까지 간 그림: ${cut.join(', ')}`:''}`);return}}
  {const sm=e.target.closest('[data-slm]');if(sm&&isND(L)){L.slotMode=sm.dataset.slm;L.slot=null;L.slotMan=false;L._A=null;refresh4();return}}
  if(id==='v3front'&&T3)T3.look(0);if(id==='v3peel0'&&T3&&T3.tbReset)T3.tbReset();
  {const dz=e.target.closest('[data-dtz]');if(dz){L.dtf=dz.dataset.dtz;L._A=null;L._B=null;render();return}}
@@ -2794,6 +2808,7 @@ view.addEventListener('click',e=>{if(S.step!==4)return;
  if(id==='v3back'&&T3)T3.look(Math.PI);
 });
 view.addEventListener('change',e=>{if(S.step!==4)return;const L=getLink(S.selLink),t=e.target;
+ if(t.dataset&&t.dataset.ndcp&&L){S.ndCp={from:L.id,ids:[...document.querySelectorAll('[data-ndcp]')].filter(x=>x.checked).map(x=>+x.dataset.ndcp)};refresh4();return}
  if(t.id==='wht'){S.white=t.checked;draw2D();return}
  if(t.id==='v3cmp'){S.cmp=t.value;show3D();return}
  if(t.id==='v3desk'){S.ndDesk=t.checked;show3D();return}
