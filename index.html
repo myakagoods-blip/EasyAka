@@ -4135,8 +4135,8 @@ function tb3Build(TH,R,L,G,img,par,U){
  /* 윗면(인쇄면, 12/28 플슈님): 고운 마름모 무늬 + 가장자리가 아주 살짝 볼록. 반짝이·강한 광택은 넣지 않음(무광에 가까운 은은한 결).
     무늬는 조명 받는 쪽이 조금 밝고 반대쪽이 조금 어두운 정도(±6% 안팎) + 골에만 아주 옅은 그늘. 칸이 작아지면(멀리서 볼 때) 무늬는 사라지고 그림만 */
  const FTOP=`${HD}void main(){vec2 uv=UV();float mk=dot(texture2D(tM,uv).rgb,chS);if(mk<0.5)discard;vec4 pc=texture2D(tP,uv);float wi=texture2D(tW,uv).a;
-  /* 그림 밖 여백(반칼까지 1mm)은 투명 비닐 — 흰 기운 3%만(12/28 플슈님 "떼어낼 때 가장자리가 하얗게 보이면 안 됨", 예전 12%) */
-  vec3 rgb=pc.rgb*pc.a+(1.0-pc.a)*wi*vec3(0.985);float a=pc.a+(1.0-pc.a)*wi;rgb+=(1.0-a)*vec3(0.95)*0.03;a+=(1.0-a)*0.03;
+  /* 그림 밖 여백(반칼까지 1mm)은 뿌연 비닐 — 흰 기운 12%(12/28 플슈님: v2.94에서 3%로 투명하게 했다가 "너무 투명하다, 뿌옇게 다시" → v2.95 다시 12%) */
+  vec3 rgb=pc.rgb*pc.a+(1.0-pc.a)*wi*vec3(0.985);float a=pc.a+(1.0-pc.a)*wi;rgb+=(1.0-a)*vec3(0.95)*0.12;a+=(1.0-a)*0.12;
   float fw=max(fwidth(vR.x),fwidth(vR.y));float hz,lod;vec2 g=dmG(vR,fw,hz,lod)+domeG(uv);vec3 N=normalize(bend(normalize(vec3(-g,1.0))));
   float ao=(1.0-lod*0.06*(1.0-smoothstep(0.0,0.3,hz)))*(1.0+lod*0.5*(hz-0.5)*0.03);
   float f=clamp(0.5+0.5*dot(N,Ld)/max(l0,0.25),0.45,1.15)*ao;
@@ -4145,11 +4145,11 @@ function tb3Build(TH,R,L,G,img,par,U){
   float sh=1.0;if(vH<0.05){vec4 lp=LM*vec4(vW,1.0);sh=1.0-kF*texture2D(fS,lp.xy*0.5+0.5).r;}
   vec3 gs=(vec3(sp*a)+rf)*sh;gl_FragColor=vec4(rgb*f*sh+gs,clamp(a+max(gs.r,max(gs.g,gs.b))*0.3,0.0,1.0));}`;
  const FBOT=`${HD}void main(){vec2 uv=UV();float mk=dot(texture2D(tM,uv).rgb,chS);if(mk<0.5)discard;vec4 pc=texture2D(tP,uv);float wi=texture2D(tW,uv).a*0.93;
-  vec3 rgb=mix(vec3(0.985),pc.rgb,0.12*pc.a)*wi+(1.0-wi)*pc.rgb*pc.a*0.92;float a=wi+(1.0-wi)*pc.a*0.92;rgb+=(1.0-a)*vec3(0.95)*0.03;a+=(1.0-a)*0.03;
+  vec3 rgb=mix(vec3(0.985),pc.rgb,0.12*pc.a)*wi+(1.0-wi)*pc.rgb*pc.a*0.92;float a=wi+(1.0-wi)*pc.a*0.92;rgb+=(1.0-a)*vec3(0.95)*0.14;a+=(1.0-a)*0.14;
   vec3 N=-normalize(vNw);float f=clamp(0.58+0.42*dot(N,Ld)/max(l0,0.25),0.45,1.15);vec3 V=normalize(vW-cameraPosition);float sp=pow(max(dot(reflect(V,N),Ld),0.0),70.0)*0.35;
   gl_FragColor=vec4(rgb*f+vec3(sp)*a,clamp(a+sp*0.3,0.0,1.0));}`;
  const FEDGE=`${HD}void main(){vec3 N=normalize(vEn);vec3 V=normalize(vW-cameraPosition);if(dot(N,V)>0.0)N=-N;float f=clamp(0.5+0.5*dot(N,Ld),0.4,1.0);
-  float ct=clamp(-dot(V,N),0.0,1.0);float F=0.04+0.96*pow(1.0-ct,5.0);float wi=texture2D(tW,UV()).a;vec3 c=mix(vec3(0.86,0.9,0.92),vec3(0.97),wi)*f;float a=mix(0.18,0.95,wi);float fr=F*mix(0.12,0.3,wi);
+  float ct=clamp(-dot(V,N),0.0,1.0);float F=0.04+0.96*pow(1.0-ct,5.0);float wi=texture2D(tW,UV()).a;vec3 c=mix(vec3(0.82,0.86,0.88),vec3(0.97),wi)*f;float a=mix(0.4,0.95,wi);float fr=F*mix(0.22,0.3,wi);/* 칼선 옆면: 뿌연 비닐 부분 40%(v2.93 60% · v2.94 18%) */
   gl_FragColor=vec4(c*a+fr,clamp(a+fr,0.0,1.0));}`;
  const FDEN=`${HD}uniform float inner;void main(){vec2 uv=UV();float mk=dot(texture2D(tM,uv).rgb,chS);if(mk<0.5)discard;vec4 pc=texture2D(tP,uv);float wi=texture2D(tW,uv).a;
   float a=clamp(max(wi,pc.a*0.85)+0.18,0.0,1.0);if(inner>0.5)a*=smoothstep(0.04,0.14,vH);gl_FragColor=vec4(a,a,a,1.0);}`;
