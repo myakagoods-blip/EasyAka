@@ -1175,6 +1175,15 @@ function skSideHTML(L,P,sk){const fs=sk.front?(sk.frontSide==='양면'?'양면':
   ${row('뒷판','메인 · 안쪽 인쇄',btn('data-skbs','단면',bs==='단면')+btn('data-skbs','양면',bs==='양면'),bs==='양면')}
  </div></div><p class="hint" style="margin:6px 0 0"><span style="color:${pr}">■</span> 인쇄되는 면. 뒷판은 인쇄면이 중간판 쪽으로 가서 안에 숨겨져요. 앞판 인쇄는 아래 "앞판 그림"을 고르면 켜져요.</p></div>`}
 const skOf=L=>L.sk||(L.sk={front:null,frontSide:'단면',partsSide:'단면',inset:4,size:null,parts:[]});
+/* (12/28 플슈님) 쉐이커 앞판·파츠로 넣은 그림은 그 쉐이커 작업파일 안에 들어감 → 같은 그림을 같은 상품에 따로 연결한 항목은 작업파일을 따로 만들지 않음.
+   skInner(): 상품마다 쉐이커 안(앞판·파츠)에 들어간 그림 / skDup(l): l이 그런 그림만 따로 연결한 항목인지(자기 앞판·파츠가 있는 쉐이커는 아님) */
+const skHas=l=>!!(l.sk&&(l.sk.front||l.sk.frontSrc||(l.sk.parts||[]).length));
+function skInner(){const m=new Map();for(const l of S.links){if(!l.sk||!isSK(l))continue;let u=m.get(l.productId);if(!u)m.set(l.productId,u=new Set());for(const v of [l.sk.front,l.sk.frontSrc,...(l.sk.parts||[]).map(q=>q.img)])if(v)u.add(+v)}return m}
+const skDup=(l,m)=>{const u=(m||skInner()).get(l.productId);return !!u&&u.has(+l.imageId)&&!skHas(l)};
+/* 그림을 쉐이커 앞판·파츠로 넣으면, 같은 상품에 그 그림만 따로 연결돼 있던 항목은 뺌 (뺀 개수) */
+function skDetach(L,id){if(!id)return 0;const rm=new Set(S.links.filter(l=>l!==L&&l.productId===L.productId&&+l.imageId===+id&&!skHas(l)).map(l=>l.id));if(!rm.size)return 0;
+ S.links=S.links.filter(l=>!rm.has(l.id));if(rm.has(S.selLink))S.selLink=L.id;if(S.msel)S.msel=S.msel.filter(x=>!rm.has(x));return rm.size}
+const skDetMsg=k=>k?' · 같은 그림을 따로 연결한 항목은 목록에서 뺐어요 (쉐이커 파일 안에 들어가요)':'';
 /* ───── 쉐이커 스탠드(플슈님 12/4) ─────
    3T 3장(앞판·중간판·뒷판)을 겹쳐 9T. 나사 대신 판 위·아래 촉(높이 2.9)을 받침대 2장(위·아래)의 홈에 끼워 고정.
    모양·크기는 템플릿 고정(사각형/관형 × R/L) — 받침대 홈 위치는 템플릿 그대로(바꾸지 않음 · 받침대 인쇄는 가능).
@@ -2862,11 +2871,11 @@ view.addEventListener('change',e=>{if(S.step!==4)return;const L=getLink(S.selLin
  if(t.id==='s_qty'){const M=mselL();if(M&&M.length>1){const q=Math.max(1,Math.round(+t.value||1));let n=0;for(const l of M){if(isRoom(l)||isDio(l))continue;l.qty=isDT(l)?Math.max(DTF.unit,Math.ceil(q/DTF.unit)*DTF.unit):q;n++}toast(`${n}개 수량을 ${q}개로 맞췄어요`);render();return}L.qty=Math.max(1,Math.round(+t.value||1));if(isDT(L)){L.qty=Math.max(DTF.unit,Math.ceil(L.qty/DTF.unit)*DTF.unit);t.value=L.qty}if(isDio(L)){const P0=getProd(L.productId);dioOf(P0).qty=L.qty;S.links.forEach(l=>{if(l.productId===P0.id)l.qty=L.qty})}render()}
  if(t.id==='s_slx'||t.id==='s_sly'){const v=+t.value;if(isFinite(v)&&L.slot){L.slot={...L.slot,[t.id==='s_slx'?'x':'y']:v};L.slotMan=true;refresh4()}}
  if(t.id==='ss_shape'||t.id==='ss_size'||t.id==='ss_gacha'){ssSet(L,t.id==='ss_shape'?{shape:t.value}:t.id==='ss_size'?{size:t.value}:{gacha:t.checked});render();return}
- if(t.id==='sk_front'){const sk=skOf(L);if(isSS(L)){sk.frontSrc=+t.value||null;sk.fdx=sk.fdy=0;L._A=null}else sk.front=+t.value||null;refresh4();return}
+ if(t.id==='sk_front'){const sk=skOf(L);if(isSS(L)){sk.frontSrc=+t.value||null;sk.fdx=sk.fdy=0;L._A=null}else sk.front=+t.value||null;const k=skDetach(L,+t.value);refresh4();if(k)toast('앞판 그림을 넣었어요'+skDetMsg(k));return}
  if(t.id==='sk_inset'){skOf(L).inset=Math.max(2,Math.min(15,+t.value||4));refresh4();return}
  if(t.id==='sk_size'){skOf(L).size=+t.value>0?+t.value:null;skOf(L).parts.forEach(q=>q.man=false);refresh4();return}
  if(t.dataset.skpsz!=null){const q=skOf(L).parts[+t.dataset.skpsz];if(q){q.size=+t.value>0?+t.value:null;q.man=false}refresh4();return}
- if(t.id==='sk_add'){const v=+t.value;if(v){skOf(L).parts.push({img:v,size:null});const im=getImg(v);if(im)im.forBase=true}refresh4();return}
+ if(t.id==='sk_add'){const v=+t.value;let k=0;if(v){skOf(L).parts.push({img:v,size:null});const im=getImg(v);if(im)im.forBase=true;k=skDetach(L,v)}refresh4();if(k)toast('파츠를 넣었어요'+skDetMsg(k));return}
  if((t.id==='sk_ffile'||t.id==='sk_pfile')&&t.files&&t.files.length){skUpload(L,[...t.files],t.id==='sk_ffile');return}
  if(t.id==='s_chop'){L.chop=t.value||null;refresh4();return}
  if(t.id==='s_chopg'){const v=+t.value;L.chopGap=isFinite(v)&&v>0?v:null;refresh4();return}
