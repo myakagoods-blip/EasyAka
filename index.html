@@ -188,6 +188,8 @@ details.tipd{margin:-18px 0 24px;font-size:13px;color:var(--t2)}details.tipd sum
 .tbcol{position:absolute;left:10px;right:10px;bottom:16px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}.tbcol>*{pointer-events:auto}.tbcol .tb{position:static;left:auto;right:auto;bottom:auto;transform:none;margin:0}
 .wokbox{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 12px 7px;background:var(--bg-panel);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12),0 0 0 1px var(--line)}.wokbox small{font-size:11.5px;line-height:15px;color:#B45309;font-weight:600}.wokbox.on small{color:var(--ok);font-weight:500}
 .wokbox .wokbar,.tb .wokbar{margin:0;height:32px;padding:0 12px;border-radius:8px;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;cursor:pointer;background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1.5px #F59E0B;white-space:nowrap}.tb .wokbar.on{background:light-dark(#E9F7EF,#12291D);color:#1A7F45;box-shadow:inset 0 0 0 1.5px #34A853}.tb .wokbar input{margin:0;width:16px;height:16px}
+/* (12/28 플슈님) 입자 고르기 네모 */
+.frame .pselbox{position:absolute;border:1.5px dashed #E0262C;background:rgba(224,38,44,.08);pointer-events:none;z-index:5}
 /* (12/28 플슈님) 누들 촉 위치를 다른 그림에도 — 고르는 목록 */
 .ndcp{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg-sunken)}.ndcph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;margin-bottom:6px;color:var(--t1)}.ndcph a{font-size:12px;white-space:nowrap}
 .ndcpl{max-height:184px;overflow:auto;display:grid;gap:1px;margin:0 0 8px}.ndcpl label{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:7px;font-size:13px;padding:4px 2px;cursor:pointer;color:var(--t2)}.ndcpl label input{margin:0;width:16px;height:16px}.ndcpl label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ndcpl small{color:var(--t3);font-size:12px;white-space:nowrap}.ndcp .btn{width:100%}
@@ -805,15 +807,32 @@ function findParticles(img){
  areas.forEach((a,i)=>{if(a<big&&a<Math.max(4,big*0.004))list.push({i,a,box:boxes[i]})});
  img.parts={lab,list};return img.parts;
 }
-function removeParticles(img){
+/* (12/28 플슈님) only = 고른 입자 번호(Set)만 지움. 없으면 모두. 지운 뒤 남은 입자는 다시 찾아 주황 원으로 계속 보여 줌 */
+function removeParticles(img,only){
  const P=img.parts,v=img.view;if(!P||!P.list.length)return;
- const rm=new Uint8Array(P.list.length?Math.max(...P.list.map(p=>p.i))+1:0);P.list.forEach(p=>rm[p.i]=1);
+ const L=only?P.list.filter(p=>only.has(p.i)):P.list;if(!L.length){toast('지울 입자를 먼저 골라 주세요 — 원을 누르거나 그림 위에서 끌어서 골라요');return}
+ const rm=new Uint8Array(Math.max(...L.map(p=>p.i))+1);L.forEach(p=>rm[p.i]=1);
  const {w,h}=img,A=img.data.data,{ds,dw,dh}=v,changes=[];
- for(const p of P.list){const [bx0,by0,bx1,by1]=p.box,X0=Math.max(0,Math.floor(bx0/ds)-1),X1=Math.min(w-1,Math.ceil((bx1+1)/ds)+1),Y0=Math.max(0,Math.floor(by0/ds)-1),Y1=Math.min(h-1,Math.ceil((by1+1)/ds)+1);
+ for(const p of L){const [bx0,by0,bx1,by1]=p.box,X0=Math.max(0,Math.floor(bx0/ds)-1),X1=Math.min(w-1,Math.ceil((bx1+1)/ds)+1),Y0=Math.max(0,Math.floor(by0/ds)-1),Y1=Math.min(h-1,Math.ceil((by1+1)/ds)+1);
   for(let y=Y0;y<=Y1;y++){const ro=Math.min(dh-1,(y*ds)|0)*dw;for(let x=X0;x<=X1;x++){const l=P.lab[ro+Math.min(dw-1,(x*ds)|0)];if(l>=0&&l<rm.length&&rm[l]){const i=(y*w+x)*4+3;if(A[i]){changes.push(i,A[i]);A[i]=0}}}}}
- img.undo.push(changes);commitPixels(img);toast(`입자 ${P.list.length}개를 지웠어요`);
+ const rest=P.list.length-L.length;img.undo.push(changes);commitPixels(img);if(img.partOn||rest>0)findParticles(img);toast(`입자 ${L.length}개를 지웠어요${rest>0?` · 남은 조각 ${rest}개`:''}`);
 }
-function undoParticles(img){const ch=img.undo.pop();if(!ch)return;const A=img.data.data;for(let k=0;k<ch.length;k+=2)A[ch[k]]=ch[k+1];commitPixels(img);toast('되돌렸어요')}
+function undoParticles(img){const ch=img.undo.pop();if(!ch)return;const A=img.data.data;for(let k=0;k<ch.length;k+=2)A[ch[k]]=ch[k+1];commitPixels(img);if(img.partOn)findParticles(img);toast('되돌렸어요')}
+/* 입자 고르기 (12/28 플슈님): '보기' 도구에서 주황 원을 누르면 하나씩 고르고(빨강), 그림 위에서 끌면 네모 안의 입자를 한꺼번에 고름.
+   Shift·Ctrl(⌘)을 누른 채 끌면 지금 고른 것에 더함. 원을 다시 누르면 빠짐. Delete 키 = 고른 입자 지우기, Esc = 고르기 풀기 */
+function partHit(img,x,y,u){let best=null,bd=1e9;for(const p of img.parts.list){const [a,b,c,d]=p.box,cx=(a+c+1)/2,cy=(b+d+1)/2,r=Math.max(9*u,(c-a+4)/1.4)+3*u,dd=Math.hypot(x-cx,y-cy);if(dd<=r&&dd/r<bd){bd=dd/r;best=p}}return best}
+function partRefresh(img){const b=$('#board'),sl=b?b.scrollLeft:0,st=b?b.scrollTop:0;drawPreview(img);if(b){b.scrollLeft=sl;b.scrollTop=st}const d=$('#det');if(d){const sc=d.scrollTop;d.innerHTML=detailHTML(img);drawHoleThumbs(img);d.scrollTop=sc}}
+function setupPartPick(img,fr,s){const P=img.parts;if(!P.sel)P.sel=new Set();fr.style.cursor='crosshair';const u=1/s,v=img.view;
+ const at=ev=>{const r=fr.getBoundingClientRect();return [(ev.clientX-r.left)/r.width*v.dw,(ev.clientY-r.top)/r.height*v.dh]};
+ /* 입자를 누르거나 네모로 끈 다음의 '클릭'은 뚫린 곳 채우기로 넘기지 않음 */fr.addEventListener('click',e=>{if(fr._pk){fr._pk=false;e.stopPropagation();e.preventDefault()}},true);
+ fr.onpointerdown=ev=>{if(ev.button!==0)return;ev.preventDefault();const p0=at(ev),c0=[ev.clientX,ev.clientY],hit=partHit(img,p0[0],p0[1],u);let box=null,drag=false;
+  /* 마우스 붙잡기는 끌기가 시작될 때만 — 그냥 누르기는 그대로 두어야 큰 그림의 뚫린 곳 누르기(채우기·비우기)가 계속 됨 */
+  fr.onpointermove=e=>{if(!(e.buttons&1)){fr.onpointermove=fr.onpointerup=fr.onpointercancel=null;if(box)box.remove();return}if(!drag&&Math.hypot(e.clientX-c0[0],e.clientY-c0[1])<5)return;if(!drag){drag=true;try{fr.setPointerCapture(e.pointerId)}catch(x){}}const p1=at(e);if(!box){box=document.createElement('div');box.className='pselbox';fr.appendChild(box)}
+   const x0=Math.max(0,Math.min(p0[0],p1[0])),y0=Math.max(0,Math.min(p0[1],p1[1])),x1=Math.min(v.dw,Math.max(p0[0],p1[0])),y1=Math.min(v.dh,Math.max(p0[1],p1[1]));Object.assign(box.style,{left:x0*s+'px',top:y0*s+'px',width:Math.max(0,x1-x0)*s+'px',height:Math.max(0,y1-y0)*s+'px'})};
+  fr.onpointerup=fr.onpointercancel=e=>{fr.onpointermove=fr.onpointerup=fr.onpointercancel=null;if(box)box.remove();
+   if(drag){fr._pk=true;if(e.type==='pointercancel')return;const p1=at(e),x0=Math.min(p0[0],p1[0]),y0=Math.min(p0[1],p1[1]),x1=Math.max(p0[0],p1[0]),y1=Math.max(p0[1],p1[1]);
+    const got=P.list.filter(p=>{const [a,b,c,d]=p.box;return a<=x1&&c+1>=x0&&b<=y1&&d+1>=y0});if(!(e.shiftKey||e.ctrlKey||e.metaKey))P.sel.clear();got.forEach(p=>P.sel.add(p.i));partRefresh(img);toast(got.length?`네모 안 입자 ${got.length}개를 골랐어요 · 지금 고른 입자 ${P.sel.size}개`:'네모 안에 입자가 없어요');return}
+   if(hit&&e.type!=='pointercancel'){fr._pk=true;if(P.sel.has(hit.i))P.sel.delete(hit.i);else P.sel.add(hit.i);partRefresh(img)}}}}
 function commitPixels(img){img.cv.getContext('2d').putImageData(img.data,0,0);img.ver++;analyze(img);S.links.forEach(l=>{if(l.imageId===img.id){l._A=null;l._B=null}})}
 
 /* ---------- 형태 연산 (거리 변환) ---------- */
@@ -2265,8 +2284,9 @@ function detailHTML(img){
 `,mmH=` <div class="mmcard"><div class="mml">이 크기까지 선명하게 만들 수 있어요 <small>가로 × 세로</small></div><div class="mmv tn">${f1(mw)} <i>×</i> ${f1(mh)}<u>mm</u></div>${lr?`<div class="lowr big">해상도 부족 · 현재 ${lr.dpi}dpi<small>${lr.tg?`주문 ${nfmt(lr.ord)}mm 기준 · 지금 ${f1(lr.sum)}mm로 둠`:`작업 크기 ${f1(lr.sum||0)}mm(가로+세로) 기준`}</small></div>`:''}
   <dl class="mmkv"><dt>캔버스 전체</dt><dd class="tn" title="${img.w} × ${img.h} px">${f1(mm(img.w))} × ${f1(mm(img.h))} mm</dd><dt>저장 해상도</dt><dd>${m.dpi?m.dpi+' dpi':'저장 안 됨'}</dd><dt>투명 영역</dt><dd class="tn">${f1(img.st.tr*100)}%</dd></dl></div>
 `,issBody=al.length?al.map(([k,t,d])=>`<div class="iss ${k}">${ic(k==='e'?'err':'alert')}<div><b>${t}</b>${d}</div></div>`).join(''):`<div class="iss ok">${ic('ok')}<div><b>출력 가능</b>배경이 깔끔하게 지워져 있어요.</div></div>`,
-  partH=` <div class="tcard"><div class="tt">${ic('eraser')}입자 정리</div><p class="hint">${P?(P.list.length?`떨어진 작은 조각 <b>${P.list.length}개</b>를 주황 원으로 표시했어요. 작품의 일부가 아닌지 확인하고 지우세요.`:'떨어진 작은 조각이 없어요.'):'배경에 떨어진 작은 조각을 찾아 지워요.'}</p>
-  <div class="row"><button class="btn sm" id="pfind">입자 찾기</button>${P&&P.list.length?`<button class="btn sm pri" id="pdel">${P.list.length}개 지우기</button>`:''}${img.undo.length?`<button class="btn sm ghost" id="pundo">${ic('undo')}되돌리기</button>`:''}</div></div>
+  pk=P&&P.sel?P.sel.size:0,partH=` <div class="tcard"><div class="tt">${ic('eraser')}입자 정리</div><p class="hint">${P?(P.list.length?`떨어진 작은 조각 <b>${P.list.length}개</b>를 주황 원으로 표시했어요. 작품의 일부가 아닌지 확인하고 지우세요.`:'떨어진 작은 조각이 없어요.'):'배경에 떨어진 작은 조각을 찾아 지워요.'}</p>
+  ${P&&P.list.length?`<p class="hint sm" style="margin-top:-2px">지울 것만 고를 수 있어요: 그림 위 <b>원을 누르면</b> 하나씩 골라지고(빨강, 다시 누르면 빠짐), 그림 위에서 <b>끌면</b> 네모 안의 조각이 한꺼번에 골라져요. Shift·Ctrl을 누른 채 끌면 더 골라요. 고른 뒤 Delete 키로도 지워요.${S.tool!=='none'?` <b style="color:var(--warn)">지금은 칠하기 도구라 고를 수 없어요 — 아래 도구 막대에서 [보기]를 눌러 주세요.</b>`:''}</p>`:''}
+  <div class="row"><button class="btn sm" id="pfind">입자 찾기</button>${P&&P.list.length?`<button class="btn sm pri" id="pdelsel" ${pk?'':'disabled'}>고른 ${pk}개 지우기</button><button class="btn sm" id="pdel">모두 ${P.list.length}개 지우기</button><button class="btn sm ghost" id="psel">${pk&&pk===P.list.length?'고르기 풀기':'모두 고르기'}</button>`:''}${img.undo.length?`<button class="btn sm ghost" id="pundo">${ic('undo')}되돌리기</button>`:''}</div></div>
 `,brH=` <div class="tcard"><div class="tt">${ic('brush')}붓으로 화이트 채우기</div><p class="hint">그림 안쪽 빈틈은 아래 도구 막대의 <b>통</b>(한 번에) 또는 <b>붓</b>(칠하기)으로 채워요. 채운 곳엔 화이트만 들어가고 그림 색은 그대로예요.</p>
   ${(img.paint&&img.paint.some(x=>x))?`<div class="row"><span class="hint" style="margin:0"><i class="sw" style="background:#fff;box-shadow:inset 0 0 0 1px #9aa0a6;margin-right:6px"></i>채운 곳 있음</span><button class="btn sm ghost" id="pclear">모두 지우기</button></div>`:''}
   <p class="hint sm">오른쪽 버튼 끌기 = 화면 옮기기 · 휠 = 확대·축소 · Ctrl+Z = 되돌리기</p></div>
@@ -2354,8 +2374,9 @@ function drawPreview(img){
    o+=`<g class="hring" data-i="${g.ids.join(',')}" style="${left?'':'display:none'}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#fff" stroke-width="${4.5*u}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#E0262C" stroke-width="${2.5*u}"/></g>`}}
  const lab=(x,y,t,rot)=>`<g transform="translate(${x} ${y})${rot?' rotate(-90)':''}"><rect x="${-36*u}" y="${-10*u}" width="${72*u}" height="${20*u}" rx="${4*u}" fill="${R}"/><text y="${4*u}" font-size="${13*u}" font-weight="600" text-anchor="middle" fill="#fff" font-family="Pretendard Variable,sans-serif">${f1(t)} mm</text></g>`;
  o+=lab(X(bb.x0+bb.w/2),Y(bb.y0)-14*u,mw)+lab(X(bb.x1)+14*u,Y(bb.y0+bb.h/2),mh,true);
- if(img.parts)for(const p of img.parts.list){const [a,b,c,d]=p.box;o+=`<circle cx="${(a+c+1)/2}" cy="${(b+d+1)/2}" r="${Math.max(9*u,(c-a+4)/1.4)}" fill="rgba(240,138,0,.15)" stroke="#F08A00" stroke-width="${1.5*u}"/>`}
+ if(img.parts){const sel=img.parts.sel;for(const p of img.parts.list){const [a,b,c,d]=p.box,on=!!(sel&&sel.has(p.i));o+=`<circle cx="${(a+c+1)/2}" cy="${(b+d+1)/2}" r="${Math.max(9*u,(c-a+4)/1.4)}" fill="${on?'rgba(224,38,44,.32)':'rgba(240,138,0,.15)'}" stroke="${on?'#E0262C':'#F08A00'}" stroke-width="${(on?2.6:1.5)*u}"/>`}}
  fr.insertAdjacentHTML('beforeend',o+'</svg>');
+ if(S.tool==='none'&&img.parts&&img.parts.list.length)setupPartPick(img,fr,s);
  if(S.hovHole!=null)holeHover(S.hovHole,true);
 }
 view.addEventListener('click',e=>{
@@ -2370,8 +2391,10 @@ view.addEventListener('click',e=>{
  const bs=e.target.closest('[data-bs]');if(bs){S.bsize=bs.dataset.bs;render();return}
  const z=e.target.closest('[data-z]');if(z){S.zoom=z.dataset.z==='0'?1:Math.max(.25,Math.min(8,S.zoom*(z.dataset.z==='+'?1.25:0.8)));render();return}
  if(!img)return;const id=e.target.closest('button')?.id;
- if(id==='pfind'){findParticles(img);render()}
+ if(id==='pfind'){findParticles(img);img.partOn=true;if(img.parts.list.length&&S.tool!=='none')S.tool='none';/* 찾으면 바로 고를 수 있게 '보기' 도구로 (12/28) */render()}
  if(id==='pdel'){removeParticles(img);render()}
+ if(id==='pdelsel'){if(img.parts&&img.parts.sel&&img.parts.sel.size){removeParticles(img,img.parts.sel);render()}}
+ if(id==='psel'){const P=img.parts;if(P){if(!P.sel)P.sel=new Set();if(P.sel.size&&P.sel.size===P.list.length)P.sel.clear();else P.list.forEach(p=>P.sel.add(p.i));partRefresh(img)}}
  if(id==='pundo'){undoParticles(img);render()}
  if(id==='pundo2'){const pr=img.pundo.pop();if(pr){img.paint=pr;paintRedraw(img);paintCommit(img)}}
  if(id==='pclear'){pushUndo(img);img.paint.fill(0);paintRedraw(img);paintCommit(img)}
@@ -2418,6 +2441,9 @@ function u4Undo(){u4Check();const z=U4.st.pop();if(!z){toast('더 되돌릴 게 
 async function custToSian(){const h=S.custH;if(!h)return;SI.dirH=null;SI.miss='';SI.texts=[];SI.hitT=null;SI.hitC=[];SI.hits=null;SI.mq=null;SI.views=[];SI.chOn=false;SI.pages=[];SI.items=[];SI.cur=0;SI.name='';SI.hit=null;SI.order=null;SI.warn=[];SI.folder='';SI.ordOpen=false;siTok++;
  S.admTab='sian';location.hash='#admin';await new Promise(r=>setTimeout(r,400));try{siStatus('고객 폴더 읽는 중…');await siAddFolder(await siWalkH(h),{h})}catch(e){console.error(e);toast('시안 만들기에서 고객 폴더를 읽지 못했어요. [고객 폴더 고르기]로 다시 골라 주세요')}}
 function wsReset(){S.links=[];S.products=[];S.images=[];S.selImg=null;S.selLink=null;S.custH=null;S.custOrder=null;S.custName='';S.ordMode=null;S.job='';S.step=1;S.cdraw=false;try{U4.st=[];U4.last=null}catch(e){}render();scrollTo({top:0});toast('초기화했어요. 주문을 가져오거나 [주문 없음]을 눌러 시작해요')}
+/* 입자 고르기 (12/28): Delete(또는 Backspace) = 고른 입자 지우기, Esc = 고르기 풀기 — 글 적는 칸에 있을 때는 그대로 */
+window.addEventListener('keydown',e=>{if(S.step!==2||e.ctrlKey||e.metaKey||e.altKey||!(e.key==='Delete'||e.key==='Backspace'||e.key==='Escape'))return;const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable))return;
+ const img=S.selImg&&getImg(S.selImg),P=img&&img.parts;if(!P||!P.sel||!P.sel.size)return;e.preventDefault();if(e.key==='Escape'){P.sel.clear();partRefresh(img)}else{removeParticles(img,P.sel);render()}});
 window.addEventListener('keydown',e=>{if(S.step!==2||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.key.toLowerCase()!=='z')return;const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.isContentEditable))return;
  const img=S.selImg&&getImg(S.selImg);if(!img||!img.pundo)return;e.preventDefault();const pr=img.pundo.pop();if(pr){img.paint=pr;paintRedraw(img);paintCommit(img);toast('되돌렸어요')}else toast('더 되돌릴 게 없어요')});
 let rsT;window.addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(S.step===2&&S.selImg&&$('#board'))drawPreview(getImg(S.selImg));if(S.step===4&&S.view==='2d')draw2D();if(S.step===4&&S.view==='all')drawAll()},120)});
@@ -3483,7 +3509,7 @@ function roomSetHTML(P){const R=RT(P),D=roomOf(P),lay=roomLayout(P);
   <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm pri" data-v="rarr">스탠드 배치</button><button class="btn sm ghost" data-rauto="all" ${Object.keys(D.pos).length?'':'disabled'}>기본 자리로 되돌리기</button></div>
   ${lay.warn.map(w=>`<div class="iss w" style="margin-top:8px">${ic('alert')}<div>${esc(w)}</div></div>`).join('')}${lay.info.map(w=>`<p class="hint" style="margin-top:8px">${esc(w)}</p>`).join('')}</div>`}
 function roomTB(){return `<span class="dv"></span><div class="seg" role="group" aria-label="면"><button data-rface="in" aria-pressed="${(S.rface||'in')==='in'}">앞면 (컬러)</button><button data-rface="out" aria-pressed="${S.rface==='out'}">뒷면 (컬러2)</button><button data-rface="wht" aria-pressed="${S.rface==='wht'}">화이트</button></div>`}
-const roomName=P=>{const R=RT(P),D=roomOf(P),st=roomNorm(P),nc=st.filter(l=>l.rrole==='ceil').length,n=st.length-nc;return `${pre()}${R.nm}_${P.side}_접합${R.P.D&&D.door==='L'?'_좌측경첩':''}_스탠드${n}개${nc?`_천장스탠드${nc}개`:''}_${D.qty||1}개`};
+const roomName=P=>{const R=RT(P),D=roomOf(P),st=roomNorm(P),nc=st.filter(l=>l.rrole==='ceil').length,n=st.length-nc;return qtyOnce(`${pre()}${R.nm}_${P.side}_접합${R.P.D&&D.door==='L'?'_좌측경첩':''}_스탠드${n}개${nc?`_천장스탠드${nc}개`:''}_${D.qty||1}개`)};
 const roomPlacedIds=()=>{const s=new Set();for(const P of S.products)if(isRoomP(P)){try{for(const p of roomLayout(P).placed)s.add(p.L.id)}catch(e){console.warn(e)}}return s};
 
 /* 스마트스토어: 원룸 11043611223 · 투룸 11044148007 (2026-11-26 옵션 기준) */
@@ -4475,13 +4501,20 @@ function whiteLayerCv(img,G,cw,ch,pp){const c=mkCanvas(cw+2*pp,ch+2*pp),x=c.getC
 function baseGroups(){const m=new Map();
  for(const p of S.products)for(const L of S.links){if(L.productId!==p.id||p.kind!=='스탠드')continue;const G=geom(L);if(!G.baseP)continue;const b=G.baseP,bpr=basePrintOf(L,G),k=[b.shape,b.w,b.h,G.tab.w,b.t,p.joint?1:0,b.sx,b.sy,bpr?L.basePrint.img+L.basePrint.fit:'',WK100?L.id:''].join('|');
   /* 직원용: 스탠드마다 받침대 파일을 따로(이름에 그 스탠드 그림 이름) — 시안에서 그 캐릭터 밑에 놓기 위해 (플슈님 12/17) */
-  const g=m.get(k)||{b,tabW:G.tab.w,joint:p.joint,qty:0,print:bpr,pname:bpr?safe(fname(getImg(L.basePrint.img).name)):'',sname:WK100?picNm(getImg(L.imageId)):''};g.qty+=+L.qty||0;m.set(k,g)}
+  const g=m.get(k)||{b,tabW:G.tab.w,joint:p.joint,qty:0,print:bpr,pname:bpr?picNm(getImg(L.basePrint.img)):'',sname:WK100?picNm(getImg(L.imageId)):''};g.qty+=+L.qty||0;m.set(k,g)}
  const out=[...m.values()];
- for(const p of S.products){if(p.kind!=='디오라마')continue;const lay=dioLayout(p);if(!lay)continue;const D=dioOf(p),bpr=bpCanvas(D.print,lay.b);out.push({b:lay.b,dio:true,n:lay.parts.length,tabW:'-',joint:false,qty:D.qty||1,print:bpr,pname:bpr?safe(fname(getImg(D.print.img).name)):'',pid:p.id})}
+ for(const p of S.products){if(p.kind!=='디오라마')continue;const lay=dioLayout(p);if(!lay)continue;const D=dioOf(p),bpr=bpCanvas(D.print,lay.b);out.push({b:lay.b,dio:true,n:lay.parts.length,tabW:'-',joint:false,qty:D.qty||1,print:bpr,pname:bpr?picNm(getImg(D.print.img)):'',pid:p.id})}
  return out}
 const safe=n=>n.replace(/[\\/:*?"<>|]/g,'_').trim();
-/* 그림 이름만: 접수 때 정리한 이름(접수번호_상품_사이즈_그림이름_N개)이면 그림이름 부분만 */
-function picNm(img){if(!img)return '';let nm=safe(fname(img.name||''));const pp=nm.split('_');if(/^\d{4}-\d{2}$/.test(pp[0])&&pp.length>=4&&/\d+\s*개$/.test(pp[pp.length-1])){const mid=pp.slice(1,-1);const si=mid.findIndex(t=>/^\d{2,3}\s*mm/i.test(t)||/^[SML]\d+x\d+$/.test(t));nm=(si>=0?mid.slice(si+1):mid.slice(1)).join('_')||mid.join('_')}return nm}
+/* (12/28 플슈님) 파일 이름의 수량("_N개")은 맨 뒤에 한 번만 — 조판이 이름에서 수량을 읽어서 중간에 또 있으면 문제가 남
+   (예: 1223-01_받침대_1223-01_리네펠트뮐러(스탠드)260mm_2개_정사각40x40_촉10mm_3T_2개). 이름 안의 "_N개"·"(N개)"·" N개"를 뺌.
+   "스탠드3개"처럼 글자에 붙은 것·"2개세트"처럼 뒤에 글자가 이어진 것은 그대로 */
+const dropQty=t=>String(t||'').replace(/\s*\(\s*\d+\s*개\s*\)/g,'').replace(/[_\s-]+\d+\s*개(?=$|[_\s-])/g,'').replace(/^\d+\s*개(?:[_\s-]+|$)/,'').replace(/^[_\s-]+|[_\s-]+$/g,'');
+function qtyOnce(n){n=String(n||'');const m=n.match(/_\d+\s*(개|매)$/);return m?dropQty(n.slice(0,m.index))+m[0]:dropQty(n)}
+/* 그림 이름만: 접수 때 정리한 이름(접수번호_상품_사이즈_그림이름_N개)이면 그림이름 부분만.
+   (12/28) 그 모양이 아니어도(예: 1223-01_리네펠트뮐러(스탠드)260mm_2개) 앞 접수번호·크기·수량은 뺌 — 스탠드 파일 이름의 그림 이름과 같게 */
+function picNm(img){if(!img)return '';let nm=safe(fname(img.name||''));const pp=nm.split('_');if(/^\d{4}-\d{2}$/.test(pp[0])&&pp.length>=4&&/\d+\s*개$/.test(pp[pp.length-1])){const mid=pp.slice(1,-1);const si=mid.findIndex(t=>/^\d{2,3}\s*mm/i.test(t)||/^[SML]\d+x\d+$/.test(t));nm=(si>=0?mid.slice(si+1):mid.slice(1)).join('_')||mid.join('_')}
+ else nm=nm.replace(/^\d{4}-\d{2}[_\s-]*/,'').replace(/[_\s-]*\d{2,3}\s*mm\s*(이하)?/gi,'');return dropQty(nm)||nm}
 const pre=()=>S.job?safe(S.job)+'_':(S.custOrder&&S.custOrder.no?S.custOrder.no+'_':'');
 /* 고객 주문을 가져와 작업할 때: 메일 접수 때와 같은 이름 — 접수번호_상품명_사이즈_그림이름(부가설명)_N개 (플슈님 12/16)
    상품명은 단면/양면 + 접합/비접합 + 상품(코롯토→큐브릭), 사이즈는 주문 옵션 단계(예: 260mm) */
@@ -4495,12 +4528,13 @@ function itemNameOrd(L){const o=S.custOrder,img=getImg(L.imageId),P=getProd(L.pr
   const ex=[G&&G.hole&&G.hole.internal?'내부타공':'',G&&G.hole2&&G.hole2.below?'줄줄이':'',noHole(L)&&!isPT(L)?'타공없음':'',addHoleOn(L)&&!chainBelow(L)?'타공추가':'',G&&G.sk?`파츠${(G.sk.parts||[]).length}`:''].filter(Boolean);
   const q=G&&G.dtf?`${L.qty}매`:`${isRoomP(P)?(roomOf(P).qty||1):L.qty}개`;
   const dsn=dioSetNo(P);/* 디오라마 세트가 둘 이상이면 "세트N" (12/24) */
-  return [o.no,prod,dsn?`세트${dsn}`:'',size,nm?nm+(ex.length?`(${ex.join(',')})`:''):ex.join('_'),q].filter(Boolean).join('_')}finally{itemName._in=false}}
-function itemName(L){if(typeof S!=='undefined'&&S.custOrder&&S.custOrder.no){const n=itemNameOrd(L);if(n)return n}const img=getImg(L.imageId),P=getProd(L.productId);
+  return qtyOnce([o.no,prod,dsn?`세트${dsn}`:'',size,nm?nm+(ex.length?`(${ex.join(',')})`:''):ex.join('_'),q].filter(Boolean).join('_'))}finally{itemName._in=false}}
+function itemName(L){return qtyOnce(itemName0(L))}
+function itemName0(L){if(typeof S!=='undefined'&&S.custOrder&&S.custOrder.no){const n=itemNameOrd(L);if(n)return n}const img=getImg(L.imageId),P=getProd(L.productId);
  let main=safe(fname(img.name)).replace(/[_\s-]*\d{2,3}\s*mm\s*(이하)?/gi,'').replace(/[_\s-]*\d+\s*개/g,'')||'이미지';
  let G=null;try{G=geom(L)}catch(e){}if(G&&G.sk&&!G.ss){/* 쉐이커 1세트: 이름의 배경·뒷판과 상품명 겹침 빼기 (12/21) */const pn=P.name.replace(/\s/g,'');main=main.split('_').filter((t,i)=>i===0&&/^\d{4}-\d{2}$/.test(t)||!(/^(배경|뒷\s*판|뒷\s*면|back)$/i.test(t)||t.replace(/\s/g,'')===pn)).join('_')||'쉐이커'}if(G&&G.dtf)return `${pre()}${main}_DTF스티커_${G.dtf.k}${G.dtf.s}x${G.dtf.s}_${L.qty}매`;if(G&&G.tb){const t=G.tb;return `${pre()}${main.split('_').filter(x=>!/띠부|씰스티커|^\d+\s*x\s*\d+|정사각|직사각|^단면$/.test(x)).join('_')||'이미지'}_띠부씰_${t.SW}x${t.SH}${t.o.num==='full'?'_풀옵션':t.o.num==='num'?'_넘버링':''}${t.o.cor==='sq'?'_직각':''}${t.o.clr?'_반투명':''}_${L.qty}개`}const sz=G&&G.ss?G.ss.nm.replace(/\s/g,''):G&&G.opt?`칼선${G.opt.sum}mm`:sizeLabel(L);
  return `${pre()}${main}_${P.name.replace(/\s/g,'')}_${isRoomP(P)?lsideOf(L):P.side}${catOf(P).joint?'_'+(P.joint?'접합':'비접합'):''}${dioSetNo(P)?'_세트'+dioSetNo(P):''}_${sz}${G&&G.hole&&G.hole.internal?'_내부타공':''}${G&&G.sk?`_파츠${(G.sk.parts||[]).length}${G.sk.front?'_앞판인쇄':''}`:''}${G&&G.nd?`_받침대${G.nd.D}${G.slot.internal?'_내부타공':''}${L.basePrint&&L.basePrint.img?'_받침대인쇄':''}${G.nd.chop?'_젓가락'+(G.nd.chop.k==='S'?'소형':'중형'):''}`:''}${G&&G.hole2&&G.hole2.below?'_줄줄이':''}${noHole(L)&&!isPT(L)?'_타공없음':''}${addHoleOn(L)&&!chainBelow(L)?'_타공추가':''}_${isRoomP(P)?(roomOf(P).qty||1):L.qty}개`}
-const baseName=g=>g.dio?`${pre()}디오라마받침대_${dioSetNo(getProd(g.pid))?'세트'+dioSetNo(getProd(g.pid))+'_':''}${SHAPE_NM[g.b.shape]}${g.b.shape==='F'?Math.round(g.b.realW)+'x'+Math.round(g.b.realH):Math.round(g.b.w)+'x'+Math.round(g.b.h)}_스탠드${g.n}개_${g.b.t}T${g.print?'_인쇄_'+g.pname:''}_${g.qty}개`:`${pre()}받침대_${g.sname?g.sname+'_':''}${SHAPE_NM[g.b.shape]}${g.b.shape==='F'?Math.round(g.b.realW)+'x'+Math.round(g.b.realH):g.b.w+'x'+g.b.h}_촉${g.tabW}mm_${g.b.t}T${g.joint?'_접합':''}${g.print?'_인쇄_'+g.pname:''}${g.b.sx||g.b.sy?`_홈${g.b.sx?(g.b.sx>0?'R':'L')+Math.abs(g.b.sx):''}${g.b.sy?(g.b.sy>0?'F':'B')+Math.abs(g.b.sy):''}`:''}_${g.qty}개`;
+const baseName=g=>qtyOnce(g.dio?`${pre()}디오라마받침대_${dioSetNo(getProd(g.pid))?'세트'+dioSetNo(getProd(g.pid))+'_':''}${SHAPE_NM[g.b.shape]}${g.b.shape==='F'?Math.round(g.b.realW)+'x'+Math.round(g.b.realH):Math.round(g.b.w)+'x'+Math.round(g.b.h)}_스탠드${g.n}개_${g.b.t}T${g.print?'_인쇄_'+g.pname:''}_${g.qty}개`:`${pre()}받침대_${g.sname?g.sname+'_':''}${SHAPE_NM[g.b.shape]}${g.b.shape==='F'?Math.round(g.b.realW)+'x'+Math.round(g.b.realH):g.b.w+'x'+g.b.h}_촉${g.tabW}mm_${g.b.t}T${g.joint?'_접합':''}${g.print?'_인쇄_'+g.pname:''}${g.b.sx||g.b.sy?`_홈${g.b.sx?(g.b.sx>0?'R':'L')+Math.abs(g.b.sx):''}${g.b.sy?(g.b.sy>0?'F':'B')+Math.abs(g.b.sy):''}`:''}_${g.qty}개`);
 function exportSummary(){const el=$('#fnprev');if(!el||S.step!==4)return;let bg=[];try{bg=baseGroups()}catch(e){console.error(e)}
  const onSheet=roomPlacedIds(),names=S.products.filter(isRoomP).map(roomName).concat(S.links.filter(l=>!onSheet.has(l.id)).map(itemName));
  const stf=ADM&&S.staff;el.innerHTML=`<b style="color:var(--t1)">${stf?`항목마다 파일 1개씩 · 모두 ${names.length+bg.length}개`:`주문 항목 ${names.length}개`}</b><br>${esc(names[0]||'')}${stf?'.pdf':''}${names.length>1?` 외 ${names.length-1}개`:''}${bg.map(g=>`<br>${g.dio?'디오라마 '+(dioSetNo(getProd(g.pid))?`세트 ${dioSetNo(getProd(g.pid))} `:''):''}받침대 ${SHAPE_NM[g.b.shape]} ${g.dio&&g.b.shape!=='F'?Math.round(g.b.w)+'×'+Math.round(g.b.h):g.b.shape==='F'?'약 '+Math.round(g.b.realW)+'×'+Math.round(g.b.realH):g.b.w+'×'+g.b.h} · ${g.b.t}T${g.joint?' 접합':''}${g.print?' · 인쇄':''}${g.b.sx||g.b.sy?' · 홈 위치 바꿈':''} · <b style="color:var(--t1)">${g.qty}개</b>`).join('')}`}
