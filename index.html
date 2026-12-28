@@ -4061,12 +4061,13 @@ function v3Studio(TH,R,scene,grp,cam,host,o){
  api.setBg(bg3Of());
  return api}
 
-/* ───── 띠부씰 3D(플슈님 12/23 · 12/24 고침): 광택 있는 종이 판 위에 캐릭터·번호·문구 스티커가 붙어 있고, 눌러 끌면 떼어짐
+/* ───── 띠부씰 3D(플슈님 12/23 · 12/24 · 12/28 고침): 광택 있는 종이 판 위에 캐릭터·번호·문구 스티커가 붙어 있고, 가장자리를 잡아 끌면 떼어짐
    · 판 = 광택 있는 흰 종이(스티커 밖은 비닐이 없음 — 12/24 플슈님). 스티커를 떼면 반칼 자리가 옅은 선으로 남음
-   · 스티커 = 투명 비닐 + 화이트 + 컬러(반투명 상품은 화이트 없음). 겉면은 "자글자글한 작은 네모"(0.28mm 칸, 가는 홈)가 촘촘히 —
-     칸마다 아주 조금씩 기울어 있어 돌려 보면 반짝이가 옮겨 다님. 멀리서는 네모 대신 반짝이만 남겨서 무늬가 깨지지 않음
-   · 떼기: 가장자리 쪽을 눌러 스티커 안쪽으로 끌면 둥글게 말리며 접혀 올라옴(말림 반지름 = 두께감). 반 넘게(60%) 떼어지면(또는 가운데를 눌러 끌거나 바깥으로 끌면)
-     판에서 떨어지는 순간 인쇄면이 보이게 뒤집혀 마우스를 따라옴(스티커 가운데가 마우스 밑)
+   · 스티커 = 투명 비닐 + 화이트 + 컬러(반투명 상품은 화이트 없음). 겉면(12/28 플슈님 사진): 고운 마름모 무늬(0.3mm, 칸마다 아주 살짝 볼록) +
+     가장자리 0.9mm가 둥글게 내려가 스티커가 살짝 볼록하게 올라온 느낌. 반짝이·강한 광택은 넣지 않음. 멀리서는 무늬가 사라지고 그림만(깨짐 방지)
+   · 떼기: 가장자리 쪽을 눌러 스티커 안쪽으로 끌면 둥글게 말리며 접혀 올라옴(말림 반지름 = 두께감). 끝까지 떼어야(남은 붙은 폭 0.25mm 밑) 판에서 떨어짐(12/28 — 예전 58%).
+     떨어지는 순간 인쇄면이 보이게 뒤집혀 마우스를 따라옴(스티커 가운데가 마우스 밑). 바깥으로 끌면 가장자리만 살짝 들리고 놓으면 다시 붙음.
+     붙어 있는 스티커의 가운데를 누르면 잡지 않고 화면이 돌아감(가운데로는 못 뗌)
    · 놓기: 판 안에 놓으면 그 자리에 붙음(판 밖으로 삐져나오지 않게 맞춤 · 다른 스티커와 겹치면 그 위에), 판 밖에 놓으면 원래 자리로 돌아감
    · 그림자: 스튜디오의 "판 뒤 받침면" + 판 위 그림자(들린 부분만) — 조명은 판에 고정(앞 왼쪽 위), 떼는 모양·든 위치가 그대로 그림자에 반영됨 */
 function tb3Build(TH,R,L,G,img,par,U){
@@ -4093,22 +4094,30 @@ function tb3Build(TH,R,L,G,img,par,U){
   stk.push({ch,loops:[rrPts(b.x-c0,b.y-c0,b.w+2*c0,b.h+2*c0,b.r+c0)]})}
  const tex=c=>{const x=new TH.CanvasTexture(c);x.anisotropy=R.capabilities.getMaxAnisotropy();x.minFilter=TH.LinearMipmapLinearFilter;return x},tP=tex(cP),tW=tex(cW),tM=new TH.CanvasTexture(cM);tM.generateMipmaps=false;tM.minFilter=TH.LinearFilter;
  const mD=xM.getImageData(0,0,CW,CH).data,mAt=(x3,y3,ch)=>{const px=Math.round((x3+SW/2)*K),py=Math.round((SH/2-y3)*K);if(px<0||py<0||px>=CW||py>=CH)return 0;return mD[(py*CW+px)*4+ch]};
+ /* 아주 살짝 볼록(12/28 플슈님): 칼선에서 안쪽으로 DM(0.9mm)까지의 거리(0~1)를 스티커마다(R·G·B) 반 해상도로 — 셰이더가 이 거리로 가장자리를 둥글게 기울임 */
+ const DM=0.9,tD=(()=>{const f=2,DW=Math.ceil(CW/f),DH=Math.ceil(CH/f),c=mkCanvas(DW,DH),x=c.getContext('2d'),im=x.createImageData(DW,DH),o=im.data,sd=new Uint8Array(DW*DH),v=new Float32Array(DW*DH),mm=f/K/3;
+  for(let ch=0;ch<3;ch++){for(let j=0;j<DH;j++)for(let i=0;i<DW;i++){const px=Math.min(CW-1,i*f+(f>>1)),py=Math.min(CH-1,j*f+(f>>1));sd[j*DW+i]=mD[(py*CW+px)*4+ch]>127?0:1}
+   const D=rnDT(DW,DH,sd);for(let q=0;q<D.length;q++)v[q]=Math.min(1,D[q]*mm/DM);
+   for(let j=0;j<DH;j++)for(let i=0;i<DW;i++){let a=0,n=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const y=j+dj,xx=i+di;if(y<0||y>=DH||xx<0||xx>=DW)continue;a+=v[y*DW+xx];n++}o[(j*DW+i)*4+ch]=Math.round(sd[j*DW+i]?0:a/n*255)}}
+  for(let q=3;q<o.length;q+=4)o[q]=255;x.putImageData(im,0,0);const t=new TH.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=TH.LinearFilter;t.magFilter=TH.LinearFilter;t.dT=[1/DW,1/DH];return t})();
  /* 반칼 자리 선(12/24): 스티커를 떼어 낸 자리에 남는 가는 선 — 반칼 모양 그대로 0.12mm(멀리서는 옅어짐) */
  const [cL,xL]=cv();xL.strokeStyle='#000';xL.lineWidth=Math.max(1.2,0.12*K);xL.lineJoin='round';xL.beginPath();for(const l of G.loops)segPath(xL,LP(l),q=>[(q[0]+ix)*K,(q[1]+iy)*K]);xL.stroke();
  for(const b of [t.pill,t.lab]){if(!b)continue;rr(xL,(b.x-c0)*K,(b.y-c0)*K,(b.w+2*c0)*K,(b.h+2*c0)*K,(b.r+c0)*K);xL.stroke()}
  const tL=tex(cL);
- const sz={value:new TH.Vector2(SW,SH)},l0={value:0.8},bk={value:0.5},envU={value:U.env||null};
+ const sz={value:new TH.Vector2(SW,SH)},l0={value:0.8},bk={value:0.011},envU={value:U.env||null},tDu={value:tD},dTu={value:new TH.Vector2(tD.dT[0],tD.dT[1])},dS={value:0.2};
  const ENV=U.ENVF?'uniform sampler2D env;'+U.ENVF:'vec3 envC(vec3 r){return vec3(0.75+0.25*clamp(r.y,0.0,1.0));}';
- const HD=`uniform sampler2D tP,tW,tM,fS;uniform vec3 chS,Ld;uniform vec2 sz,nP;uniform float l0,kF,bk;uniform mat4 LM;${ENV}
+ const HD=`uniform sampler2D tP,tW,tM,fS,tD;uniform vec3 chS,Ld;uniform vec2 sz,nP,dT;uniform float l0,kF,bk,dS;uniform mat4 LM;${ENV}
  varying vec3 vW;varying vec3 vNw;varying vec2 vR;varying float vPhi;varying float vH;varying vec3 vEn;
  float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
- /* 자글자글한 네모(12/24): 0.28mm 칸 · 칸 사이 가는 홈. 칸이 화면에서 10px 넘으면 또렷, 5px 밑이면 없앰(가는 홈이 화면 점보다 가늘면 물결무늬로 깨짐).
-    홈 폭은 화면 점 하나보다 가늘어지지 않게. inC = 네모 안(1) / 홈(0) */
- vec3 sqN(vec2 p,float fw,out float inC,out vec2 id,out float lod){float pt=0.28;vec2 q=p/pt;id=floor(q);vec2 c=fract(q)-0.5;vec2 ac=abs(c);float m=max(ac.x,ac.y);float px=fw/pt;
-  lod=1.0-smoothstep(0.1,0.2,px);float gw=max(0.075,px*0.9);float e=smoothstep(0.5-gw,0.5-gw*0.35,m);inC=1.0-e;
-  vec2 gd=ac.x>ac.y?vec2(sign(c.x),0.0):vec2(0.0,sign(c.y));return normalize(vec3(-bk*lod*gd*e*1.4,1.0));}
- /* 반짝이: 칸의 25%는 많이(±38°), 나머지는 조금(±14°) 기운 아주 작은 거울 → 어느 쪽에서 봐도 몇 칸씩 반짝이고, 돌리면 옮겨 다님 */
- vec3 glN(vec2 id){float h=hs(id+vec2(5.3,1.9));vec2 tg=(vec2(hs(id+vec2(2.7,8.1)),hs(id+vec2(9.4,4.6)))-0.5)*(h>0.75?1.6:0.5);return normalize(vec3(-tg,1.0));}
+ /* 고운 마름모 무늬(12/28 플슈님 사진): 0.3mm 칸을 45° 돌린 마름모, 칸마다 아주 살짝 볼록(베개 모양)하고 칸 사이는 가는 골. 칸마다 높이가 조금씩 달라 짠 듯한 결.
+    칸이 화면에서 4px 넘으면 또렷, 2px 밑이면 없앰(가는 무늬가 화면 점보다 가늘면 물결무늬로 깨짐). 반환 = 높이의 기울기(mm/mm), hz = 칸 안 높이(골 0 ~ 가운데 1) */
+ vec2 dmG(vec2 p,float fw,out float hz,out float lod){const float pt=0.3,s=0.70710678,PI=3.14159265;vec2 q=vec2(p.x+p.y,p.x-p.y)*(s/pt);vec2 id=floor(q),f=fract(q);
+  lod=1.0-smoothstep(0.25,0.5,fw/pt);float am=0.8+0.4*hs(id+vec2(1.7,4.3));vec2 sn=sin(PI*f),cs=cos(PI*f);hz=sn.x*sn.y;
+  vec2 g=PI*am*vec2(cs.x*sn.y,sn.x*cs.y);hz=hz*(0.97+0.06*hs(id+vec2(3.1,9.7)));return bk*lod*vec2(g.x+g.y,g.x-g.y)*(s/pt);}
+ /* 아주 살짝 볼록: 칼선에서 안쪽으로 0.9mm까지 둥글게 올라옴(포물선, 가장자리 기울기 약 22°) — tD = 칼선에서 거리(0~1) */
+ float dmV(vec2 uv){return dot(texture2D(tD,uv).rgb,chS);}
+ vec2 domeG(vec2 uv){vec2 e=dT*1.5;float a=dmV(uv+vec2(e.x,0.0)),b=dmV(uv-vec2(e.x,0.0)),c=dmV(uv+vec2(0.0,e.y)),d=dmV(uv-vec2(0.0,e.y));vec2 g=vec2(a-b,c-d)/(e*sz);float l=length(g);
+  return l>1e-4?g/l*(dS*2.0*(1.0-dmV(uv))):vec2(0.0);}
  vec3 bend(vec3 v){vec3 n=vec3(nP,0.0),Z=vec3(0.0,0.0,1.0);float vn=dot(v.xy,nP);vec3 va=vec3(v.xy,0.0)-n*vn;return va+n*(vn*cos(vPhi)-v.z*sin(vPhi))+Z*(vn*sin(vPhi)+v.z*cos(vPhi));}
  vec2 UV(){return (vR+sz*0.5)/sz;}`;
  /* 꼭짓점: 접어 떼는 모양(접힘선 nP·fP, 말림 반지름 rP)을 만든 뒤 붙은 자리만큼 옮김(off0 = x·y·층 높이).
@@ -4121,16 +4130,17 @@ function tb3Build(TH,R,L,G,img,par,U){
   vec3 p=mix(pos+off0,vec3(rp+offF,lift),fr);vec3 nr=mix(nor,Z,fr);float nl=length(nr);nr=nl>0.001?nr/nl:Z;
   vH=mix(pos.z,lift,fr);p+=nr*(tv*ez);p.z+=z0;vEn=mix(enA,vec3(en,0.0),fr);
   vR=rp;vPhi=phi*(1.0-fr);vNw=nr;vec4 w=modelMatrix*vec4(p,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
- /* 윗면(인쇄면): 네모·홈은 칸이 화면에서 5px 넘을 때 또렷, 2.5px 밑이면 사라짐 / 반짝이는 칸이 1px 남짓일 때까지 남음 → 멀리서도 깨지지 않고 반짝임만 */
+ /* 윗면(인쇄면, 12/28 플슈님): 고운 마름모 무늬 + 가장자리가 아주 살짝 볼록. 반짝이·강한 광택은 넣지 않음(무광에 가까운 은은한 결).
+    무늬는 조명 받는 쪽이 조금 밝고 반대쪽이 조금 어두운 정도(±6% 안팎) + 골에만 아주 옅은 그늘. 칸이 작아지면(멀리서 볼 때) 무늬는 사라지고 그림만 */
  const FTOP=`${HD}void main(){vec2 uv=UV();float mk=dot(texture2D(tM,uv).rgb,chS);if(mk<0.5)discard;vec4 pc=texture2D(tP,uv);float wi=texture2D(tW,uv).a;
   vec3 rgb=pc.rgb*pc.a+(1.0-pc.a)*wi*vec3(0.985);float a=pc.a+(1.0-pc.a)*wi;rgb+=(1.0-a)*vec3(0.95)*0.12;a+=(1.0-a)*0.12;
-  float fw=max(fwidth(vR.x),fwidth(vR.y)),lodG=1.0-smoothstep(0.2,0.36,fw);
-  float inC,lod;vec2 id;vec3 N=normalize(bend(sqN(vR,fw,inC,id,lod)));vec3 Ng=normalize(bend(glN(id)));
-  float f=clamp(0.52+0.48*dot(N,Ld)/max(l0,0.25),0.42,1.2)*(1.0+(hs(id+vec2(3.1,9.7))-0.5)*0.04*lod);
+  float fw=max(fwidth(vR.x),fwidth(vR.y));float hz,lod;vec2 g=dmG(vR,fw,hz,lod)+domeG(uv);vec3 N=normalize(bend(normalize(vec3(-g,1.0))));
+  float ao=(1.0-lod*0.06*(1.0-smoothstep(0.0,0.3,hz)))*(1.0+lod*0.5*(hz-0.5)*0.03);
+  float f=clamp(0.5+0.5*dot(N,Ld)/max(l0,0.25),0.45,1.15)*ao;
   vec3 V=normalize(vW-cameraPosition);vec3 Rf=reflect(V,N);float ct=clamp(-dot(V,N),0.0,1.0);float F=0.04+0.96*pow(1.0-ct,5.0);
-  float sp=pow(max(dot(Rf,Ld),0.0),60.0)*0.16;float gl=pow(max(dot(reflect(V,Ng),Ld),0.0),140.0)*0.95*lodG*mix(1.0,inC,lod);vec3 rf=envC(Rf)*F*0.32;
+  float sp=pow(max(dot(Rf,Ld),0.0),22.0)*0.045;vec3 rf=envC(Rf)*F*0.09;
   float sh=1.0;if(vH<0.05){vec4 lp=LM*vec4(vW,1.0);sh=1.0-kF*texture2D(fS,lp.xy*0.5+0.5).r;}
-  vec3 gs=(vec3(sp*a+gl)+rf)*sh;gl_FragColor=vec4(rgb*f*sh+gs,clamp(a+max(gs.r,max(gs.g,gs.b))*0.3,0.0,1.0));}`;
+  vec3 gs=(vec3(sp*a)+rf)*sh;gl_FragColor=vec4(rgb*f*sh+gs,clamp(a+max(gs.r,max(gs.g,gs.b))*0.3,0.0,1.0));}`;
  const FBOT=`${HD}void main(){vec2 uv=UV();float mk=dot(texture2D(tM,uv).rgb,chS);if(mk<0.5)discard;vec4 pc=texture2D(tP,uv);float wi=texture2D(tW,uv).a*0.93;
   vec3 rgb=mix(vec3(0.985),pc.rgb,0.12*pc.a)*wi+(1.0-wi)*pc.rgb*pc.a*0.92;float a=wi+(1.0-wi)*pc.a*0.92;rgb+=(1.0-a)*vec3(0.95)*0.14;a+=(1.0-a)*0.14;
   vec3 N=-normalize(vNw);float f=clamp(0.58+0.42*dot(N,Ld)/max(l0,0.25),0.45,1.15);vec3 V=normalize(vW-cameraPosition);float sp=pow(max(dot(reflect(V,N),Ld),0.0),70.0)*0.35;
@@ -4173,7 +4183,7 @@ function tb3Build(TH,R,L,G,img,par,U){
   const bb=[x0-0.4,y0-0.4,x1+0.4,y1+0.4],h=Math.max(0.3,Math.max(x1-x0,y1-y0)/150);
   const u={nP:{value:new TH.Vector2(1,0)},fP:{value:1e4},rP:{value:RMAX},thP:{value:TH0},act:{value:0},tv:{value:TV},z0:{value:Z0},chS:{value:new TH.Vector3(...s.ch)},
    off0:{value:new TH.Vector3()},offF:{value:new TH.Vector2()},fr:{value:0},lift:{value:0},
-   tP:{value:tP},tW:{value:tW},tM:{value:tM},fS:U.fS,LM:U.LM,kF:U.kF,Ld:U.Ld,sz,l0,bk,env:envU,inner:{value:0}};
+   tP:{value:tP},tW:{value:tW},tM:{value:tM},fS:U.fS,LM:U.LM,kF:U.kF,Ld:U.Ld,sz,l0,bk,env:envU,inner:{value:0},tD:tDu,dT:dTu,dS};
   const mk=(fs,side,ro,geo,ex)=>{const m=new TH.ShaderMaterial({...PMB,side,extensions:{derivatives:true},uniforms:u,vertexShader:VT,fragmentShader:fs,...(ex||{})}),me=new TH.Mesh(geo,m);me.frustumCulled=false;me.renderOrder=ro;grp.add(me);return me};
   const bot=mk(FBOT,TH.BackSide,1,geoGrid(bb,h,0)),edge=mk(FEDGE,TH.DoubleSide,2,geoEdge(s.loops)),top=mk(FTOP,TH.FrontSide,3,geoGrid(bb,h,1));
   bot.userData.noShadow=true;edge.userData.noShadow=true;
@@ -4188,7 +4198,7 @@ function tb3Build(TH,R,L,G,img,par,U){
  /* 끈 만큼(D, 판 위 mm): 잡은 쪽 가장자리(n0 쪽)부터 끈 반대쪽으로 접혀 올라옴. 접히는 방향은 처음 방향에서 ±50°까지만 →
     잡은 곳 반대편까지 한꺼번에 접히지 않음. 말림 반지름은 처음엔 작게 시작해 1.6mm까지(도톰한 두께감) */
  const solve=(k,D)=>{const n0=k.n0,dl=Math.hypot(D[0],D[1]),din=-(D[0]*n0.x+D[1]*n0.y);
-  if(din<=0.15||dl<1e-4)return {n:n0.clone(),f:smax(k,n0)+0.05,r:0.35};
+  if(din<=0.15||dl<1e-4){const sl=Math.min(1,0.45*dl);return {n:n0.clone(),f:smax(k,n0)+0.05-sl,r:0.35+0.4*sl,soft:true}}/* (12/28) 바깥·옆으로 끌면 가장자리만 살짝 들림 — 놓으면 다시 붙음 */
   let a=Math.atan2(n0.x*(-D[1])-n0.y*(-D[0]),n0.x*(-D[0])+n0.y*(-D[1]));a=Math.max(-0.87,Math.min(0.87,a));
   const n=new TH.Vector2(n0.x*Math.cos(a)-n0.y*Math.sin(a),n0.x*Math.sin(a)+n0.y*Math.cos(a)),E=sup(k,n),r=Math.min(RMAX,0.35+0.22*dl),tN=(E[0]+D[0])*n.x+(E[1]+D[1])*n.y;
   let lo=smin(k,n)-Math.PI*r-SW-SH,hi=E[0]*n.x+E[1]*n.y;for(let i=0;i<40;i++){const m=(lo+hi)/2,q=defP(E,n,m,r);if(q[0]*n.x+q[1]*n.y>tN)hi=m;else lo=m}
@@ -4217,14 +4227,15 @@ function tb3Build(TH,R,L,G,img,par,U){
    if(k.on){k.D0=k.D.slice();k.mode='peel';return true}
    const n0=new TH.Vector2(k.g[0]-k.c[0],k.g[1]-k.c[1]);if(n0.length()<0.5)n0.set(1,1);n0.normalize();
    const cs=k.c[0]*n0.x+k.c[1]*n0.y,es=smax(k,n0);k.edge=es>cs+0.01?(k.g[0]*n0.x+k.g[1]*n0.y-cs)/(es-cs):1;
+   /* (12/28 플슈님) 붙어 있는 스티커는 가장자리 쪽을 잡아야 떼어짐 — 가운데를 누르면 잡지 않고 화면이 돌아감 */if(k.edge<=0.4){act=null;P0=null;return false}
    k.n0=n0;k.D=[0,0];k.D0=[0,0];k.mode='wait';return true},
   /* 끄는 중: 처음 0.8mm 움직일 때 정함 — 가장자리 쪽을 눌러 안쪽으로 끌면 접어 떼기, 그 밖(가운데를 누르거나 바깥으로 끌기)은 바로 떼어 들기 */
   move(ray){if(!act)return;const k=act,ry=toL(ray);
    if(k.fz){const Q=onPlane(ry,HF);if(Q)k.fz.t=[Q[0]-k.g[0],Q[1]-k.g[1]];return}
    const P=onPlane(ry,topZ(k));if(!P)return;k.D=[k.D0[0]+P[0]-P0[0],k.D0[1]+P[1]-P0[1]];const dl=Math.hypot(k.D[0],k.D[1]);
-   if(k.mode==='wait'){if(dl<0.8)return;const din=-(k.D[0]*k.n0.x+k.D[1]*k.n0.y)/dl;
-    if(k.edge>0.4&&din>0.35){k.mode='peel';k.on=true;k.cur={n:k.n0.clone(),f:smax(k,k.n0)+0.05,r:0.35};k.u.act.value=1}else{pick(k,ry);return}}
-   if(k.mode==='peel'){k.tg=solve(k,k.D);const n=k.tg.n,lo=smin(k,n),w=smax(k,n)-lo;if(k.tg.f-lo<0.42*w)pick(k,ry)}},
+   if(k.mode==='wait'){if(dl<0.8)return;k.mode='peel';k.on=true;k.cur={n:k.n0.clone(),f:smax(k,k.n0)+0.05,r:0.35};k.u.act.value=1}
+   /* (12/28 플슈님) 끝까지 떼어야 판에서 떨어짐 — 예전엔 58%쯤 떼면 떨어졌음 */
+   if(k.mode==='peel'){k.tg=solve(k,k.D);const n=k.tg.n,lo=smin(k,n),w=smax(k,n)-lo;if(!k.tg.soft&&k.tg.f-lo<Math.min(0.25,0.01*w))pick(k,ry)}},
   /* 놓기: 든 스티커는 판 안이면 그 자리에(판 밖으로 안 나가게 맞춤, 겹치면 위 층), 판 밖이면 원래 자리로. 반쯤 떼어 둔 것은 그대로(조금도 안 떼었으면 다시 붙음) */
   up(){if(!act)return;const k=act;act=null;
    if(k.fz){const z=k.fz,gx=z.t[0]+k.g[0],gy=z.t[1]+k.g[1];
@@ -4233,7 +4244,7 @@ function tb3Build(TH,R,L,G,img,par,U){
     else{z.t=[0,0];z.lvT=0;z.zt=0;z.mode='home'}
     k.mode=null;return}
    if(k.mode==='wait'){k.mode=null;return}
-   k.mode=null;if(k.tg&&k.tg.f>=smax(k,k.tg.n))k.tg.back=true},
+   k.mode=null;if(k.tg&&k.tg.soft)k.tg={n:k.tg.n.clone(),f:smax(k,k.tg.n)+0.3,r:0.35,back:true};else if(k.tg&&k.tg.f>=smax(k,k.tg.n))k.tg.back=true},
   /* ↺ 다시 붙이기: 반쯤 떼어 둔 것은 다시 붙이고, 옮겨 붙인 것·들고 있던 것은 들어서 원래 자리로 */
   reset(){act=null;for(const k of stks){k.mode=null;if(k.fz){Object.assign(k.fz,{t:[0,0],zt:0,lvT:0,mode:'home',frT:1});continue}
     if(k.off[0]||k.off[1]||k.lv){k.on=false;k.u.act.value=0;k.tg=null;k.fz={o:k.off.slice(),t:[0,0],z:k.lv*LV,zt:0,fr:1,frT:1,mode:'home',lvT:0};k.u.fr.value=1;k.u.offF.value.set(k.off[0],k.off[1]);k.u.lift.value=k.lv*LV;continue}
@@ -4558,7 +4569,7 @@ async function show3D(){
   /* 화이트 강조: 그림을 옅게 하고 화이트를 파랗게 — 재질 값만 바꿈 */
   setWhite:on=>{if(!roomCtl)return;for(const m of roomCtl.colM){m.transparent=on;m.opacity=on?0.18:1;m.alphaTest=on?0.05:0.5;m.depthWrite=!on;m.needsUpdate=true}for(const m of roomCtl.whM)m.color.set(on?0x288cff:0xf6f6f4);dirty=true}};
  T3.ro.observe(host);size2();if(roomCtl&&S.w3d)T3.setWhite(true);
- host.insertAdjacentHTML('beforeend',bg3HTML()+(TBK3?'<div class="v3hint">스티커를 끌어 떼어 보세요 · 판 위에 놓으면 그 자리에 붙고, 판 밖에 놓으면 제자리로 · 빈 곳을 끌면 돌려 봐요</div>':''));
+ host.insertAdjacentHTML('beforeend',bg3HTML()+(TBK3?'<div class="v3hint">스티커 가장자리를 잡고 안쪽으로 끌어 떼어 보세요 · 끝까지 떼면 떨어져요 · 판 위에 놓으면 그 자리에 붙고, 판 밖에 놓으면 제자리로 · 빈 곳을 끌면 돌려 봐요</div>':''));
  {const pal=host.querySelector('.v3bg');pal.addEventListener('click',e=>{const b=e.target.closest('[data-bg3]');if(!b)return;bg3Set(b.dataset.bg3);pal.querySelectorAll('[data-bg3]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));studio.setBg(b.dataset.bg3);dirty=true})}
  const tbHint=()=>{const h=host.querySelector('.v3hint');if(h)h.classList.add('off')};
  const el=R.domElement;let drag=null,grab=null,peel=false;
