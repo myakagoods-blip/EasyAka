@@ -4063,12 +4063,13 @@ function v3Studio(TH,R,scene,grp,cam,host,o){
 
 /* ───── 띠부씰 3D(플슈님 12/23 · 12/24 · 12/28 고침): 광택 있는 종이 판 위에 캐릭터·번호·문구 스티커가 붙어 있고, 가장자리를 잡아 끌면 떼어짐
    · 판 = 광택 있는 흰 종이(스티커 밖은 비닐이 없음 — 12/24 플슈님). 스티커를 떼면 반칼 자리가 옅은 선으로 남음
-   · 스티커 = 투명 비닐 + 화이트 + 컬러(반투명 상품은 화이트 없음). 겉면(12/28 플슈님 사진): 고운 마름모 무늬(0.3mm, 칸마다 아주 살짝 볼록) +
+   · 스티커 = 투명 비닐 + 화이트 + 컬러(반투명 상품은 화이트 없음). 겉면(12/28 플슈님 사진): 가로로 긴 납작한 고운 마름모 무늬(0.48×0.26mm, 칸마다 아주 살짝 볼록) +
      가장자리 0.9mm가 둥글게 내려가 스티커가 살짝 볼록하게 올라온 느낌. 반짝이·강한 광택은 넣지 않음. 멀리서는 무늬가 사라지고 그림만(깨짐 방지)
    · 떼기: 가장자리 쪽을 눌러 스티커 안쪽으로 끌면 둥글게 말리며 접혀 올라옴(말림 반지름 = 두께감). 끝까지 떼어야(남은 붙은 폭 0.25mm 밑) 판에서 떨어짐(12/28 — 예전 58%).
      떨어지는 순간 인쇄면이 보이게 뒤집혀 마우스를 따라옴(스티커 가운데가 마우스 밑). 바깥으로 끌면 가장자리만 살짝 들리고 놓으면 다시 붙음.
      붙어 있는 스티커의 가운데를 누르면 잡지 않고 화면이 돌아감(가운데로는 못 뗌)
-   · 놓기: 판 안에 놓으면 그 자리에 붙음(판 밖으로 삐져나오지 않게 맞춤 · 다른 스티커와 겹치면 그 위에), 판 밖에 놓으면 원래 자리로 돌아감
+   · 놓기(12/28 플슈님): 끝까지 떼어 낸 스티커는 놓아도 붙지 않고 떠 있음 — 끌면 옮겨지고(놓아도 떠 있음), 붙일 곳에서 스티커를 한 번 누르면(움직이지 않고 놓기)
+     그 자리에 붙음(판 밖으로 삐져나오지 않게 맞춤 · 다른 스티커와 겹치면 그 위에). 판 밖에서 누르면 안내만. ↺ 다시 붙이기 = 모두 원래 자리로
    · 그림자: 스튜디오의 "판 뒤 받침면" + 판 위 그림자(들린 부분만) — 조명은 판에 고정(앞 왼쪽 위), 떼는 모양·든 위치가 그대로 그림자에 반영됨 */
 function tb3Build(TH,R,L,G,img,par,U){
  const t=G.tb,SW=t.SW,SH=t.SH,ix=-t.ox,iy=-t.oy,K=Math.max(12,Math.min(28,Math.floor(2400/Math.max(SW,SH)))),CW=Math.round(SW*K),CH=Math.round(SH*K);
@@ -4104,16 +4105,17 @@ function tb3Build(TH,R,L,G,img,par,U){
  const [cL,xL]=cv();xL.strokeStyle='#000';xL.lineWidth=Math.max(1.2,0.12*K);xL.lineJoin='round';xL.beginPath();for(const l of G.loops)segPath(xL,LP(l),q=>[(q[0]+ix)*K,(q[1]+iy)*K]);xL.stroke();
  for(const b of [t.pill,t.lab]){if(!b)continue;rr(xL,(b.x-c0)*K,(b.y-c0)*K,(b.w+2*c0)*K,(b.h+2*c0)*K,(b.r+c0)*K);xL.stroke()}
  const tL=tex(cL);
- const sz={value:new TH.Vector2(SW,SH)},l0={value:0.8},bk={value:0.011},envU={value:U.env||null},tDu={value:tD},dTu={value:new TH.Vector2(tD.dT[0],tD.dT[1])},dS={value:0.2};
+ const sz={value:new TH.Vector2(SW,SH)},l0={value:0.8},bk={value:0.0075},envU={value:U.env||null},tDu={value:tD},dTu={value:new TH.Vector2(tD.dT[0],tD.dT[1])},dS={value:0.2};
  const ENV=U.ENVF?'uniform sampler2D env;'+U.ENVF:'vec3 envC(vec3 r){return vec3(0.75+0.25*clamp(r.y,0.0,1.0));}';
  const HD=`uniform sampler2D tP,tW,tM,fS,tD;uniform vec3 chS,Ld;uniform vec2 sz,nP,dT;uniform float l0,kF,bk,dS;uniform mat4 LM;${ENV}
  varying vec3 vW;varying vec3 vNw;varying vec2 vR;varying float vPhi;varying float vH;varying vec3 vEn;
  float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
- /* 고운 마름모 무늬(12/28 플슈님 사진): 0.3mm 칸을 45° 돌린 마름모, 칸마다 아주 살짝 볼록(베개 모양)하고 칸 사이는 가는 골. 칸마다 높이가 조금씩 달라 짠 듯한 결.
-    칸이 화면에서 4px 넘으면 또렷, 2px 밑이면 없앰(가는 무늬가 화면 점보다 가늘면 물결무늬로 깨짐). 반환 = 높이의 기울기(mm/mm), hz = 칸 안 높이(골 0 ~ 가운데 1) */
- vec2 dmG(vec2 p,float fw,out float hz,out float lod){const float pt=0.3,s=0.70710678,PI=3.14159265;vec2 q=vec2(p.x+p.y,p.x-p.y)*(s/pt);vec2 id=floor(q),f=fract(q);
-  lod=1.0-smoothstep(0.25,0.5,fw/pt);float am=0.8+0.4*hs(id+vec2(1.7,4.3));vec2 sn=sin(PI*f),cs=cos(PI*f);hz=sn.x*sn.y;
-  vec2 g=PI*am*vec2(cs.x*sn.y,sn.x*cs.y);hz=hz*(0.97+0.06*hs(id+vec2(3.1,9.7)));return bk*lod*vec2(g.x+g.y,g.x-g.y)*(s/pt);}
+ /* 고운 마름모 무늬(12/28 플슈님 사진): 가로로 긴 납작한 마름모(가로 대각선 0.48mm · 세로 0.26mm — 12/28 "조금 더 납작하고 가로로 길게"), 칸마다 아주 살짝 볼록(베개 모양)하고 칸 사이는 가는 골.
+    칸마다 높이가 조금씩 달라 짠 듯한 결. 골 간격(0.23mm)이 화면에서 4px 넘으면 또렷, 2px 밑이면 없앰(가는 무늬가 화면 점보다 가늘면 물결무늬로 깨짐).
+    반환 = 높이의 기울기(mm/mm), hz = 칸 안 높이(골 0 ~ 가운데 1) */
+ vec2 dmG(vec2 p,float fw,out float hz,out float lod){const float DX=0.48,DY=0.26,SP=0.2286,PI=3.14159265;vec2 q=vec2(p.x/DX+p.y/DY,p.x/DX-p.y/DY);vec2 id=floor(q),f=fract(q);
+  lod=1.0-smoothstep(0.25,0.5,fw/SP);float am=0.8+0.4*hs(id+vec2(1.7,4.3));vec2 sn=sin(PI*f),cs=cos(PI*f);hz=sn.x*sn.y;
+  vec2 g=PI*am*vec2(cs.x*sn.y,sn.x*cs.y);hz=hz*(0.97+0.06*hs(id+vec2(3.1,9.7)));return bk*lod*vec2((g.x+g.y)/DX,(g.x-g.y)/DY);}
  /* 아주 살짝 볼록: 칼선에서 안쪽으로 0.9mm까지 둥글게 올라옴(포물선, 가장자리 기울기 약 22°) — tD = 칼선에서 거리(0~1) */
  float dmV(vec2 uv){return dot(texture2D(tD,uv).rgb,chS);}
  vec2 domeG(vec2 uv){vec2 e=dT*1.5;float a=dmV(uv+vec2(e.x,0.0)),b=dmV(uv-vec2(e.x,0.0)),c=dmV(uv+vec2(0.0,e.y)),d=dmV(uv-vec2(0.0,e.y));vec2 g=vec2(a-b,c-d)/(e*sz);float l=length(g);
@@ -4133,7 +4135,8 @@ function tb3Build(TH,R,L,G,img,par,U){
  /* 윗면(인쇄면, 12/28 플슈님): 고운 마름모 무늬 + 가장자리가 아주 살짝 볼록. 반짝이·강한 광택은 넣지 않음(무광에 가까운 은은한 결).
     무늬는 조명 받는 쪽이 조금 밝고 반대쪽이 조금 어두운 정도(±6% 안팎) + 골에만 아주 옅은 그늘. 칸이 작아지면(멀리서 볼 때) 무늬는 사라지고 그림만 */
  const FTOP=`${HD}void main(){vec2 uv=UV();float mk=dot(texture2D(tM,uv).rgb,chS);if(mk<0.5)discard;vec4 pc=texture2D(tP,uv);float wi=texture2D(tW,uv).a;
-  vec3 rgb=pc.rgb*pc.a+(1.0-pc.a)*wi*vec3(0.985);float a=pc.a+(1.0-pc.a)*wi;rgb+=(1.0-a)*vec3(0.95)*0.12;a+=(1.0-a)*0.12;
+  /* 그림 밖 여백(반칼까지 1mm)은 투명 비닐 — 흰 기운 3%만(12/28 플슈님 "떼어낼 때 가장자리가 하얗게 보이면 안 됨", 예전 12%) */
+  vec3 rgb=pc.rgb*pc.a+(1.0-pc.a)*wi*vec3(0.985);float a=pc.a+(1.0-pc.a)*wi;rgb+=(1.0-a)*vec3(0.95)*0.03;a+=(1.0-a)*0.03;
   float fw=max(fwidth(vR.x),fwidth(vR.y));float hz,lod;vec2 g=dmG(vR,fw,hz,lod)+domeG(uv);vec3 N=normalize(bend(normalize(vec3(-g,1.0))));
   float ao=(1.0-lod*0.06*(1.0-smoothstep(0.0,0.3,hz)))*(1.0+lod*0.5*(hz-0.5)*0.03);
   float f=clamp(0.5+0.5*dot(N,Ld)/max(l0,0.25),0.45,1.15)*ao;
@@ -4142,12 +4145,12 @@ function tb3Build(TH,R,L,G,img,par,U){
   float sh=1.0;if(vH<0.05){vec4 lp=LM*vec4(vW,1.0);sh=1.0-kF*texture2D(fS,lp.xy*0.5+0.5).r;}
   vec3 gs=(vec3(sp*a)+rf)*sh;gl_FragColor=vec4(rgb*f*sh+gs,clamp(a+max(gs.r,max(gs.g,gs.b))*0.3,0.0,1.0));}`;
  const FBOT=`${HD}void main(){vec2 uv=UV();float mk=dot(texture2D(tM,uv).rgb,chS);if(mk<0.5)discard;vec4 pc=texture2D(tP,uv);float wi=texture2D(tW,uv).a*0.93;
-  vec3 rgb=mix(vec3(0.985),pc.rgb,0.12*pc.a)*wi+(1.0-wi)*pc.rgb*pc.a*0.92;float a=wi+(1.0-wi)*pc.a*0.92;rgb+=(1.0-a)*vec3(0.95)*0.14;a+=(1.0-a)*0.14;
+  vec3 rgb=mix(vec3(0.985),pc.rgb,0.12*pc.a)*wi+(1.0-wi)*pc.rgb*pc.a*0.92;float a=wi+(1.0-wi)*pc.a*0.92;rgb+=(1.0-a)*vec3(0.95)*0.03;a+=(1.0-a)*0.03;
   vec3 N=-normalize(vNw);float f=clamp(0.58+0.42*dot(N,Ld)/max(l0,0.25),0.45,1.15);vec3 V=normalize(vW-cameraPosition);float sp=pow(max(dot(reflect(V,N),Ld),0.0),70.0)*0.35;
   gl_FragColor=vec4(rgb*f+vec3(sp)*a,clamp(a+sp*0.3,0.0,1.0));}`;
  const FEDGE=`${HD}void main(){vec3 N=normalize(vEn);vec3 V=normalize(vW-cameraPosition);if(dot(N,V)>0.0)N=-N;float f=clamp(0.5+0.5*dot(N,Ld),0.4,1.0);
-  float ct=clamp(-dot(V,N),0.0,1.0);float F=0.04+0.96*pow(1.0-ct,5.0);float wi=texture2D(tW,UV()).a;vec3 c=mix(vec3(0.80,0.84,0.86),vec3(0.97),wi)*f;float a=mix(0.6,0.95,wi);
-  gl_FragColor=vec4(c*a+F*0.3,clamp(a+F*0.3,0.0,1.0));}`;
+  float ct=clamp(-dot(V,N),0.0,1.0);float F=0.04+0.96*pow(1.0-ct,5.0);float wi=texture2D(tW,UV()).a;vec3 c=mix(vec3(0.86,0.9,0.92),vec3(0.97),wi)*f;float a=mix(0.18,0.95,wi);float fr=F*mix(0.12,0.3,wi);
+  gl_FragColor=vec4(c*a+fr,clamp(a+fr,0.0,1.0));}`;
  const FDEN=`${HD}uniform float inner;void main(){vec2 uv=UV();float mk=dot(texture2D(tM,uv).rgb,chS);if(mk<0.5)discard;vec4 pc=texture2D(tP,uv);float wi=texture2D(tW,uv).a;
   float a=clamp(max(wi,pc.a*0.85)+0.18,0.0,1.0);if(inner>0.5)a*=smoothstep(0.04,0.14,vH);gl_FragColor=vec4(a,a,a,1.0);}`;
  const PMB={transparent:true,blending:TH.CustomBlending,blendEquation:TH.AddEquation,blendSrc:TH.OneFactor,blendDst:TH.OneMinusSrcAlphaFactor,blendEquationAlpha:TH.AddEquation,blendSrcAlpha:TH.OneFactor,blendDstAlpha:TH.OneMinusSrcAlphaFactor};
@@ -4218,9 +4221,16 @@ function tb3Build(TH,R,L,G,img,par,U){
   if(k.tg){k.cur.n.copy(k.tg.n);k.cur.f=k.tg.f;k.cur.r=k.tg.r;k.u.nP.value.copy(k.cur.n);k.u.fP.value=k.cur.f;k.u.rP.value=k.cur.r}k.tg=null;
   k.fz={o:folded?tg.slice():k.off.slice(),t:tg,z:folded?k.lv*LV+1.2:k.lv*LV,zt:HF,fr:0,frT:1,mode:'hold',lvT:0};k.mode='hold';
   k.u.offF.value.set(k.fz.o[0],k.fz.o[1]);k.u.lift.value=k.fz.z};
+ /* 판에 붙이기(놓은 자리 그대로, 판 밖으로 안 나가게 0.3mm 안쪽으로 맞춤, 다른 스티커와 겹치면 그 위 층) */
+ const stickAt=k=>{const z=k.fz,b=k.bb,m=0.3;let ox=Math.max(-W2+m-b[0],Math.min(W2-m-b[2],z.t[0])),oy=Math.max(-H2+m-b[1],Math.min(H2-m-b[3],z.t[1]));if(b[2]-b[0]>SW-2*m)ox=z.t[0];if(b[3]-b[1]>SH-2*m)oy=z.t[1];
+  let lv=0;for(const s of stks)if(s!==k&&!s.fz&&ovl(k,ox,oy,s))lv=Math.max(lv,s.lv+1);z.t=[ox,oy];z.lvT=lv;z.zt=lv*LV;z.mode='drop'};
+ let told=false;
  return {grp,stks,
-  /* 누른 곳이 스티커(위에 붙은 것부터)이거나 반쯤 떼어 둔 스티커의 끝이면 잡음 */
+  /* 누른 곳이 떠 있는 스티커(12/28)·붙은 스티커(위에 붙은 것부터)이거나 반쯤 떼어 둔 스티커의 끝이면 잡음 */
   down(ray,proj,mx,my){const ry=toL(ray);let k=null,P=null;
+   /* (12/28 플슈님) 끝까지 떼어 떠 있는 스티커: 끌면 옮겨지고, 움직이지 않고 놓으면(한 번 누르기) 그 자리에 붙음 */
+   for(const s of stks){const z=s.fz;if(!z||z.mode!=='free')continue;const Pz=onPlane(ry,z.z+TV+Z0);if(!Pz||mAt(Pz[0]-z.o[0],Pz[1]-z.o[1],s.s.ch.indexOf(1))<=127)continue;
+    const Q=onPlane(ry,HF)||Pz;act=s;s.g=[Q[0]-z.o[0],Q[1]-z.o[1]];z.t=z.o.slice();z.mode='hold';z.tap=true;z.moved=false;z.p0=Q.slice();s.mode='hold';return true}
    for(const s of stks.slice().sort((a,b)=>b.lv-a.lv)){if(s.fz)continue;const Pz=onPlane(ry,topZ(s));if(Pz&&mAt(Pz[0]-s.off[0],Pz[1]-s.off[1],s.s.ch.indexOf(1))>127){k=s;P=Pz;break}}
    if(!k)for(const s of stks){if(!s.on||s.fz)continue;const p=proj(hand(s).applyMatrix4(grp.matrixWorld));if(p&&Math.hypot(p[0]-mx,p[1]-my)<44){k=s;P=onPlane(ry,topZ(s));break}}
    if(!k||!P)return false;act=k;P0=P;k.g=[P[0]-k.off[0],P[1]-k.off[1]];
@@ -4231,18 +4241,18 @@ function tb3Build(TH,R,L,G,img,par,U){
    k.n0=n0;k.D=[0,0];k.D0=[0,0];k.mode='wait';return true},
   /* 끄는 중: 처음 0.8mm 움직일 때 정함 — 가장자리 쪽을 눌러 안쪽으로 끌면 접어 떼기, 그 밖(가운데를 누르거나 바깥으로 끌기)은 바로 떼어 들기 */
   move(ray){if(!act)return;const k=act,ry=toL(ray);
-   if(k.fz){const Q=onPlane(ry,HF);if(Q)k.fz.t=[Q[0]-k.g[0],Q[1]-k.g[1]];return}
+   if(k.fz){const Q=onPlane(ry,HF),z=k.fz;if(!Q)return;if(z.tap&&!z.moved){if(Math.hypot(Q[0]-z.p0[0],Q[1]-z.p0[1])<0.6)return;z.moved=true}z.t=[Q[0]-k.g[0],Q[1]-k.g[1]];return}
    const P=onPlane(ry,topZ(k));if(!P)return;k.D=[k.D0[0]+P[0]-P0[0],k.D0[1]+P[1]-P0[1]];const dl=Math.hypot(k.D[0],k.D[1]);
    if(k.mode==='wait'){if(dl<0.8)return;k.mode='peel';k.on=true;k.cur={n:k.n0.clone(),f:smax(k,k.n0)+0.05,r:0.35};k.u.act.value=1}
    /* (12/28 플슈님) 끝까지 떼어야 판에서 떨어짐 — 예전엔 58%쯤 떼면 떨어졌음 */
-   if(k.mode==='peel'){k.tg=solve(k,k.D);const n=k.tg.n,lo=smin(k,n),w=smax(k,n)-lo;if(!k.tg.soft&&k.tg.f-lo<Math.min(0.25,0.01*w))pick(k,ry)}},
-  /* 놓기: 든 스티커는 판 안이면 그 자리에(판 밖으로 안 나가게 맞춤, 겹치면 위 층), 판 밖이면 원래 자리로. 반쯤 떼어 둔 것은 그대로(조금도 안 떼었으면 다시 붙음) */
+   if(k.mode==='peel'){k.tg=solve(k,k.D);const n=k.tg.n,lo=smin(k,n),w=smax(k,n)-lo;if(!k.tg.soft&&k.tg.f-lo<Math.min(0.25,0.01*w)){pick(k,ry);if(!told){told=true;toast('스티커를 떼어 냈어요 — 끌어서 옮기고, 붙일 곳에서 스티커를 한 번 누르면 붙어요')}}}},
+  /* 놓기(12/28 플슈님): 떼어 낸 스티커는 놓아도 붙지 않고 그 자리에 떠 있음(free). 떠 있는 스티커를 움직이지 않고 한 번 누르면 —
+     스티커 가운데가 판 위면 그 자리에 붙고(판 밖으로 안 나가게 맞춤, 겹치면 위 층), 판 밖이면 안내만. 반쯤 떼어 둔 것은 그대로(조금도 안 떼었으면 다시 붙음) */
   up(){if(!act)return;const k=act;act=null;
-   if(k.fz){const z=k.fz,gx=z.t[0]+k.g[0],gy=z.t[1]+k.g[1];
-    if(inSheet(gx,gy)){const b=k.bb,m=0.3;let ox=Math.max(-W2+m-b[0],Math.min(W2-m-b[2],z.t[0])),oy=Math.max(-H2+m-b[1],Math.min(H2-m-b[3],z.t[1]));if(b[2]-b[0]>SW-2*m)ox=z.t[0];if(b[3]-b[1]>SH-2*m)oy=z.t[1];
-     let lv=0;for(const s of stks)if(s!==k&&!s.fz&&ovl(k,ox,oy,s))lv=Math.max(lv,s.lv+1);z.t=[ox,oy];z.lvT=lv;z.zt=lv*LV;z.mode='drop'}
-    else{z.t=[0,0];z.lvT=0;z.zt=0;z.mode='home'}
-    k.mode=null;return}
+   if(k.fz){const z=k.fz;
+    if(z.tap&&!z.moved){const cx=(k.bb[0]+k.bb[2])/2+z.t[0],cy=(k.bb[1]+k.bb[3])/2+z.t[1];if(inSheet(cx,cy))stickAt(k);else{z.mode='free';toast('판 위로 옮긴 다음 스티커를 한 번 누르면 붙어요')}}
+    else z.mode='free';
+    z.tap=false;k.mode=null;return}
    if(k.mode==='wait'){k.mode=null;return}
    k.mode=null;if(k.tg&&k.tg.soft)k.tg={n:k.tg.n.clone(),f:smax(k,k.tg.n)+0.3,r:0.35,back:true};else if(k.tg&&k.tg.f>=smax(k,k.tg.n))k.tg.back=true},
   /* ↺ 다시 붙이기: 반쯤 떼어 둔 것은 다시 붙이고, 옮겨 붙인 것·들고 있던 것은 들어서 원래 자리로 */
@@ -4262,8 +4272,8 @@ function tb3Build(TH,R,L,G,img,par,U){
      z.o[0]+=(z.t[0]-z.o[0])*ka;z.o[1]+=(z.t[1]-z.o[1])*ka;let zt=z.zt;if(z.mode==='home'){const d=Math.hypot(z.t[0]-z.o[0],z.t[1]-z.o[1]);zt=Math.min(HF*0.8,d*0.35)}
      z.z+=(zt-z.z)*kz;z.fr+=(z.frT-z.fr)*kf;k.u.offF.value.set(z.o[0],z.o[1]);k.u.lift.value=z.z;k.u.fr.value=z.fr;
      const d=Math.abs(z.t[0]-z.o[0])+Math.abs(z.t[1]-z.o[1])+Math.abs(zt-z.z)+Math.abs(z.frT-z.fr);
-     if(z.mode!=='hold'&&d<0.02){/* 내려앉음 → 그 자리에 붙음 */k.off=z.t.slice();k.lv=z.lvT;k.fz=null;k.on=false;k.tg=null;k.u.act.value=0;k.u.fr.value=0;k.u.lift.value=0;setOff(k);mv=true}
-     else if(d>0.002||z.mode!=='hold')mv=true;continue}
+     if(z.mode!=='hold'&&z.mode!=='free'&&d<0.02){/* 내려앉음 → 그 자리에 붙음 */k.off=z.t.slice();k.lv=z.lvT;k.fz=null;k.on=false;k.tg=null;k.u.act.value=0;k.u.fr.value=0;k.u.lift.value=0;setOff(k);mv=true}
+     else if(d>0.002||(z.mode!=='hold'&&z.mode!=='free'))mv=true;continue}
     if(!k.on||!k.tg)continue;const c=k.cur,g=k.tg;
     c.n.lerp(g.n,a).normalize();c.f+=(g.f-c.f)*a;c.r+=(g.r-c.r)*a;
     const d=Math.abs(g.f-c.f)+c.n.distanceTo(g.n)*10+Math.abs(g.r-c.r);if(d>0.002)mv=true;
@@ -4569,7 +4579,7 @@ async function show3D(){
   /* 화이트 강조: 그림을 옅게 하고 화이트를 파랗게 — 재질 값만 바꿈 */
   setWhite:on=>{if(!roomCtl)return;for(const m of roomCtl.colM){m.transparent=on;m.opacity=on?0.18:1;m.alphaTest=on?0.05:0.5;m.depthWrite=!on;m.needsUpdate=true}for(const m of roomCtl.whM)m.color.set(on?0x288cff:0xf6f6f4);dirty=true}};
  T3.ro.observe(host);size2();if(roomCtl&&S.w3d)T3.setWhite(true);
- host.insertAdjacentHTML('beforeend',bg3HTML()+(TBK3?'<div class="v3hint">스티커 가장자리를 잡고 안쪽으로 끌어 떼어 보세요 · 끝까지 떼면 떨어져요 · 판 위에 놓으면 그 자리에 붙고, 판 밖에 놓으면 제자리로 · 빈 곳을 끌면 돌려 봐요</div>':''));
+ host.insertAdjacentHTML('beforeend',bg3HTML()+(TBK3?'<div class="v3hint">가장자리를 잡고 끝까지 떼면 떠요 · 끌어서 옮기고, 붙일 곳에서 한 번 누르면 붙어요 · 빈 곳을 끌면 돌려 봐요</div>':''));
  {const pal=host.querySelector('.v3bg');pal.addEventListener('click',e=>{const b=e.target.closest('[data-bg3]');if(!b)return;bg3Set(b.dataset.bg3);pal.querySelectorAll('[data-bg3]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));studio.setBg(b.dataset.bg3);dirty=true})}
  const tbHint=()=>{const h=host.querySelector('.v3hint');if(h)h.classList.add('off')};
  const el=R.domElement;let drag=null,grab=null,peel=false;
