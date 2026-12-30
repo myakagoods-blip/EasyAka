@@ -778,7 +778,7 @@ function findHoles(img,v){const {w,h}=img,A=img.data.data;let f=1;while(Math.cei
  if(f===1)for(let i=0,j=3;i<N;i++,j+=4)al[i]=A[j];else for(let y=0;y<h;y++){const ro=((y/f)|0)*W;for(let x=0;x<w;x++){const a=A[(y*w+x)*4+3],k=ro+((x/f)|0);if(a<al[k])al[k]=a}}
  const B2=new Uint8Array(N),B1=new Uint8Array(N);for(let i=0;i<N;i++){const a=al[i];if(a>=OPQ)B2[i]=1;if(a>=128)B1[i]=1}
  const F2=fillHoles(B2,W,H),F1=fillHoles(B1,W,H),M=new Uint8Array(N);let any=0;for(let i=0;i<N;i++){const a=al[i];if((a<128&&F2[i])||(a<26&&F1[i])){M[i]=1;any=1}}
- if(!any)return [];const Lb=label4(M,W,H),minN=f===1?4:1,hs=new Array(Lb.n+1).fill(null),{ds,dw,dh}=v;
+ if(!any)return [];/* (12/30 플슈님, 1228-06 화겐) 1픽셀 폭 실금(얼굴과 선 사이 등)이 대각선으로 이어진 조각(하나하나 4점 미만)이라 빨간 표시에서 빠지던 것 → 대각선도 이어서 한 덩어리로 */const Lb=label8(M,W,H),minN=f===1?4:1,hs=new Array(Lb.n+1).fill(null),{ds,dw,dh}=v;
  for(let k=1;k<=Lb.n;k++)if(Lb.sizes[k]>=minN)hs[k]={n:Lb.sizes[k]*f*f,x0:1e9,y0:1e9,x1:-1,y1:-1,cells:new Set()};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const q=hs[Lb.lab[y*W+x]];if(!q)continue;const sx=x*f,sy=y*f;if(sx<q.x0)q.x0=sx;if(sx>q.x1)q.x1=sx;if(sy<q.y0)q.y0=sy;if(sy>q.y1)q.y1=sy;
   const cy0=Math.min(dh-1,(sy*ds)|0),cy1=Math.min(dh-1,((sy+f-1)*ds)|0),cx0=Math.min(dw-1,(sx*ds)|0),cx1=Math.min(dw-1,((sx+f-1)*ds)|0);for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++)q.cells.add(cy*dw+cx)}
@@ -800,9 +800,9 @@ function buildViews(img){
  const solid=new Uint8Array(n);for(let k=0;k<n;k++){const t=cO[k]+cS[k]+cT[k]||1;solid[k]=cO[k]/t>=0.9?1:0}
  const insideM=fillHoles(art,dw,dh);
  /* 붓이 칠해지는 곳: 그림 바깥·옅은 가장자리에는 칠해지지 않게(화이트가 그림 밖으로 절대 안 나가게).
-    단, 진한 선(불투명도 50% 이상)에 둘러싸인 뚫린 곳은 바깥 테두리 1mm 안이어도 칠해짐 — 선 밖으로는 화이트가 못 나가므로 (플슈님 12/29: 테두리 가까운 빈 곳을 통으로 채워도 선 안쪽에 투명한 띠가 남았음) */const pxmm=300/25.4*ds,half=new Uint8Array(n);for(let k=0;k<n;k++){const t=cO[k]+cS[k]+cT[k]||1;half[k]=sA[k]/t>=127.5?1:0}const ih=fillHoles(half,dw,dh),bS=outerBand(insideM,dw,dh,Math.max(2,Math.ceil(0.3*pxmm))),bB=outerBand(insideM,dw,dh,Math.max(4,Math.ceil(1*pxmm))),paintOK=new Uint8Array(n);for(let k=0;k<n;k++)paintOK[k]=insideM[k]&&(!bB[k]||(ih[k]&&!half[k]))?1:0;
+    단, 진한 선(불투명도 50% 이상)에 둘러싸인 뚫린 곳은 바깥 테두리 1mm 안이어도 칠해짐 — 선 밖으로는 화이트가 못 나가므로 (플슈님 12/29: 테두리 가까운 빈 곳을 통으로 채워도 선 안쪽에 투명한 띠가 남았음) */const pxmm=300/25.4*ds,half=new Uint8Array(n);for(let k=0;k<n;k++){const t=cO[k]+cS[k]+cT[k]||1;half[k]=sA[k]/t>=127.5?1:0}const ih=fillHoles(half,dw,dh),bS=outerBand(insideM,dw,dh,Math.max(2,Math.ceil(0.3*pxmm))),bB=outerBand(insideM,dw,dh,Math.max(4,Math.ceil(1*pxmm))),paintOK=new Uint8Array(n);for(let k=0;k<n;k++)paintOK[k]=insideM[k]&&(!bB[k]||ih[k])?1:0;/* (12/30) 띠 안의 진한 칸(50% 이상)도 칠해짐 — 그 안의 실금을 붓으로 메우게. 화이트는 진한 선에 둘러싸인 덜 불투명한 점에만 들어가서 그림 밖으로 안 나감(whiteLoops) */
  /* 안쪽에 뚫린 화이트는 빨갛게 — 화이트가 빠지는 자리. 붓·통으로 채우면 흰색으로 덮임 */
- const holes=findHoles(img,{ds,dw,dh});for(const q of holes)for(const k of q.cells){solid[k]=0;/* 구멍이 있는 칸은 붓으로 칠할 수 있게 */const o=k*4;DR[o]=235;DR[o+1]=40;DR[o+2]=40;DR[o+3]=255}
+ const holes=findHoles(img,{ds,dw,dh});for(const q of holes)for(const k of q.cells){solid[k]=0;/* 구멍이 있는 칸은 붓으로 칠할 수 있게 — (12/30) 원본 크기에서 진한 선에 둘러싸인 구멍이라 테두리 1mm 안이어도 칠해짐(화이트는 그림 밖으로 안 나감, whiteLoops에서 막음) */paintOK[k]=1;const o=k*4;DR[o]=235;DR[o+1]=40;DR[o+2]=40;DR[o+3]=255}
  lrc.putImageData(idr,0,0);
  if(!img.paint||img.paint.length!==n){img.paint=new Uint8Array(n);img.pundo=[];img.pver=(img.pver||0)+1}
  img.view={ds,dw,dh,left:L,leftR:LR,transp:T,art,solid,inside:insideM,paintOK,holes,av:AV,so:SO};whiteViewFill(img,img.view);return img.view;
@@ -910,7 +910,11 @@ function whiteLoops(img,W,H,o){
     이제 그림이 보이는 범위(그 안의 빈 곳 포함) 안이면 칠한 곳 모두 반영. 그림 바깥으로는 넘어가지 않음.
     바깥 테두리 1mm 띠(bandB)에는 원래 안 넣지만, 진한 선(50% 이상)에 둘러싸인 빈 곳(sh2)은 띠 안이어도 넣음 — 선 바깥으로는 화이트가 안 나감 (12/29) */
  if(o.paint){const pm=o.paint.pm,v0=o.paint.v0,vis=new Uint8Array(fw*fh);for(let i=0;i<vis.length;i++)vis[i]=v[i]>8.5?1:0;const sh=fillHoles(vis,fw,fh),band=outerBand(sh,fw,fh,Math.max(3,Math.ceil(0.3/sx))),bandB=outerBand(sh,fw,fh,Math.max(6,Math.ceil(1/sx))),half=new Uint8Array(fw*fh);for(let i=0;i<half.length;i++)half[i]=v[i]>=127.5?1:0;const sh2=fillHoles(half,fw,fh);let any=false;
-  for(let y=0;y<fhI;y++){const dy=Math.min(v0.dh-1,Math.floor((img.bb.y0+(y+0.5)/fhI*img.bb.h)*v0.ds));for(let x=0;x<fwI;x++){const i=(y+pad)*fw+x+pad;if(!sh[i]||(bandB[i]&&!(sh2[i]&&!half[i]))||v[i]>=255)continue;const dx=Math.min(v0.dw-1,Math.floor((img.bb.x0+(x+0.5)/fwI*img.bb.w)*v0.ds));if(pm[dy*v0.dw+dx]){if(!any){vB=v.slice();pmF=new Uint8Array(fw*fh);any=true}v[i]=255;pmF[i]=1}}}}
+  for(let y=0;y<fhI;y++){const dy=Math.min(v0.dh-1,Math.floor((img.bb.y0+(y+0.5)/fhI*img.bb.h)*v0.ds));for(let x=0;x<fwI;x++){const i=(y+pad)*fw+x+pad;if(!sh[i]||(bandB[i]&&!(sh2[i]&&!half[i]))||v[i]>=255)continue;const dx=Math.min(v0.dw-1,Math.floor((img.bb.x0+(x+0.5)/fwI*img.bb.w)*v0.ds));if(pm[dy*v0.dw+dx]){if(!any){vB=v.slice();pmF=new Uint8Array(fw*fh);any=true}v[i]=255;pmF[i]=1}}}
+  /* (12/30 플슈님, 1228-06 화겐·화센) 칠한 곳에서 0.25mm 안의 덜 불투명한 점(50% 미만)도 같이 채움 — 진한 선(50% 이상)에 둘러싸인 곳 안, 덜 불투명한 점끼리 이어진 곳만(선을 넘어가지 않음).
+     칠하는 칸(약 0.09mm)보다 화이트 칸(0.05mm)이 촘촘해서, 빈틈 가장자리의 반투명 점·아주 작은 구멍이 칠한 곳에서 빠지면 거기서 화이트가 0.1mm씩 물러나 얇은 틈이 남았음 */
+  if(any){const r=Math.max(2,Math.ceil(0.25/sx)),N=fw*fh,dd=new Int16Array(N).fill(-1),qu=new Int32Array(N);let qh=0,qt=0;for(let i=0;i<N;i++)if(pmF[i]){dd[i]=0;qu[qt++]=i}
+   while(qh<qt){const i=qu[qh++],d=dd[i];if(d>=r)continue;const x=i%fw;for(const j of [x>0?i-1:-1,x<fw-1?i+1:-1,i-fw,i+fw]){if(j<0||j>=N||dd[j]>=0)continue;dd[j]=d+1;if(vB[j]>=127.5||!sh2[j])continue;qu[qt++]=j;v[j]=255;pmF[j]=1}}}}
  /* 내부 타공 둘레는 비움 */
  for(const CL of clipList(o.clip)){const hx=CL.x/sx+pad-0.5,hy=CL.y/sy+pad-0.5,cr=clipExt(CL)/sx;for(let y=Math.max(0,Math.floor(hy-cr-2));y<=Math.min(fh-1,Math.ceil(hy+cr+2));y++)for(let x=Math.max(0,Math.floor(hx-cr-2));x<=Math.min(fw-1,Math.ceil(hx+cr+2));x++){const k=clipSD(CL,(x-pad+0.5)*sx,(y-pad+0.5)*sy)/sx+0.5;if(k<1){const m=k<0?0:k;v[y*fw+x]*=m;if(vB)vB[y*fw+x]*=m}}}
  const ins=o.inset/sx,field=vv=>{const f=insetField(vv,fw,fh,lvl,ins);if(o.soft){const f2=insetField(vv,fw,fh,o.soft.lvl,ins+o.soft.extra/sx);for(let i=0;i<f.length;i++)if(f2[i]>f[i])f[i]=f2[i]}return f};
@@ -1028,6 +1032,12 @@ function fillHolesSel(m,w,h,maxA){const o=fillHoles(m,w,h);if(maxA===Infinity)re
 function label4(m,w,h){const lab=new Int32Array(w*h),st=new Int32Array(w*h),sizes=[0];let n=0;
  for(let i=0;i<m.length;i++){if(!m[i]||lab[i])continue;n++;let sp=0,cnt=0;st[sp++]=i;lab[i]=n;
   while(sp){const k=st[--sp],x=k%w;cnt++;if(x>0&&m[k-1]&&!lab[k-1]){lab[k-1]=n;st[sp++]=k-1}if(x<w-1&&m[k+1]&&!lab[k+1]){lab[k+1]=n;st[sp++]=k+1}if(k>=w&&m[k-w]&&!lab[k-w]){lab[k-w]=n;st[sp++]=k-w}if(k<w*(h-1)&&m[k+w]&&!lab[k+w]){lab[k+w]=n;st[sp++]=k+w}}
+  sizes.push(cnt)}
+ return {lab,n,sizes}}
+/* 8방향(대각선 포함)으로 이어진 덩어리 — 뚫린 곳 묶기용(12/30): 1픽셀 폭 실금이 대각선으로 이어져도 한 덩어리로 봄 */
+function label8(m,w,h){const lab=new Int32Array(w*h),st=new Int32Array(w*h),sizes=[0];let n=0;
+ for(let i=0;i<m.length;i++){if(!m[i]||lab[i])continue;n++;let sp=0,cnt=0;st[sp++]=i;lab[i]=n;
+  while(sp){const k=st[--sp],x=k%w,y=(k/w)|0;cnt++;for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;for(let dx=-1;dx<=1;dx++){const xx=x+dx;if((!dx&&!dy)||xx<0||xx>=w)continue;const j=yy*w+xx;if(m[j]&&!lab[j]){lab[j]=n;st[sp++]=j}}}}
   sizes.push(cnt)}
  return {lab,n,sizes}}
 function capsule(m,w,h,a,b,r){const x0=Math.max(0,Math.floor(Math.min(a[0],b[0])-r-1)),x1=Math.min(w-1,Math.ceil(Math.max(a[0],b[0])+r+1)),y0=Math.max(0,Math.floor(Math.min(a[1],b[1])-r-1)),y1=Math.min(h-1,Math.ceil(Math.max(a[1],b[1])+r+1));
@@ -2436,7 +2446,7 @@ function setupPaint(img,fr,s){const v=img.view,{dw,dh}=v;fr.style.cursor=S.tool=
    pushUndo(img);for(const q of hit)for(const k of q.cells){img.paint[k]=1;const cx=k%dw;for(const j of [cx>0?k-1:-1,cx<dw-1?k+1:-1,k-dw,k+dw])if(j>=0&&j<dw*dh&&!v.solid[j]&&v.inside[j])img.paint[j]=1}
    paintRedraw(img);paintCommit(img);toast(`상자 안의 빈 곳 ${hit.length}개를 채웠어요 (되돌리기: Ctrl+Z)`)};return}
  const R={S:2,M:5,L:12}[S.bsize]||5,val=S.tool==='erase'?0:1;let on=false,last=null,changed=false;
- const dab=(x,y)=>{for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){if(i*i+j*j>R*R)continue;const X=x+i,Y=y+j;if(X<0||Y<0||X>=dw||Y>=dh)continue;const k=Y*dw+X;if(val&&(!(v.paintOK||v.inside)[k]||v.solid[k]))continue;if(img.paint[k]!==val){img.paint[k]=val;changed=true}}};
+ const dab=(x,y)=>{for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){if(i*i+j*j>R*R)continue;const X=x+i,Y=y+j;if(X<0||Y<0||X>=dw||Y>=dh)continue;const k=Y*dw+X;if(val&&!(v.paintOK||v.inside)[k])continue;/* (12/30) 거의 불투명한 칸(solid)도 칠함 — 칸 안의 1픽셀 실금·반투명 점이 화이트에서 빠지지 않게 */if(img.paint[k]!==val){img.paint[k]=val;changed=true}}};
  const line=(a,b)=>{const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/Math.max(1,R/2)));for(let t=0;t<=n;t++)dab(Math.round(a[0]+(b[0]-a[0])*t/n),Math.round(a[1]+(b[1]-a[1])*t/n))};
  const cur=document.createElement('div');cur.className='bcur'+(val?'':' er');const dia=Math.max(4,(2*R+1)*s);cur.style.width=cur.style.height=dia+'px';fr.appendChild(cur);
  const mv=ev=>{const r=fr.getBoundingClientRect();cur.style.display='block';cur.style.left=(ev.clientX-r.left)+'px';cur.style.top=(ev.clientY-r.top)+'px'};
@@ -2873,6 +2883,7 @@ function refresh4(){const d=$('#det'),sc=d?d.scrollTop:0,L=S.selRoom?null:getLin
 view.addEventListener('click',e=>{if(S.step!==4)return;
  {const df=e.target.closest('[data-dfront]');if(df){S.dioFront=df.dataset.dfront==='1';drawDio();return}}
  {const wx=e.target.closest('[data-rwx]');if(wx){const [pid,k]=wx.dataset.rwx.split(':'),P=getProd(+pid);if(P){const a=roomOf(P).a[k];if(a)a.wh=null;render()}return}
+  const rq=e.target.closest('[data-rqr]');if(rq){const P=curRoomP();if(P){delete roomOf(P).qr;render();toast('조립방법 QR을 자동 자리로 되돌렸어요')}return}
   const ra=e.target.closest('[data-rauto]');if(ra){const P=curRoomP();if(P){const D=roomOf(P);if(ra.dataset.rauto==='all')D.pos={};else delete D.pos[+ra.dataset.rauto];refresh4()}return}
   const rm=e.target.closest('[data-room]');if(rm){S.selRoom=+rm.dataset.room;/* 왼쪽 목록에서 고를 때는 보던 화면(스탠드 배치·판·3D)을 그대로, "판 보기" 단추는 판으로 */if(rm.dataset.rv||!['rarr','room','3d'].includes(S.view))S.view=rm.dataset.rv||'room';render();return}
   const rf=e.target.closest('[data-rface]');if(rf){S.rface=rf.dataset.rface;render();return}
@@ -3263,8 +3274,9 @@ const ROOMS={"one":{"nm":"원룸","W":130.735,"H":176.154,"Wstd":130.735,"rad":2
 ROOMS.two.Wmax=280;/* (12/23 플슈님) 투룸 판은 천장 스탠드까지 같이 넣으려고 가로를 최대 280mm까지 넓혀도 됨 */
 /* (12/30 플슈님) 투룸 판 가로는 정해진 크기(243·267mm)로 맞추지 않고 내용에 맞춰 줄임 — 세로는 그대로.
    오른쪽 끝 = 판 조각 오른쪽 끝(천장)에서 왼쪽 여백과 같은 만큼, 스탠드가 더 나오면 스탠드 칼선에서 1.5mm(예전 규칙).
-   조립방법 QR은 오른쪽 끝 대신 아래쪽: 바닥 판 아래, 문고정 파츠 오른쪽 빈 곳(칼선에서 2mm 넘게 띄움) */
-{const R=ROOMS.two;let a=1e9,b=-1e9;for(const c of R.cut)for(const q of [c[1],...c[2].flatMap(g=>g.slice(1))]){a=Math.min(a,q[0]);b=Math.max(b,q[0])}R.trim={ml:a,T:b,qr:[102.44,123.61]}}/* QR 그림 안 글씨·코드(흰 여백 뺀 부분)가 바닥 판 아래끝(121.42)과 판 아래끝 사이 세로 가운데, 문고정 파츠와 바닥 경첩 사이 가로 가운데 */
+   조립방법 QR(12/30 오후 플슈님 "가능하면 오른쪽, 어려우면 끌어서 옮기게"): 스탠드를 다 놓은 뒤 판을 넓히지 않고 오른쪽(xr 오른쪽) 빈 곳에 — 없으면 바닥 판 아래(qr).
+   판 보기에서 QR을 끌어 옮기면 그 자리(D.qr)에 고정하고 스탠드는 QR을 피해서 다시 놓음 */
+{const R=ROOMS.two;let a=1e9,b=-1e9;for(const c of R.cut)for(const q of [c[1],...c[2].flatMap(g=>g.slice(1))]){a=Math.min(a,q[0]);b=Math.max(b,q[0])}R.trim={ml:a,T:b,qr:[102.44,123.61],xr:157.2}}/* QR 그림 안 글씨·코드(흰 여백 뺀 부분)가 바닥 판 아래끝(121.42)과 판 아래끝 사이 세로 가운데, 문고정 파츠와 바닥 경첩 사이 가로 가운데 */
 /* ================= 룸 (원룸·투룸) =================
    한 판에 벽 3장·천장·바닥·문(·문고정 파츠)을 같이 찍고, 손으로 뜯어 ㄷ자 홈과 촉을 끼워 조립하는 상품 (일괄 접합 3T = 1.5T×2, 인쇄는 가운데).
    판 칼선·그림 칸은 실제 작업파일(1123-11 원룸, 1123-13·1124-08 투룸) 그대로.
@@ -3560,6 +3572,21 @@ function rnLabels(R,W,qr,placed,its){const c=RN.c,rects=[];for(const d of Object
   else{p.lab=null;nol.push(it.lab)}});
  return nol}
 /* 네모 방식 결과(res0: 판 너비 W0·QR qr0)에서 못 넣은 천장 스탠드가 있을 때. 더 많이 넣으면 그 배치(판은 그만큼 들어가는 가장 좁은 너비), 아니면 null */
+/* (12/30 플슈님) 투룸 조립방법 QR: 스탠드를 다 놓은 뒤, 판 가로(W)를 넓히지 않고 오른쪽(R.trim.xr 오른쪽) 빈 곳을 찾음.
+   판 조각·놓은 스탠드에서 1.5mm, 이름표에서 1mm, 판 끝에서 1.5mm 띄움. 가장 오른쪽(2mm 안)에서 위 모서리 → 아래 모서리 → 그 밖(위쪽부터) 순서. 없으면 null */
+function rnQrRight(R,W,placed,its,q){const c=RN.c,rects=[],itOf=id=>its.find(i=>i.L.id===id);
+ for(const d of Object.values(R.P))rects.push(rnEx(rnLabBox(d.nm,d.b[0]+d.b[2]/2,d.ly,1),1));for(const e of R.extra||[])rects.push(rnEx(rnLabBox(e.t,e.x,e.y,1),1));for(const b of R.block||[])rects.push(rnEx(b,RN.gap));
+ for(const p of placed){const it=itOf(p.lid);if(it&&p.lab!==null){const l=p.lab||{x:p.x,y:p.y-0.7};rects.push(rnEx(rnLabBox(it.lab,l.x,l.y,0),1))}}
+ const g=rnTpl(R,W,rects,RN.gap,RN.edge);for(const p of placed){const it=itOf(p.lid);if(it&&it.G)rnStamp(g,rnMask(it,p.rot,RN.gap),Math.round(p.x/c),Math.round(p.y/c))}
+ const {nx,ny,run}=g,qw=Math.ceil(q.w/c),qh=Math.ceil(q.h/c),xmin=Math.floor(R.trim.xr/c),fits=(X,Y)=>{for(let j=0;j<qh;j++)if(run[(Y+j)*nx+X]<qw)return false;return true};
+ let X0=-1;const cand=[];for(let X=nx-qw;X>=xmin;X--){if(X0>=0&&X<X0-4)break;for(let Y=0;Y+qh<=ny;Y++)if(fits(X,Y)){if(X0<0)X0=X;cand.push([X,Y])}}
+ if(!cand.length)return null;const top=Math.ceil(RN.edge/c)+1,bot=ny-Math.ceil(RN.edge/c)-1-qh,sc=([X,Y])=>(Y<=top?2:Y>=bot?1:0)*1e6+X*100-Y;
+ cand.sort((a,b)=>sc(b)-sc(a));const [X,Y]=cand[0];return {x:X*c,y:Y*c,w:q.w,h:q.h}}
+/* 판 보기에서 끌어 옮긴 QR 자리 저장 — 판 조각·판 이름표와 1.5mm 넘게 떨어진 곳만(스탠드와 겹치는 곳은 괜찮음: 스탠드가 QR을 피해서 다시 놓임) */
+function roomQrSet(P,pos){const R=roomR(P),q=R.qr,c=RN.c,Wm=R.Wmax||R.W,rects=[];for(const d of Object.values(R.P))rects.push(rnEx(rnLabBox(d.nm,d.b[0]+d.b[2]/2,d.ly,1),1));for(const e of R.extra||[])rects.push(rnEx(rnLabBox(e.t,e.x,e.y,1),1));
+ const g=rnTpl(R,Wm,rects,RN.gap,RN.edge),x0=Math.floor(pos.x/c),y0=Math.floor(pos.y/c),x1=Math.ceil((pos.x+q.w)/c),y1=Math.ceil((pos.y+q.h)/c);
+ for(let y=Math.max(0,y0);y<Math.min(g.ny,y1);y++)for(let x=Math.max(0,x0);x<Math.min(g.nx,x1);x++)if(g.occ[y*g.nx+x])return {ok:false,msg:'판 조각이나 판 이름표와 너무 가까워요 — 칼선에서 1.5mm 넘게 떨어진 빈 곳에 놓아 주세요'};
+ roomOf(P).qr={x:Math.round(pos.x*10)/10,y:Math.round(pos.y*10)/10};return {ok:true}}
 /* wmin(12/30, 투룸): 네모 방식 결과보다 판 가로를 줄일 수 있는지만 봄 — 같은 수 이상 넣고, 판은 W0보다 2mm 이상 좁게, 이름표는 하나도 빠지면 안 됨. 아니면 null */
 function rnPack(R,fl,ce,res0,W0,qr0,wmin){const q=R.qr,all=[...fl,...ce],need0=res0.un.length;
  const okFl=r=>!r.un.some(i=>i.role!=='ceil'),better=(a,b)=>a.un.length<b.un.length||(a.un.length===b.un.length&&(a.rots<b.rots||(a.rots===b.rots&&a.mx<b.mx-1e-6)));
@@ -3587,7 +3614,7 @@ function rnPack(R,fl,ce,res0,W0,qr0,wmin){const q=R.qr,all=[...fl,...ce],need0=r
  return {res:{placed:L.placed,un:L.pk.r.un,rots:L.pk.r.rots},W:pw,qr:L.pk.qc,nol:L.nol}}
 /* ---- 판 배치: 천장 스탠드를 뺀 모든 스탠드는 꼭 판에 넣음(자리가 모자라면 판을 오른쪽으로 넓힘). 천장 스탠드는 표준 너비 안에 자리가 있을 때만 ---- */
 const _rpk=new Map();
-function roomPack(R,its){const key=R.key+'|'+its.map(i=>i.L.id+i.role+(i.bb?i.bb.map(v=>v.toFixed(1)).join(','):'x')).join(';');const hitm=_rpk.get(key);if(hitm)return hitm;
+function roomPack(R,its,mq0){const mq=R.trim&&mq0&&isFinite(mq0.x)&&isFinite(mq0.y)?mq0:null,key=R.key+'|'+its.map(i=>i.L.id+i.role+(i.bb?i.bb.map(v=>v.toFixed(1)).join(','):'x')).join(';')+'|'+(mq?mq.x+','+mq.y:'');const hitm=_rpk.get(key);if(hitm)return hitm;
  /* (12/30 플슈님) 투룸(R.trim): W0 = 판 조각 오른쪽 끝 + 왼쪽 여백(약 242mm). 정해진 규격으로 올리지 않고(snap 없음) 마지막에 내용에 맞춰 자름 */
  const LH=3.2,gap=1.5,TR=R.trim,W0=TR?TR.T+TR.ml:R.W,FAR=W0+400,fl=its.filter(i=>i.bb&&i.role!=='ceil'),ce=its.filter(i=>i.bb&&i.role==='ceil');
  const snap=TR?(W=>Math.max(W0,W)):(W=>W<=W0+1e-6?W0:W<=R.Wstd+1e-6?R.Wstd:Math.ceil(W));
@@ -3611,7 +3638,7 @@ function roomPack(R,its){const key=R.key+'|'+its.map(i=>i.L.id+i.role+(i.bb?i.bb
  let res,W,qr;const q=R.qr;
  const xT=Math.max(...R.areas.map(a=>a[0])),blk=c=>[c.x-gap,c.y-gap,c.x+c.w+gap,c.y+c.h+gap],br=Wc=>({x:Wc-3.09-q.w,y:R.H-2.97-q.h,w:q.w,h:q.h}),tr=Wc=>({x:Wc-3.09-q.w,y:3,w:q.w,h:q.h});
  if(q.fix){const base=flOnly();W=snap(base?base.W:W0);res=withCeil(W,[],base||run([],()=>FAR));qr={x:q.fix[0],y:q.fix[1],w:q.w,h:q.h}}
- else if(TR){/* 투룸: QR은 바닥 판 아래 고정 — 스탠드 칸과 겹치지 않음 */qr={x:TR.qr[0],y:TR.qr[1],w:q.w,h:q.h};const base=flOnly([blk(qr)]);W=snap(base?base.W:W0);res=withCeil(W,[blk(qr)],base||run([],()=>FAR,[blk(qr)]))}
+ else if(TR){/* 투룸: QR은 바닥 판 아래(스탠드 칸과 겹치지 않음)에 두고 스탠드를 놓은 뒤 오른쪽 빈 곳을 찾음. 직접 옮긴 자리(mq)면 그 자리 — 스탠드가 피해 감 */qr=mq?{x:mq.x,y:mq.y,w:q.w,h:q.h}:{x:TR.qr[0],y:TR.qr[1],w:q.w,h:q.h};const base=flOnly([blk(qr)]);W=snap(base?base.W:W0);res=withCeil(W,[blk(qr)],base||run([],()=>FAR,[blk(qr)]))}
  else{
   /* 1) 기본 판 그대로: QR은 오른쪽 아래(작업파일 자리) */
   const c1=br(W0),r1=flOnly([blk(c1)]);
@@ -3633,17 +3660,19 @@ function roomPack(R,its){const key=R.key+'|'+its.map(i=>i.L.id+i.role+(i.bb?i.bb
  let shape=false,nol=[];if(ce.length&&res.un.some(i=>i.role==='ceil')){try{const r2=rnPack(R,fl,ce,res,W,qr);if(r2){res=r2.res;W=r2.W;qr=r2.qr;shape=true;nol=r2.nol}}catch(e){console.warn('rnPack',e)}}
  /* (12/30) 투룸: 판 가로를 내용에 맞춰 자름 — 판 조각(천장) 끝 + 왼쪽 여백, 스탠드 칼선 + 1.5mm, 스탠드 이름표 + 0.6mm 중 가장 오른쪽 (0.1mm 단위로 올림).
     네모 방식으로 놓았을 때 스탠드가 판 조각보다 오른쪽으로 나오면, 칼선 모양대로 맞물려 놓아 2mm 이상 좁아지는지도 봄(이름표가 모두 들어갈 때만) */
- if(TR){const trimW=rs=>{let r=W0;for(const p of rs.placed){r=Math.max(r,p.x+p.w+RN.edge);const it=its.find(i=>i.L.id===p.lid);if(it&&p.lab!==null){const l=p.lab||{x:p.x,y:p.y-0.7};r=Math.max(r,rnLabBox(it.lab,l.x,l.y,0)[2]+0.6)}}return Math.ceil(r*10-1e-6)/10};
-  W=trimW(res);
-  if(!shape&&res.placed.length&&W>W0+2){try{const r3=rnPack(R,fl,ce,res,W,qr,true);if(r3){const W3=trimW(r3.res);if(W3<=W-2+1e-6){res=r3.res;W=W3;qr=r3.qr;shape='narrow';nol=r3.nol}}}catch(e){console.warn('rnPack',e)}}}
- const out={placed:res.placed,un:res.un.map(i=>i.L.id),W,qr,shape,nol};if(_rpk.size>60)_rpk.clear();_rpk.set(key,out);return out}
+ let wBy='tpl',qrAt=TR?(mq?'manual':'floor'):'';
+ if(TR){const trimW=(rs,qc)=>{let r=W0,by='tpl';const up=(v,b)=>{if(v>r+1e-9){r=v;by=b}};if(qc)up(qc.x+qc.w+RN.edge,'qr');for(const p of rs.placed){up(p.x+p.w+RN.edge,'stand');const it=its.find(i=>i.L.id===p.lid);if(it&&p.lab!==null){const l=p.lab||{x:p.x,y:p.y-0.7};up(rnLabBox(it.lab,l.x,l.y,0)[2]+0.6,'stand')}}trimW.by=by;return Math.ceil(r*10-1e-6)/10};
+  W=trimW(res,qr);wBy=trimW.by;
+  if(!shape&&res.placed.length&&W>W0+2){try{const r3=rnPack(R,fl,ce,res,W,qr,true);if(r3){const W3=trimW(r3.res,r3.qr);if(W3<=W-2+1e-6){res=r3.res;W=W3;qr=r3.qr;shape='narrow';nol=r3.nol;wBy=trimW.by}}}catch(e){console.warn('rnPack',e)}}
+  /* 자동 자리: 판을 넓히지 않고 오른쪽 빈 곳에 */if(!mq){try{const q2=rnQrRight(R,W,res.placed,its,q);if(q2){qr=q2;qrAt='right'}}catch(e){console.warn('rnQrRight',e)}}}
+ const out={placed:res.placed,un:res.un.map(i=>i.L.id),W,qr,shape,nol,wBy,qrAt};if(_rpk.size>60)_rpk.clear();_rpk.set(key,out);return out}
 function roomLayout(P){const R=roomR(P),A=R.asm,D=roomOf(P),st=roomNorm(P),warn=[],info=[],nce=st.filter(L=>L.rrole==='ceil').length;let nf=0,nc=0;
  const its=st.map(L=>{let G=null;try{G=geom(L)}catch(e){console.warn(e)}const role=L.rrole,n=role==='ceil'?++nc:++nf;return {L,G,role,n,lab:role==='ceil'?'천장스탠드'+(nce>1?n:''):'스탠드'+n,bb:G&&G.loops.length?standBB(G):null}});
  const auto=roomAuto(R,its),slots=[];
  for(const it of its){const pk=it.role==='ceil'?'T':'B',pcs=R.pc[pk],bx=pk==='T'?A.tb:A.fb,w=(it.G&&it.G.tab?it.G.tab.w:10)+SET.slotPlus,h=SET.slotH,p=D.pos[it.L.id]||auto[it.L.id]||{x:0,z:0};
   const ox=(pk==='T'&&!A.tov)?A.Wp/2-p.x:A.Wp/2+p.x,oz=bx.cz+p.z;
   it.pos=p;it.slot={lid:it.L.id,n:it.n,role:it.role,pk,px:p.x,pz:p.z,ox,oz,x:pcs.bb[0]+ox,y:pcs.bb[1]+oz,w,h,wx:p.x,wz:oz-A.Dp/2,auto:!D.pos[it.L.id]};slots.push(it.slot)}
- const pk=roomPack(R,its),placed=pk.placed.map(q=>{const it=its.find(i=>i.L.id===q.lid);return it&&it.G?{...q,it,L:it.L,G:it.G,bb:it.bb}:null}).filter(Boolean),un=its.filter(i=>!placed.some(p=>p.it===i));
+ const pk=roomPack(R,its,D.qr),placed=pk.placed.map(q=>{const it=its.find(i=>i.L.id===q.lid);return it&&it.G?{...q,it,L:it.L,G:it.G,bb:it.bb}:null}).filter(Boolean),un=its.filter(i=>!placed.some(p=>p.it===i));
  const W=pk.W,cap=R.P.D?1:2,nm=it=>`${it.lab}(${fname(getImg(it.L.imageId).name)})`;
  /* 확인할 것 */
  if(!st.length)warn.push('스탠드가 없어요. 기본 구성에 내부 스탠드 1개가 들어 있어요.');
@@ -3657,9 +3686,11 @@ function roomLayout(P){const R=roomR(P),A=R.asm,D=roomOf(P),st=roomNorm(P),warn=
  if(A.stop)for(const s of slots){if(s.pk!=='B')continue;if(Math.abs(s.ox-A.stop.x)-(s.w+A.stop.w)/2<2&&Math.abs(s.oz-A.stop.z)-(s.h+A.stop.h)/2<2)warn.push(`스탠드${s.n} 홈이 문고정 파츠 자리와 너무 가까워요.`)}
  if(nf-1>cap)warn.push(`추가 스탠드는 룸 1개당 최대 ${cap}개예요.`);if(nce>cap)warn.push(`천장 스탠드는 룸 1개당 최대 ${cap}개예요.`);
  {const Wok=R.Wmax||R.Wstd;if(W>Wok+0.01)warn.push(`스탠드를 모두 넣느라 판 너비가 ${Math.round(W)}mm로 ${R.Wmax?'최대':'표준'}(${Math.round(Wok)}mm)보다 넓어졌어요 — 직원 확인이 필요해요.`);
- else if(R.trim){if(W>R.trim.T+R.trim.ml+0.5)info.push(`판 가로는 내용에 맞춰 줄여요 — 스탠드 자리 때문에 ${Math.round(W)}mm예요 (${R.nm}은 최대 ${Math.round(R.Wmax)}mm까지).`)}
+ else if(R.trim){if(W>R.trim.T+R.trim.ml+0.5)info.push(`판 가로는 내용에 맞춰 줄여요 — ${pk.wBy==='qr'?'조립방법 QR':'스탠드'} 자리 때문에 ${Math.round(W)}mm예요 (${R.nm}은 최대 ${Math.round(R.Wmax)}mm까지).`)}
  else if(W>R.Wstd+0.01)info.push(`스탠드를 판에 같이 넣으려고 판 가로를 ${Math.round(W)}mm로 넓혔어요 (${R.nm}은 최대 ${Math.round(R.Wmax)}mm까지).`);
  else if(W>R.W+0.01)info.push(`스탠드 자리를 위해 판을 넓은 규격(${Math.round(W)}mm)으로 잡았어요.`)}
+ if(pk.qrAt==='floor')info.push('조립방법 QR은 오른쪽에 판을 넓히지 않고 놓을 빈 곳이 없어 바닥 판 아래에 놓았어요 — 판 보기에서 QR을 끌어서 옮길 수 있어요.');
+ if(pk.qrAt==='manual')info.push('조립방법 QR은 판 보기에서 직접 옮긴 자리예요 — 스탠드는 QR을 피해서 놓았어요. [QR 자동 자리로]를 누르면 되돌려요.');
  if(pk.shape)info.push(`${pk.shape==='narrow'?'판 가로를 줄이려고':'천장 스탠드까지 판에 넣으려고'} 스탠드를 칼선 모양대로 맞물려 놓았어요 (칼선 사이 1.5mm 이상).${pk.nol&&pk.nol.length?` 이름표 자리가 없어 ${pk.nol.join('·')} 이름표는 넣지 않았어요.`:''}`);
  const sep=un.filter(i=>i.G);if(sep.length)info.push(`${sep.map(i=>i.lab).join(', ')}는 ${R.Wmax?`판을 ${Math.round(R.Wmax)}mm까지 넓혀도 `:'판에 '}자리가 없어 따로 만들어요 (파일이 따로 나와요).`);
  const F=roomFaces(P);{const mk=F.filter(f=>f.mask);if(mk.length)info.push(`${mk.map(f=>f.d.nm).join('·')}의 화이트는 "부분화이트" 파일 모양대로 넣었어요.`);const nf=F.filter(f=>{const a=D.a[f.k]||{},bf=f.d.ov?'in':'out';return a.nf&&a.nf[bf]&&getImg(a[bf])});if(nf.length)info.push(`자동 반전을 끈 판: ${nf.map(f=>f.d.nm).join('·')} — 뒷면 그림을 뒤집지 않고 그대로 넣어요.`)}
@@ -3671,7 +3702,7 @@ function roomLayout(P){const R=roomR(P),A=R.asm,D=roomOf(P),st=roomNorm(P),warn=
    if(sd.mix&&sd.src!=='pick'&&!mixed.has(kn)){mixed.add(kn);warn.push(`주문에 ${kn} 스탠드 단면·양면이 섞여 있어요 — 스탠드마다 인쇄면을 확인해 주세요.`)}
    if(sd.src==='pick'&&sd.ord&&sd.ord!==sd.v)warn.push(`${nm(it)}: 주문 옵션은 ${sd.ord} 인쇄인데 ${sd.v} 인쇄로 골랐어요 — 주문과 맞는지 확인해 주세요.`);
    else if(sd.v==='단면'&&hasBk(it.L))warn.push(`${nm(it)}는 단면 인쇄라 뒷면 그림(${fname(getImg(it.L.backId).name)})을 넣지 않아요 — 양면이면 인쇄면을 양면으로 바꿔 주세요.`)}}
- return {R,A,W,H:R.H,its,placed,un,slots,warn,info,F,qr:pk.qr}}
+ return {R,A,W,H:R.H,its,placed,un,slots,warn,info,F,qr:pk.qr,qrAt:pk.qrAt}}
 const rsMat=p=>{const [x0,y0,,y1]=p.bb;return p.rot?[0,1,-1,0,p.x+y1,p.y-x0]:[1,0,0,1,p.x-x0,p.y-y0]};
 const rsMap=p=>{const m=rsMat(p);return q=>[m[0]*q[0]+m[2]*q[1]+m[4],m[1]*q[0]+m[3]*q[1]+m[5]]};
 const mapPath=(P,f)=>({start:f(P.start),segs:P.segs.map(g=>g[0]==='L'?['L',f(g[1])]:['C',f(g[1]),f(g[2]),f(g[3])])});
@@ -3691,7 +3722,7 @@ function drawRoom(){const board=$('#board');if(!board)return;const P=curRoomP();
  const im=(c,b)=>{const r=roomFit(c.img,b);return `<image href="${fullURL(c.img)}" x="${-r.w/2}" y="${-r.h/2}" width="${r.w}" height="${r.h}" preserveAspectRatio="none" transform="translate(${r.x+r.w/2} ${r.y+r.h/2}) scale(${c.mh?-1:1} ${c.fv?-1:1})" ${WH?'filter="url(#wsil)"':''}/>`};
  for(const f of lay.F)for(const c of (WH?f.wh:[OUT?f.cb:f.cf].filter(Boolean)))o+=im(c,f.d.b);
  {const e=SET.inClear+(WH?SET.inS:0);for(const q of lay.slots)o+=`<path d="${svgD(rrectSegs(q.x-q.w/2-e,q.y-q.h/2-e,q.w+2*e,q.h+2*e,SET.slotR+e))}" fill="${bg}"/>`}
- if(face==='in')o+=`<image href="${R.qr.u}" x="${lay.qr.x}" y="${lay.qr.y}" width="${lay.qr.w}" height="${lay.qr.h}" preserveAspectRatio="none"/>`;
+ if(face==='in')o+=R.trim?`<image class="rqr" href="${R.qr.u}" x="${lay.qr.x}" y="${lay.qr.y}" width="${lay.qr.w}" height="${lay.qr.h}" preserveAspectRatio="none" style="cursor:move"><title>조립방법 QR — 끌어서 옮길 수 있어요 (Shift: 수평·수직)</title></image>`:`<image href="${R.qr.u}" x="${lay.qr.x}" y="${lay.qr.y}" width="${lay.qr.w}" height="${lay.qr.h}" preserveAspectRatio="none"/>`;
  for(const p of lay.placed){const m=rsMat(p),G=p.G,two=lsideOf(p.L)==='양면',BI=OUT&&two?backInfo(p.L):null;
   o+=`<g transform="matrix(${m.join(' ')})" class="rstand" data-link="${p.L.id}" style="cursor:pointer">`;
   if(face==='in'||WH)o+=`<image href="${cropURLOf(p.L,G)}" x="0" y="0" width="${G.W}" height="${G.H}" preserveAspectRatio="none" ${WH?'filter="url(#wsil)"':''}/>`;
@@ -3701,9 +3732,17 @@ function drawRoom(){const board=$('#board');if(!board)return;const P=curRoomP();
  o+=lay.slots.map(q=>`<rect x="${q.x-q.w/2}" y="${q.y-q.h/2}" width="${q.w}" height="${q.h}" rx="${SET.slotR}" fill="none" stroke="${RCOL.Cut5}" stroke-width="0.35"/>${OUT?'':`<text x="${q.x}" y="${q.y+q.h/2+2.6}" font-size="2.2" text-anchor="middle" fill="${RCOL.Cut5}">${q.role==='ceil'?'천장'+(q.n>1?q.n:''):q.n}</text>`}`).join('');
  if(OUT)o+='</g>';
  if(face==='in')o+=roomLabels(lay).map(l=>`<text x="${l.x}" y="${l.y}" font-size="2.3" ${l.c?'text-anchor="middle"':''} fill="#222">${esc(l.t)}</text>`).join('');
- o+=`</svg><div class="rnote">${face==='in'?'판 앞면 (컬러) — 벽·바닥은 방 안쪽, 문'+(R.P.D?'·천장':'')+'은 바깥쪽 그림이 보여요':WH?'화이트 (흰색 자리에 흰 잉크가 깔려요)':'판 뒷면 (컬러2) — 판을 뒤집어 뒤에서 본 모습이에요'} · ${R.nm} ${Math.round(W)}×${Math.round(R.H)}mm · 칼선은 0.3mm씩 끊어져 있어 손으로 뜯어요 · 초록 숫자 = 그 홈에 꽂는 스탠드</div>`;
+ o+=`</svg><div class="rnote">${face==='in'?'판 앞면 (컬러) — 벽·바닥은 방 안쪽, 문'+(R.P.D?'·천장':'')+'은 바깥쪽 그림이 보여요':WH?'화이트 (흰색 자리에 흰 잉크가 깔려요)':'판 뒷면 (컬러2) — 판을 뒤집어 뒤에서 본 모습이에요'} · ${R.nm} ${Math.round(W)}×${Math.round(R.H)}mm · 칼선은 0.3mm씩 끊어져 있어 손으로 뜯어요 · 초록 숫자 = 그 홈에 꽂는 스탠드${face==='in'&&R.trim?` · 조립방법 QR은 끌어서 옮길 수 있어요${roomOf(P).qr?' <button class="btn sm ghost" data-rqr="auto" style="margin-left:6px">QR 자동 자리로</button>':''}`:''}</div>`;
  board.innerHTML=o;
- board.querySelectorAll('.rstand').forEach(g=>g.onclick=()=>{S.selLink=+g.dataset.link;S.selRoom=null;S.view='2d';render()})}
+ board.querySelectorAll('.rstand').forEach(g=>g.onclick=()=>{S.selLink=+g.dataset.link;S.selRoom=null;S.view='2d';render()});
+ /* (12/30 플슈님) 조립방법 QR 끌어 옮기기 — 놓으면 그 자리에 고정, 스탠드는 QR을 피해서 다시 놓고 판 가로도 다시 맞춤. Shift = 수평·수직만 */
+ {const sv=board.querySelector('svg'),qi=board.querySelector('image.rqr');if(sv&&qi&&R.trim)qi.onpointerdown=ev=>{if(ev.button!==0)return;ev.preventDefault();ev.stopPropagation();
+  const inv=sv.getScreenCTM().inverse(),at=e=>{const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(inv)},p0=at(ev),q=lay.qr,q0={x:q.x,y:q.y},mx=R.Wmax||W;let cur=null,lock=null;
+  try{qi.setPointerCapture(ev.pointerId)}catch(x){}
+  qi.onpointermove=e=>{const p=at(e);let dx=p.x-p0.x,dy=p.y-p0.y;if(!cur&&Math.hypot(dx,dy)<0.6)return;if(e.shiftKey){if(!lock)lock=Math.abs(dx)>=Math.abs(dy)?'h':'v';if(lock==='h')dy=0;else dx=0}else lock=null;
+   cur={x:Math.max(RN.edge,Math.min(mx-RN.edge-q.w,q0.x+dx)),y:Math.max(RN.edge,Math.min(R.H-RN.edge-q.h,q0.y+dy))};qi.setAttribute('x',cur.x);qi.setAttribute('y',cur.y)};
+  qi.onpointerup=qi.onpointercancel=e=>{qi.onpointermove=qi.onpointerup=qi.onpointercancel=null;if(!cur||e.type==='pointercancel'){qi.setAttribute('x',q0.x);qi.setAttribute('y',q0.y);return}
+   const r=roomQrSet(P,cur);if(!r.ok){qi.setAttribute('x',q0.x);qi.setAttribute('y',q0.y);toast(r.msg);return}render();toast('조립방법 QR을 옮겼어요 — 스탠드는 QR을 피해서 다시 놓고 판 가로도 다시 맞췄어요')}}}}
 
 /* ---- 화면: 스탠드 배치 (디오라마처럼 홈을 끌어 옮김) ---- */
 const _rfu=new Map();
@@ -3766,7 +3805,8 @@ function roomSetHTML(P){const R=RT(P),D=roomOf(P),lay=roomLayout(P);
   <p class="hint">${P.side} 인쇄 · 일괄 접합. 판 앞면(컬러)에 벽·바닥${R.P.D?'':'·천장'}은 안쪽 그림, 문${R.P.D?'·천장':''}은 바깥쪽 그림이 들어가고, 반대쪽 그림은 뒷면(컬러2)에 뒤집어 넣어요(자동 반전 — 위 표에서 면마다 끌 수 있어요).${R.P.D&&D.door==='L'?' 좌측 경첩: 천장·바닥의 경첩 자리와 문 칼선을 좌우 반전했어요.':''}</p></div>
  <div class="sec">스탠드</div><div class="ib"><p class="hint" style="margin:0 0 6px">메인 → 추가 순서로 스탠드1·2·3 번호가 붙어요. 자리는 "스탠드 배치"에서 끌어 옮겨요.</p><div class="dlys">${rows||'<p class="hint">연결된 스탠드가 없어요.</p>'}</div>
   <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm pri" data-v="rarr">스탠드 배치</button><button class="btn sm ghost" data-rauto="all" ${Object.keys(D.pos).length?'':'disabled'}>기본 자리로 되돌리기</button></div>
-  ${lay.warn.map(w=>`<div class="iss w" style="margin-top:8px">${ic('alert')}<div>${esc(w)}</div></div>`).join('')}${lay.info.map(w=>`<p class="hint" style="margin-top:8px">${esc(w)}</p>`).join('')}</div>`}
+  ${lay.warn.map(w=>`<div class="iss w" style="margin-top:8px">${ic('alert')}<div>${esc(w)}</div></div>`).join('')}${lay.info.map(w=>`<p class="hint" style="margin-top:8px">${esc(w)}</p>`).join('')}</div>
+ ${R.trim||RT(P).trim?`<div class="sec">조립방법 QR</div><div class="ib"><p class="hint" style="margin:0">${lay.qrAt==='manual'?'직접 옮긴 자리예요.':lay.qrAt==='right'?'판 오른쪽 빈 곳에 놓았어요(자동).':'오른쪽에 빈 곳이 없어 바닥 판 아래에 놓았어요(자동).'} "판 보기"에서 QR을 끌어서 옮길 수 있어요 — 스탠드는 QR을 피해서 다시 놓여요.</p><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm ghost" data-room="${P.id}" data-rv="room">${esc(R.nm)} 판 보기</button><button class="btn sm ghost" data-rqr="auto" ${D.qr?'':'disabled'}>QR 자동 자리로</button></div></div>`:''}`}
 function roomTB(){return `<span class="dv"></span><div class="seg" role="group" aria-label="면"><button data-rface="in" aria-pressed="${(S.rface||'in')==='in'}">앞면 (컬러)</button><button data-rface="out" aria-pressed="${S.rface==='out'}">뒷면 (컬러2)</button><button data-rface="wht" aria-pressed="${S.rface==='wht'}">화이트</button></div>`}
 const roomName=P=>{const R=RT(P),D=roomOf(P),st=roomNorm(P),nc=st.filter(l=>l.rrole==='ceil').length,n=st.length-nc;return qtyOnce(`${pre()}${R.nm}_${P.side}_접합${R.P.D&&D.door==='L'?'_좌측경첩':''}_스탠드${n}개${nc?`_천장스탠드${nc}개`:''}_${D.qty||1}개`)};
 const roomPlacedIds=()=>{const s=new Set();for(const P of S.products)if(isRoomP(P)){try{for(const p of roomLayout(P).placed)s.add(p.L.id)}catch(e){console.warn(e)}}return s};
