@@ -1146,7 +1146,7 @@ const hwSel=(L,id)=>{const P=getProd(L.productId);return `<select id="${id}">${L
 const clipList=c=>c?(Array.isArray(c)?c:[c]):[];
 /* ───── 쉐이커 키링(플슈님 11/30): 2T 3장(앞판·중간판·뒷판)을 겹쳐 6T. 위 타공 = 키링 타공(O링), 아래 타공 = 쉐이커 전용(나사, Ø2.88 · 고리 Ø8).
    중간판: 흔들리는 공간(앞판 그림의 투명한 창보다 1mm 크게(12/21 플슈님: 중간판 안쪽 칼선은 그림 구멍보다 커야 함 · 색 Cut4, 파츠 칼선 Cut6), 앞판이 없으면 칼선 안쪽으로 테두리만 남김)을 뚫고, 그 안에 파츠를 넣음. 공간과 파츠 칼선에는 위·아래 가운데에 0.4mm 브릿지(안 자르는 곳)를 남겨 판에 붙어 있게 함 */
-const SK={bridge:0.4,partMg:0.5,gap:1,shrink:0.5,grow:1,h2r:1.44,h2R:4,panelGap:11,wall:2.5,bin:2,bopen:2.5,bthin:0.5};
+const SK={bridge:0.4,partMg:0.5,gap:1,shrink:0.5,grow:1,h2r:1.44,h2R:4,panelGap:11,wall:2.5,bin:2,bopen:2.5,bthin:0.5,bwin:0,bwinMin:30,bwinPct:0.1,bwinFade:3};
 /* 흔들리는 공간 직접 그리기(플슈님 12/15, 인형뽑기형 1215-14): 칼선 그리기 도구를 그대로 쓰되, 그린 모양은 L.skc.shapes(공간)에 담음. 바깥 칼선에서 2.5mm(SK.wall) 안쪽·아래 나사 타공 둘레는 비우지 않음 */
 const SHL=L=>S.cdCav&&isSK(L)&&!(L.ss&&catOf(getProd(L.productId)).sst)?(L.skc||(L.skc={shapes:[],shUndo:[]})):L;
 const isSK=L=>{const P=L&&getProd(L.productId);return !!P&&P.kind==='쉐이커'};
@@ -1814,19 +1814,32 @@ function skPart(id,size){const im=getImg(id);if(!im)return null;const key=id+'|'
 function skWinMask(L,G){const sk=skOf(L);if(!sk.front||!getImg(sk.front)||!G.A)return null;const {c,ox,gw,gh,W,H}=G.A,im=getImg(sk.front),f=skFit(im,W,H,L),cv=mkCanvas(gw,gh),cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im.cv,im.bb.x0,im.bb.y0,im.bb.w,im.bb.h,ox+f.x/c,ox+f.y/c,f.w/c,f.h/c);
  const d=cx.getImageData(0,0,gw,gh).data,fb=new Uint8Array(gw*gh);for(let i=0;i<fb.length;i++)fb[i]=d[i*4+3]>8?1:0;const fl=fillHoles(fb,gw,gh),win=new Uint8Array(gw*gh);let n=0;for(let i=0;i<win.length;i++)if(fl[i]&&!fb[i]){win[i]=1;n++}return n*c*c>20?win:null}
 function skWinPolys(L,G){const win=skWinMask(L,G);if(!win)return [];const {c,ox,gw,gh}=G.A;return contours(win,gw,gh).map(l=>l.map(q=>[(q[0]-ox+0.5)*c,(q[1]-ox+0.5)*c])).filter(l=>Math.abs(area(l))>4).map(l=>rdp(skSmooth(l),0.05))}
-/* (12/29 플슈님) 흔들리는 공간 "뒷판 그림에 맞추기": 앞판이 투명해서 뒷판 그림이 보이는 쉐이커 — 공간 = 뒷판 그림 모양에서 skBin(기본 2mm) 안쪽.
+/* (12/29 플슈님) 흔들리는 공간 "뒷판 그림에 맞추기": 앞판이 투명해서 뒷판 그림이 보이는 쉐이커.
+   (12/30 플슈님 1229-09 비닐봉지: "적용되지 않는다") 뒷판 그림 속에 큰 투명한 창(그림에 둘러싸인 빈 곳, 그림 넓이의 10%·30mm² 이상)이 있으면
+   공간 = 그 창(창 가장자리 = 그림이 반쯤(50%) 투명해지는 선, 완전히 투명한 곳에서 3mm 안)에 딱 맞게, skBwin(기본 0)만큼 넓게/좁게.
+   예전(v2.99~v3.01)엔 창까지 메운 그림 모양에서 안쪽으로 잡아 "테두리 안쪽 비우기"와 거의 같았음.
+   창이 없으면 아래처럼: 공간 = 뒷판 그림 모양에서 skBin(기본 2mm) 안쪽.
    그림 속 투명한 구멍은 메워서 보고, 폭 5mm(SK.bopen×2)보다 좁은 곳(손잡이·더듬이 등)은 파츠가 못 들어가서 뺌(sk.bthin이면 1mm 미만 부스러기만 뺌).
    바깥 칼선에서 SK.wall(2.5mm) 안쪽 · 위·아래 타공 고리 둘레 1mm는 늘 남김 */
 const skBin=sk=>{const v=sk&&sk.binset;return v==null||v===''||isNaN(+v)?SK.bin:Math.max(0,Math.min(15,+v))};
-function skBackMask(L,G){const A=G.A,{c,ox,gw,gh}=A,im=getImg(L.imageId);if(!im||!im.cv)return null;const sk=skOf(L),iw=gw-2*ox,ih=gh-2*ox;
+const skBwin=sk=>{const v=sk&&sk.bwin;return v==null||v===''||isNaN(+v)?SK.bwin:Math.max(-5,Math.min(10,+v))};
+function skBackGrid(L,G){const A=G.A,{ox,gw,gh}=A,im=getImg(L.imageId);if(!im||!im.cv)return null;const iw=gw-2*ox,ih=gh-2*ox;
  const cv=mkCanvas(iw,ih),cx=cv.getContext('2d',{willReadFrequently:true});cx.imageSmoothingQuality='high';cx.drawImage(im.cv,im.bb.x0,im.bb.y0,im.bb.w,im.bb.h,0,0,iw,ih);
- const a=cx.getImageData(0,0,iw,ih).data,b=new Uint8Array(gw*gh);for(let y=0;y<ih;y++)for(let x=0;x<iw;x++)if(a[(y*iw+x)*4+3]>8)b[(y+ox)*gw+x+ox]=1;
- const bi=skBin(sk);let e=fillHoles(b,gw,gh);if(bi>0)e=erode(e,gw,gh,bi/c);
+ const a=cx.getImageData(0,0,iw,ih).data,al=new Uint8Array(gw*gh);for(let y=0;y<ih;y++)for(let x=0;x<iw;x++)al[(y+ox)*gw+x+ox]=a[(y*iw+x)*4+3];return al}
+/* 뒷판 그림 속 큰 투명한 창: 그림(알파>3%)에 둘러싸인 빈 곳 중 큰 덩어리만(고리 구멍·눈 하이라이트 같은 작은 구멍은 뺌).
+   찾은 창은 둘레 3mm 안에서 반쯤 넘게 투명한(알파<50%) 곳까지 이어서 넓힘 → 창 가장자리 = 그림이 반쯤 투명해지는 선(흐린 가장자리 가운데, 스티커 같은 또렷한 그림은 그 테두리) */
+function skBackWin(G,al){const {c,gw,gh}=G.A,N=gw*gh,b=new Uint8Array(N);for(let i=0;i<N;i++)b[i]=al[i]>8?1:0;const fl=fillHoles(b,gw,gh);let nf=0;for(let i=0;i<N;i++)nf+=fl[i];
+ const fs=fillHolesSel(b,gw,gh,Math.max(SK.bwinMin/(c*c),SK.bwinPct*nf)),win=new Uint8Array(N),st=new Int32Array(N);let n=0;for(let i=0;i<N;i++)if(fl[i]&&!fs[i]){win[i]=1;st[n++]=i}if(!n)return null;
+ const gr=dilate(win,gw,gh,SK.bwinFade/c);let sp=n;while(sp){const i=st[--sp],x=i%gw;
+  for(const j of [x>0?i-1:-1,x<gw-1?i+1:-1,i-gw,i+gw]){if(j<0||j>=N||win[j]||!gr[j]||al[j]>=128)continue;win[j]=1;st[sp++]=j}}return win}
+function skBackMask(L,G){const A=G.A,{c,ox,gw,gh}=A,al=skBackGrid(L,G);if(!al)return null;const sk=skOf(L),win=skBackWin(G,al);let e;
+ if(win){const g=skBwin(sk);e=g>0?dilate(win,gw,gh,g/c):g<0?erode(win,gw,gh,-g/c):win}
+ else{const b=new Uint8Array(gw*gh);for(let i=0;i<b.length;i++)b[i]=al[i]>8?1:0;const bi=skBin(sk);e=fillHoles(b,gw,gh);if(bi>0)e=erode(e,gw,gh,bi/c)}
  const lim=erode(A.cut,gw,gh,SK.wall/c),hs=[G.hole,G.hole2].filter(Boolean).map(h=>[h.x,h.y,(h.R||SK.h2R)+1]),m=new Uint8Array(gw*gh);
  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const i=y*gw+x;if(!e[i]||!lim[i])continue;if(hs.length){const X=(x-ox+0.5)*c,Y=(y-ox+0.5)*c;if(hs.some(h=>Math.hypot(X-h[0],Y-h[1])<h[2]))continue}m[i]=1}
- const ro=(sk.bthin?SK.bthin:SK.bopen)/c;return dilate(erode(m,gw,gh,ro),gw,gh,ro).map((v,i)=>v&&m[i]?1:0)}
+ const ro=(sk.bthin?SK.bthin:SK.bopen)/c,out=dilate(erode(m,gw,gh,ro),gw,gh,ro).map((v,i)=>v&&m[i]?1:0);out.bwin=!!win;return out}
 function skBackPolys(L,G){const m=skBackMask(L,G);if(!m)return [];const {c,ox,gw,gh}=G.A;return contours(m,gw,gh).map(l=>l.map(q=>[(q[0]-ox+0.5)*c,(q[1]-ox+0.5)*c])).filter(l=>Math.abs(area(l))>4).sort((p,q)=>Math.abs(area(q))-Math.abs(area(p))).slice(0,1).map(l=>rdp(skSmooth(l),0.05))}
-function skRegionMask(L,G){const A=G.A,{c,ox,gw,gh,W,H}=A,sk=skOf(L);let m=null,how='inset',hasWin=false;
+function skRegionMask(L,G){const A=G.A,{c,ox,gw,gh,W,H}=A,sk=skOf(L);let m=null,how='inset',hasWin=false,bwin=false;
  if(G.ss){/* 쉐이커 스탠드: 흔들리는 공간 = 템플릿의 분홍 선(가챠는 창 안쪽) */const poly=(G.ss.reg||G.ss.win).slice();if(area(poly)<0)poly.reverse();const mask=ssRaster(poly,c,ox,gw,gh);let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;for(const q of poly){bx0=Math.min(bx0,q[0]);by0=Math.min(by0,q[1]);bx1=Math.max(bx1,q[0]);by1=Math.max(by1,q[1])}
   return {poly,mask,how:'tpl',hasWin:false,box:[bx0,by0,bx1,by1],area:Math.abs(area(poly)),sim:G.ss.sim||null,noCut:!G.ss.reg}}
  if(sk.front&&getImg(sk.front)){const im=getImg(sk.front),f=skFit(im,W,H,L),cv=mkCanvas(gw,gh),cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im.cv,im.bb.x0,im.bb.y0,im.bb.w,im.bb.h,ox+f.x/c,ox+f.y/c,f.w/c,f.h/c);
@@ -1836,14 +1849,14 @@ function skRegionMask(L,G){const A=G.A,{c,ox,gw,gh,W,H}=A,sk=skOf(L);let m=null,
   if(shs.length){const sc=mkCanvas(gw,gh),sx=sc.getContext('2d',{willReadFrequently:true});sx.setTransform(1/c,0,0,1/c,ox,ox);drawShapes(sx,shs);const sd=sx.getImageData(0,0,gw,gh).data,lim=erode(A.cut,gw,gh,SK.wall/c);m=new Uint8Array(gw*gh);
    const h2=G.hole2,kr=h2?(h2.R||SK.h2R)+1:0;for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const i=y*gw+x;if(sd[i*4+3]>100&&lim[i]){if(h2){const X=(x-ox+0.5)*c,Y=(y-ox+0.5)*c;if(Math.hypot(X-h2.x,Y-h2.y)<kr)continue}m[i]=1}}}
   else return {poly:null,empty:true,how,hasWin}}
- if(sk.space==='back'){how='back';m=skBackMask(L,G);if(!m)return null}
+ if(sk.space==='back'){how='back';m=skBackMask(L,G);if(!m)return null;bwin=!!m.bwin}
  if(!m){m=erode(A.cut,gw,gh,Math.max(1,+sk.inset||4)/c)}
  /* 가장 큰 덩어리만 */
  const ls=contours(m,gw,gh).map(l=>l.map(q=>[(q[0]-ox+0.5)*c,(q[1]-ox+0.5)*c])).filter(l=>Math.abs(area(l))>4).sort((p,q)=>Math.abs(area(q))-Math.abs(area(p)));
  if(!ls.length)return null;let poly=rdp(skSmooth(ls[0]),0.02);if(area(poly)<0)poly.reverse();
  const keep=new Uint8Array(gw*gh),gi=v=>v/c+ox-0.5;let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;for(const q of poly){bx0=Math.min(bx0,q[0]);by0=Math.min(by0,q[1]);bx1=Math.max(bx1,q[0]);by1=Math.max(by1,q[1])}
  for(let y=Math.max(0,Math.floor(gi(by0))-1);y<=Math.min(gh-1,Math.ceil(gi(by1))+1);y++)for(let x=Math.max(0,Math.floor(gi(bx0))-1);x<=Math.min(gw-1,Math.ceil(gi(bx1))+1);x++)if(m[y*gw+x]&&inPoly([(x-ox+0.5)*c,(y-ox+0.5)*c],poly))keep[y*gw+x]=1;
- return {poly,mask:keep,how,hasWin,box:[bx0,by0,bx1,by1],area:Math.abs(area(poly))}}
+ return {poly,mask:keep,how,hasWin,bwin,box:[bx0,by0,bx1,by1],area:Math.abs(area(poly))}}
 const distSeg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1e-9,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
 function skPack(L,G,R){const A=G.A,{c,ox,gw,gh}=A,sk=skOf(L),pc=0.5,[bx0,by0,bx1,by1]=R.box,cw=Math.ceil((bx1-bx0)/pc),chh=Math.ceil((by1-by0)/pc),hg=SK.gap/2;
  const ero=erode(R.mask,gw,gh,hg/c),gi=v=>Math.round(v/c+ox-0.5),ok=(x,y)=>{const X=gi(x),Y=gi(y);return X>=0&&Y>=0&&X<gw&&Y<gh&&ero[Y*gw+X]===1};
@@ -1873,7 +1886,7 @@ function skGeom(L,G){const sk=skOf(L),A=G.A,key=[A.key,G.B.key||'',JSON.stringif
  if(L._SK&&L._SK.key===key){G.sk=L._SK.v;return}
  const R=skRegionMask(L,G),v={P:G.skP,R,warn:[],front:sk.front&&getImg(sk.front)?sk.front:null};
  if(R&&R.empty){v.R=null;v.warn.push('흔들리는 공간을 직접 그려 주세요 — "공간 그리기"를 누르고 사각형·붓으로 그려요.');v.parts=[];v.ropen=[]}
- else if(!R){v.warn.push(sk.space==='draw'?'그린 공간이 너무 작아요 — 바깥 칼선에서 2.5mm 안쪽까지만 비울 수 있어요.':sk.space==='back'?'뒷판 그림으로 흔들리는 공간을 만들 수 없어요 — 그림이 너무 작거나 "그림 테두리에서 안쪽" 값이 너무 커요.':'흔들리는 공간을 만들 수 없어요 — 그림이 너무 작거나 테두리 폭이 너무 넓어요.');v.parts=[];v.ropen=[]}
+ else if(!R){v.warn.push(sk.space==='draw'?'그린 공간이 너무 작아요 — 바깥 칼선에서 2.5mm 안쪽까지만 비울 수 있어요.':sk.space==='back'?'뒷판 그림으로 흔들리는 공간을 만들 수 없어요 — 그림(투명한 창)이 너무 작거나, 안쪽·넓게 값이 맞지 않아요.':'흔들리는 공간을 만들 수 없어요 — 그림이 너무 작거나 테두리 폭이 너무 넓어요.');v.parts=[];v.ropen=[]}
  else{v.ropen=R.noCut?[]:skBridge(R.poly,G.ss?SST.bridge:SK.bridge);const pk=skPack(L,G,R);v.size=pk.size;
   v.parts=pk.parts.map(t=>{const poly=t.g.poly.map(q=>[q[0]+t.x-t.g.w/2,q[1]+t.y-t.g.h/2]);return {...t,poly,open:skBridge(poly,SK.bridge)}});
   if(pk.fail)v.warn.push(`파츠 ${pk.fail}개가 흔들리는 공간에 들어가지 않아요. 파츠 크기를 줄이거나 개수를 줄여 주세요.`);
@@ -2712,9 +2725,9 @@ function settingsHTML(L){
   <label class="bpup" style="margin-top:8px"><input type="file" id="sk_ffile" accept="image/png,image/jpeg,image/webp" hidden>${ic('upload')}<span>${sk.front?'다른 앞판 그림 올리기':'앞판 그림 올리기'}<small>투명한 창(여백)이 있는 PNG</small></span></label>
   ${G.ss?(sk.front&&getImg(sk.front)?`<div class="field" style="margin-top:8px">앞판 그림 맞춤<div class="seg" role="group" style="width:100%"><button data-ssffit="cover" aria-pressed="${getImg(sk.front).fitUsed==='cover'}">꽉 채우기</button><button data-ssffit="contain" aria-pressed="${getImg(sk.front).fitUsed==='contain'}">그림 전체 보이기</button></div></div><p class="hint">작업판의 <b>앞판</b> 그림을 끌어 자리를 옮길 수 있어요.${(+sk.fdx||+sk.fdy)?' <button class="btn ghost sm" data-ssffit="reset">옮긴 자리 되돌리기</button>':''}</p>`:''):sk.front&&getImg(sk.front)?(()=>{const fm=skFit(getImg(sk.front),G.W,G.H,L).mode,mv=(+sk.fdx||0)||(+sk.fdy||0);return `<div class="field" style="margin-top:8px">앞판 그림 자리<div class="seg" role="group" style="width:100%"><button data-skfm="canvas" aria-pressed="${fm==='canvas'}">원본 위치 그대로</button><button data-skfm="fit" aria-pressed="${fm==='fit'}">판에 맞춰 넣기</button></div></div>
   <p class="hint">${fm==='canvas'?'뒷판과 같은 캔버스에 그린 그림이라 그린 자리 그대로 겹쳤어요.':'앞판 그림을 판 크기에 맞춰 가운데에 넣었어요.'} 작업판의 <b>앞판</b> 그림을 끌어 옮길 수 있어요.${mv?' <button class="btn ghost sm" data-skfm="reset">옮긴 위치 되돌리기</button>':''}</p>`})():''}
-  ${G.ss?'':(()=>{const sp=sk.space==='draw'?'draw':sk.space==='back'?'back':K.R&&K.R.how==='window'?'window':'inset',hw=(K.R&&K.R.hasWin)||skWinMask(L,G);return `<div class="field" style="margin-top:8px">흔들리는 공간<div class="seg sksp" role="group">${hw?`<button data-sksp="window" aria-pressed="${sp==='window'}">앞판 창에 맞추기</button>`:''}<button data-sksp="back" aria-pressed="${sp==='back'}" title="뒷판 그림 테두리를 따라 흔들리는 공간을 만들어요">뒷판 그림에 맞추기</button><button data-sksp="inset" aria-pressed="${sp==='inset'}">테두리 안쪽 비우기</button><button data-sksp="draw" aria-pressed="${sp==='draw'}">직접 그리기</button></div></div>`})()}
-  ${!G.ss&&sk.space==='draw'?`<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn sm ${S.cdraw&&S.cdCav?'pri':''}" id="skcav">${S.cdraw&&S.cdCav?'공간 그리기 끝내기':'공간 그리기'}</button>${skWinMask(L,G)?'<button class="btn sm ghost" id="skcavwin" title="앞판 그림의 투명한 창 모양을 그려 놓고 시작해요">앞판 창 모양 불러오기</button>':''}<button class="btn sm ghost" id="skcavback" title="뒷판 그림 테두리에서 ${skBin(sk)}mm 안쪽 모양을 그려 놓고 시작해요">뒷판 그림 모양 불러오기</button></div><p class="hint">사각형·붓으로 파츠가 흔들릴 공간을 그려요. 인형뽑기처럼 창 뒤로 이어진 길(ㄴ자)도 만들 수 있어요. 겹쳐 그리면 하나로 합쳐지고, 바깥 칼선에서 ${SK.wall}mm 안쪽과 아래 나사 타공 둘레는 자동으로 남겨요.</p>`:''}
-  ${G.ss?`<p class="hint">흔들리는 공간은 템플릿 모양 그대로예요${G.ss.gacha?'(가챠는 창 → 다이얼 → 아래 출구로 이어져요)':''}.</p>`:sk.space==='draw'?'':sk.space==='back'?`<label class="field" style="margin-top:8px">뒷판 그림 테두리에서 안쪽으로 (mm)<input type="number" id="sk_binset" min="0" max="15" step="0.5" value="${skBin(sk)}"></label><label class="cb" style="margin-top:8px"><input type="checkbox" id="sk_bthin" ${sk.bthin?'checked':''}>좁은 곳(폭 ${2*SK.bopen}mm 미만)까지 비우기</label><p class="hint">뒷판 그림 테두리에서 이만큼 안쪽까지 흔들리는 공간으로 비워요. ${sk.bthin?'좁은 곳도 그림 모양대로 따라가요.':`폭 ${2*SK.bopen}mm보다 좁은 곳(손잡이·더듬이 등)은 파츠가 못 들어가서 빼요.`} 바깥 칼선 ${SK.wall}mm 안쪽과 타공 둘레는 늘 남겨요.</p>`:K.R&&K.R.how==='window'?`<p class="hint">앞판 그림의 투명한 창보다 ${SK.grow}mm 크게 흔들리는 공간을 만들었어요(중간판 칼선이 앞판 그림에 가려져요).</p>`:`<label class="field" style="margin-top:8px">흔들리는 공간 테두리 폭 (mm)<input type="number" id="sk_inset" min="2" max="15" step="0.5" value="${+sk.inset||4}"></label><p class="hint">칼선에서 이만큼 안쪽까지 테두리로 남기고, 나머지를 흔들리는 공간으로 비워요.</p>`}</div>
+  ${G.ss?'':(()=>{const sp=sk.space==='draw'?'draw':sk.space==='back'?'back':K.R&&K.R.how==='window'?'window':'inset',hw=(K.R&&K.R.hasWin)||skWinMask(L,G);return `<div class="field" style="margin-top:8px">흔들리는 공간<div class="seg sksp" role="group">${hw?`<button data-sksp="window" aria-pressed="${sp==='window'}">앞판 창에 맞추기</button>`:''}<button data-sksp="back" aria-pressed="${sp==='back'}" title="뒷판 그림에 투명한 창이 있으면 그 창에, 없으면 그림 테두리를 따라 흔들리는 공간을 만들어요">뒷판 그림에 맞추기</button><button data-sksp="inset" aria-pressed="${sp==='inset'}">테두리 안쪽 비우기</button><button data-sksp="draw" aria-pressed="${sp==='draw'}">직접 그리기</button></div></div>`})()}
+  ${!G.ss&&sk.space==='draw'?`<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn sm ${S.cdraw&&S.cdCav?'pri':''}" id="skcav">${S.cdraw&&S.cdCav?'공간 그리기 끝내기':'공간 그리기'}</button>${skWinMask(L,G)?'<button class="btn sm ghost" id="skcavwin" title="앞판 그림의 투명한 창 모양을 그려 놓고 시작해요">앞판 창 모양 불러오기</button>':''}<button class="btn sm ghost" id="skcavback" title="뒷판 그림에 맞춘 모양(투명한 창이 있으면 창 모양)을 그려 놓고 시작해요">뒷판 그림 모양 불러오기</button></div><p class="hint">사각형·붓으로 파츠가 흔들릴 공간을 그려요. 인형뽑기처럼 창 뒤로 이어진 길(ㄴ자)도 만들 수 있어요. 겹쳐 그리면 하나로 합쳐지고, 바깥 칼선에서 ${SK.wall}mm 안쪽과 아래 나사 타공 둘레는 자동으로 남겨요.</p>`:''}
+  ${G.ss?`<p class="hint">흔들리는 공간은 템플릿 모양 그대로예요${G.ss.gacha?'(가챠는 창 → 다이얼 → 아래 출구로 이어져요)':''}.</p>`:sk.space==='draw'?'':sk.space==='back'&&K.R&&K.R.bwin?`<label class="field" style="margin-top:8px">투명한 창보다 넓게 (mm)<input type="number" id="sk_bwin" min="-5" max="10" step="0.5" value="${skBwin(sk)}"></label><label class="cb" style="margin-top:8px"><input type="checkbox" id="sk_bthin" ${sk.bthin?'checked':''}>좁은 곳(폭 ${2*SK.bopen}mm 미만)까지 비우기</label><p class="hint">뒷판 그림 속 투명한 창(가운데 빈 곳)에 맞춰 흔들리는 공간을 만들었어요. 창 가장자리는 그림이 반쯤 투명해지는 선이에요. 넓게 값만큼 창보다 크게 비워요(0 = 창에 딱 맞게, 빼기 값 = 창보다 좁게). ${sk.bthin?'좁은 곳도 창 모양대로 따라가요.':`폭 ${2*SK.bopen}mm보다 좁은 곳은 파츠가 못 들어가서 빼요.`} 바깥 칼선 ${SK.wall}mm 안쪽과 타공 둘레는 늘 남겨요.</p>`:sk.space==='back'?`<label class="field" style="margin-top:8px">뒷판 그림 테두리에서 안쪽으로 (mm)<input type="number" id="sk_binset" min="0" max="15" step="0.5" value="${skBin(sk)}"></label><label class="cb" style="margin-top:8px"><input type="checkbox" id="sk_bthin" ${sk.bthin?'checked':''}>좁은 곳(폭 ${2*SK.bopen}mm 미만)까지 비우기</label><p class="hint">뒷판 그림에 큰 투명한 창이 없어서, 그림 테두리에서 이만큼 안쪽까지 흔들리는 공간으로 비워요. ${sk.bthin?'좁은 곳도 그림 모양대로 따라가요.':`폭 ${2*SK.bopen}mm보다 좁은 곳(손잡이·더듬이 등)은 파츠가 못 들어가서 빼요.`} 바깥 칼선 ${SK.wall}mm 안쪽과 타공 둘레는 늘 남겨요.</p>`:K.R&&K.R.how==='window'?`<p class="hint">앞판 그림의 투명한 창보다 ${SK.grow}mm 크게 흔들리는 공간을 만들었어요(중간판 칼선이 앞판 그림에 가려져요).</p>`:`<label class="field" style="margin-top:8px">흔들리는 공간 테두리 폭 (mm)<input type="number" id="sk_inset" min="2" max="15" step="0.5" value="${+sk.inset||4}"></label><p class="hint">칼선에서 이만큼 안쪽까지 테두리로 남기고, 나머지를 흔들리는 공간으로 비워요.</p>`}</div>
   <div class="sec">파츠 <span class="c">${np}</span><span class="sp"></span><button class="btn ghost sm" id="sk_auto">자동 배치</button></div><div class="ib">
   ${sk.parts.map((q,i)=>{const im=getImg(q.img),pp=(K.parts||[]).find(t=>t.idx===i);return `<div class="skrow"><img src="${im?im.cropURL:''}" alt=""><span class="skn">${im?esc(fname(im.name)):'(없는 그림)'}${pp&&!pp.ok?' <em class="skbad">안 들어감</em>':pp&&pp.man?' <em>직접 옮김</em>':''}</span><input type="number" min="3" max="40" step="0.5" data-skpsz="${i}" value="${q.size?f1(+q.size):''}" placeholder="${f1(K.size||10)}" title="긴 변 (mm)"><button class="btn ghost sm" data-skrm="${i}" aria-label="빼기">✕</button></div>`}).join('')||'<p class="hint" style="margin:0">아직 파츠가 없어요.</p>'}
   <div class="grid2" style="margin-top:8px"><label class="field">파츠 추가<select id="sk_add"><option value="">+ 올린 그림에서 고르기</option>${opts(null,sk.parts.map(q=>q.img))}</select></label><label class="field">모든 파츠 크기 (긴 변 mm)<input type="number" id="sk_size" min="3" max="40" step="0.5" value="${sk.size?f1(+sk.size):''}" placeholder="자동 ${f1(K.size||10)}"></label></div>
@@ -2922,6 +2935,7 @@ view.addEventListener('change',e=>{if(S.step!==4)return;const L=getLink(S.selLin
  if(t.id==='sk_inset'){skOf(L).inset=Math.max(2,Math.min(15,+t.value||4));refresh4();return}
  if(t.id==='sk_binset'){const v=t.value===''||isNaN(+t.value)?SK.bin:+t.value;skOf(L).binset=Math.max(0,Math.min(15,v));refresh4();return}
  if(t.id==='sk_bthin'){skOf(L).bthin=t.checked||undefined;refresh4();return}
+ if(t.id==='sk_bwin'){const v=t.value===''||isNaN(+t.value)?SK.bwin:+t.value;skOf(L).bwin=Math.max(-5,Math.min(10,v));refresh4();return}
  if(t.id==='sk_size'){skOf(L).size=+t.value>0?+t.value:null;skOf(L).parts.forEach(q=>q.man=false);refresh4();return}
  if(t.dataset.skpsz!=null){const q=skOf(L).parts[+t.dataset.skpsz];if(q){q.size=+t.value>0?+t.value:null;q.man=false}refresh4();return}
  if(t.id==='sk_add'){const v=+t.value;let k=0;if(v){skOf(L).parts.push({img:v,size:null});const im=getImg(v);if(im)im.forBase=true;k=skDetach(L,v)}refresh4();if(k)toast('파츠를 넣었어요'+skDetMsg(k));return}
