@@ -1533,6 +1533,40 @@ function fitClosed(r,err){const n=r.length;if(n<8)return pathOf(r,null);
  if(cs.length)return {start:e[0],segs:fitOpen(e,err)};
  const m=e.length-1,a=walk(e,0,1,m,0.8),b=walk(e,m,-1,0,0.8),t=V.norm(V.sub(e[a],e[b])),out=[];fitCubic(e,0,m,t,V.mul(t,-1),err,out);
  return {start:e[0],segs:out.map(c=>['C',c[1],c[2],c[3]])}}
+/* (12/31 플슈님, 1228-06 MP3스제 키링 "첨부한 칼선과 같은 모양으로") 곧은 변은 곧은 직선으로.
+   칼선 단순화 0.3mm(키링·스탠드, 12/18)에서 곡선만으로 맞추면 곧은 변도 최대 0.3mm까지 출렁였음 — 일러스트로 만든 칼선은 곧은 변 = 직선, 모서리 = 둥근 곡선.
+   · 외곽점이 2.5mm 넘게 거의 일직선(0.08mm 안, 반지름 150mm보다 완만한 곳만 — 큰 원을 직선 조각으로 만들지 않게)인 곳을 직선으로 둠
+   · 직선 사이(모서리·곡선)는 곡선으로 맞추되 양쪽 직선 방향에 맞춰 매끄럽게 이음. 뾰족하게 꺾인 곳(cornersOpen)은 예전처럼 꺾인 채로
+   · 곧은 곳이 없으면 예전과 똑같음(fitClosed) */
+const LINE_TOL=0.08,LINE_MIN=2.5,LINE_RMIN=150,LINE_TRIM=0.6;
+function lineRuns(e,tol,minL,rmin){const n=e.length,runs=[];
+ const dl=(p,a,b)=>{const vx=b[0]-a[0],vy=b[1]-a[1],L=Math.hypot(vx,vy)||1e-9;return Math.abs((p[0]-a[0])*vy-(p[1]-a[1])*vx)/L};
+ /* 빠르게: 끝점은 3점씩 늘려 보고(마지막에 한 점씩), 벗어난 거리는 한 점 건너 잼. 직선이 아니면 2점 건너서 다시 찾음 (점 사이 0.1mm) */
+ const dev=(i,j,st)=>{let mx=0;for(let k=i+1;k<j;k+=st){const d=dl(e[k],e[i],e[j]);if(d>mx){mx=d;if(mx>tol)return mx}}return mx};
+ let i=0;while(i<n-2){let best=-1;
+  for(let j=i+3;j<n;j+=3){if(dev(i,j,2)>tol)break;best=j}
+  if(best>0)for(let j=best+1;j<n&&j<best+3;j++){if(dev(i,j,2)>tol)break;best=j}
+  const L=best>0?Math.hypot(e[best][0]-e[i][0],e[best][1]-e[i][1]):0;
+  if(best>0&&L>=minL&&dev(i,best,1)<=Math.min(tol,L*L/(8*rmin))){runs.push([i,best]);i=best}else i+=2}
+ return runs}
+function fitClosedL(r,err){const n=r.length;if(n<24)return fitClosed(r,err);
+ /* 가장 많이 휜 곳에서 시작(직선 한가운데서 시작하지 않게) */
+ const K=5;let s0=0,sm=-1;for(let i=0;i<n;i++){const a=r[(i-K+n)%n],b=r[i],c=r[(i+K)%n],u=V.norm(V.sub(b,a)),v=V.norm(V.sub(c,b)),t=Math.acos(Math.max(-1,Math.min(1,V.dot(u,v))));if(t>sm){sm=t;s0=i}}
+ const e=r.slice(s0).concat(r.slice(0,s0)),runs0=lineRuns(e,LINE_TOL,LINE_MIN,LINE_RMIN);if(!runs0.length)return fitClosed(r,err);
+ /* 직선마다: 양 끝 0.6mm(길이의 20%까지)는 곡선 쪽에 넘기고, 안쪽 점들에 가장 잘 맞는 직선을 구해 끝점을 그 위로 */
+ const cum=[0];for(let i=1;i<n;i++)cum.push(cum[i-1]+V.len(V.sub(e[i],e[i-1])));
+ const runs=[];for(const [a,b] of runs0){const len=cum[b]-cum[a],tr=Math.min(LINE_TRIM,len*0.2);let a2=a,b2=b;while(a2<b&&cum[a2]-cum[a]<tr)a2++;while(b2>a2&&cum[b]-cum[b2]<tr)b2--;if(b2-a2<2)continue;
+  let mx=0,my=0;for(let k=a2;k<=b2;k++){mx+=e[k][0];my+=e[k][1]}const m=b2-a2+1;mx/=m;my/=m;let sxx=0,sxy=0,syy=0;for(let k=a2;k<=b2;k++){const dx=e[k][0]-mx,dy=e[k][1]-my;sxx+=dx*dx;sxy+=dx*dy;syy+=dy*dy}
+  const th=0.5*Math.atan2(2*sxy,sxx-syy);let dv=[Math.cos(th),Math.sin(th)];if(V.dot(dv,V.sub(e[b2],e[a2]))<0)dv=[-dv[0],-dv[1]];
+  const pr=q=>{const t=(q[0]-mx)*dv[0]+(q[1]-my)*dv[1];return [mx+dv[0]*t,my+dv[1]*t]};runs.push({a:a2,b:b2,A:pr(e[a2]),B:pr(e[b2]),d:dv})}
+ if(!runs.length)return fitClosed(r,err);
+ /* 직선 사이 곡선: 시작·끝 방향은 양쪽 직선 방향. 그 안에 뾰족하게 꺾인 곳이 있으면 거기서 나눠 꺾인 채로 */
+ const gap=(pts,tA,tB,out)=>{const m=pts.length-1;if(m<1)return;const idx=[0,...cornersOpen(pts).filter(i=>i>0&&i<m),m];
+  for(let k=0;k<idx.length-1;k++){const f=idx[k],l=idx[k+1];if(l<=f)continue;const t1=k===0?tA:V.norm(V.sub(pts[walk(pts,f,1,l,FIT_TW)],pts[f])),t2=k===idx.length-2?V.mul(tB,-1):V.norm(V.sub(pts[walk(pts,l,-1,f,FIT_TW)],pts[l]));const o=[];fitCubic(pts,f,l,t1,t2,err,o);for(const c of o)out.push(['C',c[1],c[2],c[3]])}};
+ const segs=[];for(let k=0;k<runs.length;k++){const R0=runs[k],R1=runs[(k+1)%runs.length];segs.push(['L',R0.B]);
+  const pts=[R0.B];if(R1.a>R0.b)for(let i=R0.b+1;i<R1.a;i++)pts.push(e[i]);else{for(let i=R0.b+1;i<n;i++)pts.push(e[i]);for(let i=0;i<R1.a;i++)pts.push(e[i])}pts.push(R1.A);
+  if(pts.length<3)segs.push(['L',R1.A]);else gap(pts,R0.d,R1.d,segs)}
+ return {start:runs[0].A,segs:tidy(runs[0].A,segs)}}
 function arcSegs(cx,cy,R,a0,a1){const segs=[],n=Math.max(1,Math.ceil(Math.abs(a1-a0)/(Math.PI/2)-1e-9)),da=(a1-a0)/n,k=4/3*Math.tan(da/4)*R;
  for(let i=0;i<n;i++){const s=a0+da*i,e=s+da,p0=[cx+R*Math.cos(s),cy+R*Math.sin(s)],p3=[cx+R*Math.cos(e),cy+R*Math.sin(e)];
   segs.push(['C',[p0[0]-k*Math.sin(s),p0[1]+k*Math.cos(s)],[p3[0]+k*Math.sin(e),p3[1]-k*Math.cos(e)],p3])}return segs}
@@ -1759,12 +1793,13 @@ function geomB(L){
   {let sx=0,n=0;for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)if(m[y*gw+x]){sx+=mm(x);n++}const cx=n?sx/n:0;ssTip=(cx<xs+1||cx>xe-1)?{cx,xs,xe}:null}
   /* 바닥 줄은 반듯하게: 가장 아래 줄 가까운 점을 같은 높이로 맞추고, 매끄럽게 할 때 둥글어지지 않게 그대로 둠 */
   if(!rolyR){const yb=Math.max(...raw[0].map(q=>q[1]));raw[0]=raw[0].map(q=>q[1]>yb-c*1.5?[q[0],yb]:q)}else ssTip=null;raw=raw.map((l,i)=>i===0&&!rolyR?l:smoothLoop(l,true,A))} /* 오뚝이는 바닥까지 둥글어서 바깥 칼선도 매끄럽게 */
- const B={key,tabHint,ssTip,ssF,ringMerged:false,ring2Merged:false,loops:raw.map(l=>({p:rdp(l,0.05),cn:null,path:rectPath||fitClosed(l,err)}))};
+ /* 키링·스탠드(칼선 단순화 0.3mm)는 곧은 변을 직선으로 (12/31) */const fitLoop=l=>err>=0.2&&!A.pt?fitClosedL(l,err):fitClosed(l,err);
+ const B={key,tabHint,ssTip,ssF,ringMerged:false,ring2Merged:false,loops:raw.map(l=>({p:rdp(l,0.05),cn:null,path:rectPath||fitLoop(l)}))};
  {const rings=[];if(!nh&&L.merge&&raw.length){if(!A.inHole)rings.push({x:L.hole.x,y:L.hole.y,R:h1R(L),k:1});if(has2(L)&&L.hole2&&!A.inHole2)rings.push({x:L.hole2.x,y:L.hole2.y,R:h2R(L),k:2})}
  if(rings.length){let mr=spliceRings(B.loops[0].path,raw[0],rings)||mergeRings(raw[0],rings,err);
   if(!mr){const m=A.cut.slice();for(const g of rings){const R=g.R,hx=g.x,hy=g.y;for(let y=Math.max(0,Math.floor((hy-R)/c+ox-1));y<=Math.min(gh-1,Math.ceil((hy+R)/c+ox+1));y++)for(let x=Math.max(0,Math.floor((hx-R)/c+ox-1));x<=Math.min(gw-1,Math.ceil((hx+R)/c+ox+1));x++)if(Math.hypot(mm(x)-hx,mm(y)-hy)<=R)m[y*gw+x]=1}
    const r2=contours(fillHoles(m,gw,gh),gw,gh).map(toMM).filter(l=>Math.abs(area(l))>0.5).sort((a,b)=>Math.abs(area(b))-Math.abs(area(a)));
-   B.loops=r2.map(l=>({p:rdp(l,err),cn:null,path:fitClosed(l,err)}));for(const g of rings){if(g.k===1)B.ringMerged=true;else B.ring2Merged=true}}
+   B.loops=r2.map(l=>({p:rdp(l,err),cn:null,path:fitLoop(l)}));for(const g of rings){if(g.k===1)B.ringMerged=true;else B.ring2Merged=true}}
   else{B.loops[0].path=mr.path;B.joints=mr.joints||[];rings.forEach((g,i)=>{if(g.k===1)B.ringMerged=mr.merged[i];else B.ring2Merged=mr.merged[i]})}}}
  /* 누들 바깥 타공 귀: 윤곽에서 귀 부분을 떼어 내고, 반듯한 가로선 + 둥근 바깥 끝으로 다시 그림. 나머지 윤곽만 매끄럽게 */
  if(A.ndLobe&&raw.length){const NV=!!A.ndLobe.v,TP=q=>[q[1],q[0]];if(NV)raw[0]=raw[0].map(TP);const N=A.ndLobe,r=raw[0],n=r.length,tol=2.5*c,inb=q=>q[1]>=N.yt-tol&&q[1]<=N.yb+tol&&N.s*(q[0]-N.xo)<=tol;/* 귀 바깥 끝보다 더 바깥(반대편 그림)은 귀가 아님 */let o=-1;
@@ -2596,8 +2631,8 @@ function u4Undo(){u4Check();const z=U4.st.pop();if(!z){toast('더 되돌릴 게 
 {const q=()=>{clearTimeout(U4.t);U4.t=setTimeout(u4Check,60)};window.addEventListener('pointerdown',()=>{U4.down=true},true);window.addEventListener('pointerup',()=>{U4.down=false},true);for(const ev of ['pointerup','change','click','keyup'])window.addEventListener(ev,q,true);window.addEventListener('hashchange',q);setInterval(u4Check,1500);
  window.addEventListener('keydown',e=>{if(S.step!==4||S.cdraw||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.key.toLowerCase()!=='z')return;const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable))return;e.preventDefault();u4Undo()})}
 /* 작업 화면 → 시안 만들기: 이 고객 폴더를 그대로 넣어 시안을 만듦 */
-async function custToSian(){const h=S.custH;if(!h)return;SI.dirH=null;SI.miss='';SI.texts=[];SI.hitT=null;SI.hitC=[];SI.hits=null;SI.mq=null;SI.views=[];SI.chOn=false;SI.pages=[];SI.items=[];SI.cur=0;SI.name='';SI.hit=null;SI.order=null;SI.warn=[];SI.folder='';SI.ordOpen=false;siTok++;
- S.admTab='sian';location.hash='#admin';await new Promise(r=>setTimeout(r,400));try{siStatus('고객 폴더 읽는 중…');await siAddFolder(await siWalkH(h),{h})}catch(e){console.error(e);toast('시안 만들기에서 고객 폴더를 읽지 못했어요. [고객 폴더 고르기]로 다시 골라 주세요')}}
+async function custToSian(only){const h=S.custH;if(!h)return;SI.dirH=null;SI.miss='';SI.texts=[];SI.hitT=null;SI.hitC=[];SI.hits=null;SI.mq=null;SI.views=[];SI.chOn=false;SI.pages=[];SI.items=[];SI.cur=0;SI.name='';SI.hit=null;SI.order=null;SI.warn=[];SI.folder='';SI.ordOpen=false;siTok++;
+ S.admTab='sian';location.hash='#admin';await new Promise(r=>setTimeout(r,400));try{siStatus('고객 폴더 읽는 중…');await siAddFolder(await siWalkH(h),{h,only:only&&only.files&&only.files.length?only:null});if(only&&only.files&&only.files.length&&SI.items.length)toast(`방금 저장한 작업파일로 시안을 만들어요 — 폴더의 다른 파일·이전 파일은 넣지 않았어요`)}catch(e){console.error(e);toast('시안 만들기에서 고객 폴더를 읽지 못했어요. [고객 폴더 고르기]로 다시 골라 주세요')}}
 function wsReset(){S.links=[];S.products=[];S.images=[];S.selImg=null;S.selLink=null;S.custH=null;S.custOrder=null;S.custName='';S.ordMode=null;S.job='';S.step=1;S.cdraw=false;try{U4.st=[];U4.last=null}catch(e){}render();scrollTo({top:0});toast('초기화했어요. 주문을 가져오거나 [주문 없음]을 눌러 시작해요')}
 /* 원본 ↔ 화이트 보기 번갈아 보기 (12/28 플슈님): 3단계(화이트)에서 Ctrl+Q를 누를 때마다 바뀜(12/28 단계 순서 바꾸기 전에는 2단계).
    한글 입력 상태(ㅂ)에서도 되게 키 자리(KeyQ)로 봄. 누르고 있어도 한 번만 바뀜. 확대·스크롤 자리는 render가 그대로 둠.
