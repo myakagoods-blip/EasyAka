@@ -612,15 +612,470 @@ details.fold .fb{padding:0 14px 12px}
 
 .mgon{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:12.5px;color:var(--ok);font-weight:600}.mgon svg{width:14px;height:14px}
 </style>
+<style id="ui2">
+/* ───── UI 개편 2차 (12/31 요청서 · 이지아카_UI_개선시안_v2): 색·글자·위아래 막대·3칸·단계별 화면 ─────
+   범위: 작업 화면(.ws·.fbar·header). 관리자 화면(.adm)과 작업판 그림·칼선·화이트·타공 표시 색은 건드리지 않음 */
+:root{--coral:#E96355;--cta:#C94A40;--cta-h:#B84036;--act:#AF4035;--sel-bg:#FFF1EE;--sel-line:#F6D7D1;
+ --bg-app:#F7F7F8;--bg-panel:#FFFFFF;--bg-sunken:#F4F5F6;--bg-hover:#F3F3F5;--bg-sel:#FFF1EE;
+ --line:#E6E7EA;--line-2:#D2D4DA;--t1:#24252A;--t2:#3F4148;--t3:#62656F;--t4:#858894;
+ --ink:#24252A;--ink-h:#3A3B42;--on-ink:#FFFFFF;--accent:#AF4035;--accent-soft:#FFF1EE;
+ --ok:#21764D;--ok-soft:#EDF7F1;--warn:#986018;--warn-soft:#FFF5E7;--canvas:#EFF1F3;
+ --lw:232px;--rw:320px;--hh:68px;--fh:70px}
+@media(min-width:1700px){:root{--lw:252px;--rw:344px}}
+@media(max-width:1350px){:root{--lw:216px;--rw:296px}}
+@media(max-width:1100px){:root{--lw:200px;--rw:280px}}
+body{color:var(--t1)}
+:focus-visible{outline:3px solid rgba(233,99,85,.4);outline-offset:2px}
+.app{grid-template-rows:var(--hh) minmax(0,1fr) var(--fh)}
+body.isadm .app{grid-template-rows:var(--hh) minmax(0,1fr)}
+body.isadm .fbar{display:none}
+/* 단추: 주요 행동만 코랄(CTA), 나머지는 흰 바탕 */
+.btn.pri{background:var(--cta);border-color:var(--cta);color:#fff}
+.btn.pri:hover{background:var(--cta-h);border-color:var(--cta-h)}
+.btn.xl{height:44px;padding:0 16px;font-size:15px;font-weight:700;border-radius:8px}
+.btn.pri.wblock{opacity:.5;cursor:pointer}
+.toast{bottom:calc(var(--fh) + 14px);background:#2B2C33;color:#fff}
+@keyframes uiShake{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.shake{animation:uiShake .45s ease}
+@media(prefers-reduced-motion:reduce){.shake{animation:none;outline:2px solid var(--coral)}}
+/* ── 위 막대 ── */
+header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;padding:0 20px 0 24px;z-index:6;height:var(--hh)}
+.brand,.brand:has(.ordtag:not([hidden])){width:auto;min-width:0;gap:12px;align-items:center}
+.brand .akalogo{height:23px;width:auto;margin:0;flex:none;display:block}
+.brand .bdiv{width:1px;height:24px;background:var(--line);flex:none}
+.brand .ewm{font-size:16px;line-height:24px;font-weight:700;letter-spacing:-.03em;color:var(--t1);white-space:nowrap;margin:0;height:auto}
+.brand .mwm{font-size:15px;padding:4px 9px;border-radius:7px;margin-left:0}
+.steps{gap:6px;align-self:stretch;height:var(--hh)}
+.steps button{height:100%;padding:0 9px;border-radius:0;border-bottom:2px solid transparent;gap:8px;font-size:14px;font-weight:650;color:var(--t3);background:none}
+.steps button:not(:disabled):hover{color:var(--t1);background:none}
+.steps button[aria-current=step],.steps button[aria-current=step]:not(:disabled):hover{color:var(--t1);border-bottom-color:var(--coral);background:none}
+.steps button[aria-current=step]::after{display:none}
+.steps button:disabled{opacity:1;color:var(--t4)}
+.steps .n{width:24px;min-width:24px;height:24px;padding:0;border-radius:50%;font-size:12px;font-weight:750;background:#F0F1F3;color:#6B6E79}
+.steps button[aria-current=step] .n{background:var(--sel-bg);color:var(--act)}
+.steps button.done{color:var(--t2)}.steps button.done .n{background:var(--ok-soft);color:var(--ok)}
+.steps .sep{width:auto;height:auto;background:none;color:#B8BBC4;font-size:16px;line-height:1;flex:none}.steps .sep::before{content:"›"}
+.hr{width:auto;justify-content:flex-end;gap:6px}
+.hbtn{gap:6px;height:36px;font-weight:600;color:var(--t3)}.hbtn i{width:19px;height:19px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-style:normal;font-size:11.5px;font-weight:800;line-height:1}
+#tutbtn{display:none!important}body.tutb .pane.l::after{display:none}
+@media(max-width:1180px){.steps button:not([aria-current=step]) .t{display:none}.steps button{padding:0 7px}}
+/* ── 아래 막대: 왼쪽 접속 표시 · 가운데 요약/할 일 · 오른쪽 이전 + 주요 행동 하나 ── */
+.fbar{display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw);background:var(--bg-panel);border-top:1px solid var(--line);z-index:6;min-width:0;height:var(--fh)}
+.fbar .fl{display:flex;align-items:center;padding:0 20px;min-width:0}
+.fbar .fl .entb{font-size:11.5px;font-weight:700;color:var(--act);background:var(--sel-bg);border-radius:6px;padding:4px 9px;white-space:nowrap}
+.fsum{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 24px;min-width:0}
+.fsum b{font-size:15px;line-height:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsum .msg,.fsum .msg:empty{display:block;min-height:18px;font-size:12.5px;line-height:18px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsum .msg.need{color:var(--warn);font-weight:650}
+.fbtn{display:flex;align-items:center;gap:8px;padding:0 20px}
+.fbtn .btn.lg{height:44px;border-radius:8px;font-size:15px}
+.fbtn #prev{flex:none;min-width:64px;font-weight:600}.fbtn #next{flex:1;font-weight:700}
+@media(max-width:1100px){.fbar{grid-template-columns:minmax(0,1fr) var(--rw)}.fbar .fl{display:none}}
+/* ── 3칸 ── */
+.ws{grid-template-columns:var(--lw) minmax(0,1fr) var(--rw)}
+.ws2{grid-template-columns:var(--lw) minmax(0,1fr)}
+.ws .pt{height:56px;padding:0 12px 0 20px;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.stage{background:var(--canvas)}
+/* 고른 것 = 코랄 테두리·글씨 + 체크 (문제 표시 빨강과 구분) */
+.pill{height:40px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--t3);font-weight:600;font-size:14px}
+.pill:hover{color:var(--t1)}
+.pill[aria-pressed=true]{background:#fff;border-color:#F0C4BB;color:var(--act);font-weight:700;box-shadow:0 1px 2px rgba(40,36,43,.05)}
+.pill .dft{display:none}
+/* ── 1단계 상품 선택 ── */
+.ws1 .p1l{overflow:hidden}
+.p1srch{padding:16px 16px 10px;flex:none}
+.p1srch input{width:100%;height:40px;border:1px solid transparent;border-radius:8px;padding:0 12px 0 36px;background:#F4F5F6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2362656F' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 12px 50%/15px no-repeat;font-size:13.5px}
+.p1srch input:focus{background-color:#fff;border-color:var(--coral);outline:none}
+.ws1 .g1nav{position:static;display:grid;align-content:start;grid-auto-rows:min-content;gap:3px;padding:4px 12px 18px;overflow:auto;flex:1;min-height:0}
+.ws1 .g1nav button{display:flex;align-items:center;gap:8px;width:100%;min-height:43px;padding:10px 12px;border:0;border-radius:7px;background:none;text-align:left;position:relative;font-weight:550;color:var(--t1)}
+.ws1 .g1nav button:hover{background:var(--bg-hover)}
+.ws1 .g1nav button[aria-selected="true"]{background:var(--sel-bg);color:var(--act);font-weight:700;box-shadow:none}
+.ws1 .g1nav button[aria-selected="true"]::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:2px;background:var(--coral)}
+.ws1 .g1im{display:none}
+.ws1 .g1t{flex:1;font-size:14px;display:block}
+.ws1 .g1c{font-size:12px;color:var(--t4);font-weight:500}
+.ws1 .g1n{position:static;transform:none;min-width:20px;height:20px;border-radius:10px;padding:0 6px;background:var(--act);color:#fff;font-style:normal;font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.p1c{overflow:auto;min-height:0;background:var(--bg-app)}
+.p1in{padding:32px 40px 48px;max-width:1180px}
+.p1in h1{font-size:28px;line-height:36px;letter-spacing:-.04em;font-weight:750;margin:0 0 8px}
+.p1in .lead{margin:0 0 28px;color:var(--t3);font-size:13.5px}.lead .mb{display:none}
+.ws1 .pgh{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);margin:0 0 18px;padding:0 0 12px}
+.ws1 .pgh h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.02em}
+.ws1 .pgh em{margin-left:auto;font-style:normal;font-size:12px;color:var(--t3);white-space:nowrap}
+.ws1 .pcds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+@media(max-width:1100px){.ws1 .pcds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ws1 .pcd{display:block;padding:0;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:none;overflow:hidden;transition:border-color .12s;min-height:0!important}
+.ws1 .pcd:hover{border-color:#BFC2CA}
+.ws1 .pcd.foc,.ws1 .pcd.foc:hover{border-color:var(--coral);box-shadow:0 0 0 1px var(--coral)}
+.ws1 .pcd.foc .pct{background:#FFF8F6}
+.ws1 .pk{display:block;width:100%;padding:0;border:0;border-radius:0;background:none;text-align:left;position:relative}
+.ws1 .pk .pim{display:block;position:relative;width:100%;aspect-ratio:1/1;margin:0;border-radius:0;background:#F1F2F4;overflow:hidden}
+.ws1 .pk .pim img{width:100%;height:100%;object-fit:contain;display:block}
+.ws1 .pct{display:block;padding:15px 16px 16px}
+.ws1 .pct b{display:block;font-size:16px;line-height:22px;font-weight:700;letter-spacing:-.02em}
+.ws1 .pct small{display:block;margin-top:4px;font-size:12.5px;line-height:18px;color:var(--t3)}
+.ws1 .pct em{display:block;margin-top:10px;font-style:normal;font-size:12px;font-weight:700;color:var(--act)}
+.ws1 .chk{display:none}
+.pcn{position:absolute;right:12px;top:12px;display:flex;align-items:center;gap:4px;font-style:normal;font-size:11.5px;font-weight:700;color:var(--act);background:#fff;border:1px solid var(--sel-line);border-radius:6px;padding:4px 8px}
+.pcn svg{width:12px;height:12px}
+.ws1 .pcd .pco{display:none}
+.p1r .scrollY{padding:0}
+.p1sec{padding:20px}.p1sec+.p1sec{border-top:1px solid var(--line)}
+.p1cur{display:flex;gap:14px;align-items:center;margin:0 0 20px}
+.p1cur img{width:72px;height:72px;object-fit:contain;border-radius:8px;background:#F4F5F6;flex:none}
+.p1cur b{display:block;font-size:17px;line-height:24px;font-weight:700;letter-spacing:-.02em}
+.p1cur small{display:block;margin-top:3px;font-size:12.5px;line-height:18px;color:var(--t3)}
+.p1mode{margin:-8px 0 14px;font-size:12.5px;font-weight:650;color:var(--act)}
+.p1grps{display:grid;gap:18px}
+.p1grp{display:grid;gap:8px}
+.p1lab{font-size:13px;font-weight:650;color:var(--t1)}
+.p1seg{display:flex;gap:3px;padding:3px;border-radius:8px;background:var(--bg-sunken)}
+.p1seg .pill{flex:1;height:38px}
+.p1grp small{font-size:12px;line-height:17px;color:var(--t3)}
+.p1note{margin:0;padding:12px 13px;border-radius:8px;background:#F6F6F8;color:var(--t3);font-size:12.5px;line-height:19px}
+.p1add{width:100%;margin-top:20px}
+.p1add svg{width:16px;height:16px}
+.p1dup{display:block;margin-top:8px;font-size:12px;line-height:17px;color:var(--warn)}
+.p1new{width:100%;margin-top:20px;height:42px}
+.p1empty{padding:28px 12px;text-align:center;color:var(--t3);background:#F7F7F8;border-radius:8px;font-size:13px;line-height:20px}
+.p1h3{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.p1h3 h3{font-size:15px;margin:0;font-weight:700}
+.p1h3 i{margin-left:auto;font-style:normal;font-size:11.5px;font-weight:700;color:var(--act);background:var(--sel-bg);border-radius:5px;padding:3px 8px}
+.p1sel ul{list-style:none;margin:0;padding:0;display:grid}
+.p1sel li{display:flex;align-items:center;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}
+.p1sel li:last-child{border-bottom:0}
+.p1sel li.on .p1it b{color:var(--act)}
+.p1sel li.open small{color:var(--warn);font-weight:650}
+.p1it{flex:1;display:flex;align-items:center;gap:10px;border:0;background:none;text-align:left;padding:2px;min-width:0;border-radius:8px}
+.p1it:hover b{text-decoration:underline}
+.p1it img{width:42px;height:42px;border-radius:7px;object-fit:contain;background:#F4F5F6;flex:none}
+.p1it span{display:flex;flex-direction:column;min-width:0}
+.p1it b{font-size:13.5px;line-height:19px;font-weight:650}
+.p1it small{font-size:12px;line-height:17px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p1none{margin:0;padding:20px 12px;background:#F7F7F8;border-radius:8px;text-align:center;color:var(--t3);font-size:13px}
+/* ── 4단계 편집 화면 아래쪽 주문 안내 한 줄 ── */
+.export.ordgo{padding:14px 20px}
+.export.ordgo p{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:12.5px;line-height:18px;color:var(--t3)}
+.export.ordgo svg{width:15px;height:15px;flex:none;margin-top:2px;color:var(--ok)}
+/* ── 주문 확인 화면 ── */
+.ordl .scrollY,.ordr .scrollY{padding:20px}
+.ostat{display:grid;gap:14px}
+.ostat>div{display:flex;gap:10px;align-items:flex-start}
+.ostat i{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11.5px;font-weight:800;background:var(--ok-soft);color:var(--ok)}
+.ostat .cur i{background:var(--sel-bg);color:var(--act)}
+.ostat b{display:block;font-size:13.5px;line-height:19px;font-weight:650}
+.ostat small{display:block;font-size:12px;color:var(--t3);line-height:17px}
+.oback{width:100%;margin-top:22px;height:42px}
+.ordc{overflow:auto;min-height:0;background:var(--bg-app)}
+.ordin{padding:32px 40px 48px;max-width:1120px}
+.ordin h1{font-size:28px;line-height:36px;letter-spacing:-.04em;font-weight:750;margin:0 0 8px}
+.ordin .lead{margin:0 0 24px;color:var(--t3);font-size:13.5px}
+.ocard{background:#fff;border:1px solid var(--line);border-radius:11px;padding:22px}
+.ocard+.ocard{margin-top:18px}
+.ocard h2{font-size:18px;margin:0;font-weight:700;letter-spacing:-.02em}
+.ohd{display:flex;align-items:center;gap:10px}.ohd .sp{flex:1}
+.opill{font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:5px;background:#F0F1F3;color:var(--t3)}
+.ook{font-size:12.5px;font-weight:700;color:var(--ok)}
+.otw{overflow-x:auto;margin-top:15px}
+.otab2{width:100%;border-collapse:collapse;font-size:13px}
+.otab2 th{background:#FAFAFB;color:var(--t3);font-size:11.5px;font-weight:650;text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+.otab2 td{padding:13px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.otab2 th:nth-child(3),.otab2 th:nth-child(4),.otab2 td.osz,.otab2 td.oqty{text-align:right;white-space:nowrap}
+.otab2 td.oqty{font-weight:700}
+.oimg{display:flex;align-items:center;gap:10px;min-width:0}
+.othumb{width:46px;height:46px;border-radius:6px;object-fit:contain;flex:none;background:#fff conic-gradient(#EAECEF 25%,#fff 0 50%,#EAECEF 0 75%,#fff 0) 0 0/12px 12px}
+.oimg b{font-size:13.5px;font-weight:650;overflow-wrap:anywhere}
+.olab{display:block;font-weight:600}
+.otab2 small{display:block;color:var(--t3);font-size:12px;margin-top:2px}
+.owarn{margin:4px 0 0;font-size:12px;color:var(--warn);font-weight:650}
+.otot{display:flex;justify-content:space-between;align-items:center;margin-top:17px}
+.otot strong{font-size:20px}
+.ohint{margin:6px 0 15px}
+.route{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:9px;padding:15px;cursor:pointer}
+.route+.route{margin-top:10px}
+.route:hover{border-color:#BFC2CA}
+.route[aria-pressed=true]{border-color:var(--coral);background:var(--sel-bg)}
+.route b{display:block;font-size:15px}
+.route[aria-pressed=true] b{color:var(--act)}
+.route span{display:block;color:var(--t3);font-size:12px;margin-top:4px}
+.osum{display:grid;grid-template-columns:1fr auto;gap:9px 12px;margin:0 0 20px;padding-bottom:20px;border-bottom:1px solid var(--line);font-size:13px}
+.osum dt{color:var(--t3)}.osum dd{margin:0;font-weight:650;text-align:right}
+.export.ordx{border-top:0;padding:0;gap:12px}
+.ordx .field{font-size:13px;font-weight:650}
+.ordx #fnprev{font-size:12px;line-height:18px;color:var(--t3);overflow-wrap:anywhere}
+.ordx .ordsteps{gap:10px}
+.ordx .ordsteps>b{font-size:15px;font-weight:700}
+.ordx .os{grid-template-columns:24px minmax(0,1fr)}
+.ordx .os i{width:24px;height:24px;background:var(--sel-bg);color:var(--act)}
+.ordx .os.dn i{background:var(--ok-soft);color:var(--ok)}
+.ordx .os .btn,.ordx .os .btn.pri,.ordx .os .btn.ssbtn,.ordx .os .btn.c24btn{height:42px;background:#fff!important;color:var(--t1)!important;border:1px solid var(--line-2)!important;font-weight:650;filter:none}
+.ordx .os .btn:hover{background:#F8F8F9!important;border-color:#BFC2CA!important}
+.ordx .os.nx .btn{border-color:var(--coral)!important;color:var(--act)!important}
+.ordx .os.dn .btn{color:var(--t3)!important}
+.ordx .ordsteps small{font-size:12px;line-height:18px;color:var(--t3)}
+.onote{margin-top:4px;padding:12px 13px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:12.5px;line-height:19px}
+.onote b{display:block;margin-bottom:2px}
+body>.busy{position:fixed;z-index:60}
+/* ── 휴대폰·좁은 화면 (860px 이하) ── */
+@media(max-width:860px){
+ :root{--hh:56px;--fh:66px}
+ .app{grid-template-rows:var(--hh) auto}
+ header{display:flex;gap:8px;padding:0 10px 0 12px;position:sticky;top:0;height:var(--hh)}
+ .brand{flex:none}.brand .akalogo{height:18px}.brand .bdiv,.brand .ewm{display:none}
+ .steps{flex:1;min-width:0;justify-content:center;gap:2px;height:var(--hh)}
+ .steps button{padding:0 5px;gap:5px}.steps .t{display:none}.steps button[aria-current=step] .t{display:inline;font-size:13px}
+ .steps .n{width:22px;min-width:22px;height:22px;font-size:11.5px}.steps .sep{font-size:14px}
+ .hr{flex:none}#install{display:none!important}.hbtn{padding:0 6px}.hbtn span{display:none}
+ .fbar{position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--fh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);grid-template-columns:minmax(0,1fr) auto;box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+ .fbar .fl{display:none}
+ .fsum{padding:0 12px}.fsum b{font-size:14px;line-height:20px}.fsum .msg{font-size:12px}
+ .fbtn{padding:0 10px 0 0}.fbtn #prev{min-width:56px}.fbtn #next{flex:none;min-width:110px}
+ main.view{padding-bottom:calc(var(--fh) + 16px + env(safe-area-inset-bottom))}
+ .toast{bottom:calc(var(--fh) + 14px + env(safe-area-inset-bottom))}
+ .ws,.ws2{grid-template-columns:1fr;height:auto}
+ .ws .pt{height:48px}
+ .ws1{display:block;height:auto}
+ .ws1 .p1l{border-right:0;border-bottom:1px solid var(--line)}.ws1 .p1l .pt{display:none}
+ .p1srch{padding:12px 12px 0}
+ .ws1 .g1nav{display:flex;flex-direction:row;overflow-x:auto;padding:10px 12px;gap:6px;scrollbar-width:none}.ws1 .g1nav::-webkit-scrollbar{display:none}
+ .ws1 .g1nav button{flex:none;width:auto;min-height:38px;padding:7px 12px;border:1px solid var(--line);border-radius:19px}
+ .ws1 .g1nav button[aria-selected="true"]{border-color:var(--sel-line)}.ws1 .g1nav button[aria-selected="true"]::before{display:none}
+ .ws1 .g1c{display:none}
+ .p1c{overflow:visible}.p1in{padding:20px 14px 8px}
+ .p1in h1{font-size:22px;line-height:30px}.p1in .lead{margin-bottom:18px}.lead .dk{display:none}.lead .mb{display:inline}
+ .ws1 .pcds{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .ws1 .pct{padding:10px 12px 12px}.ws1 .pct b{font-size:15px}
+ .ws1 .pcd.foc{grid-column:1/-1}
+ .ws1 .pcd.foc .pk{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center}
+ .ws1 .pcd.foc .pco{display:block;padding:0 12px 14px}
+ .ws1 .pcd .pco .p1add,.ws1 .pcd .pco .p1new{margin-top:14px}
+ .ws1 .p1r{border-left:0;background:none}.ws1 .p1r .pt,.ws1 .p1r .p1opt{display:none}
+ .ws1 .p1r .scrollY{overflow:visible}.p1sel{padding:12px 14px 16px}
+ .wso{display:block}
+ .ordl .scrollY{padding:12px 14px}
+ .ostat{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .oback{display:none}
+ .ordc{overflow:visible}
+ .ordin{padding:20px 14px 8px}.ordin h1{font-size:22px;line-height:30px}
+ .ocard{padding:14px}
+ .ordr{border-left:0}
+}
+@media(max-width:560px){
+ .otab2 thead{display:none}
+ .otab2,.otab2 tbody,.otab2 td{display:block;width:100%}
+ .otab2 tr{border-bottom:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:4px 10px}
+ .otab2 td{border:0;padding:0}
+ .otab2 td:nth-child(1),.otab2 td:nth-child(2){grid-column:1/-1}
+ .otab2 td.osz{grid-column:1;text-align:left;color:var(--t3);font-size:12.5px}
+ .otab2 td.oqty{grid-column:2;text-align:right}
+}
+@media(max-width:420px){.steps button[aria-current=step] .t{display:none}.ws1 .pcd.foc .pk{grid-template-columns:96px minmax(0,1fr)}}
+/* ───── 2차 ② 2단계 도안 올리기 · 연결 (3칸) ───── */
+.ws3s .p2l .pt .delall{font-size:12px}
+.p2top{flex:none;padding:16px 16px 12px;border-bottom:1px solid var(--line);display:grid;gap:12px}
+.p2up{position:relative;width:100%;height:44px;justify-content:center;gap:6px;font-size:14.5px;font-weight:700;border-color:var(--line-2);border-radius:8px;background:#fff;cursor:pointer}
+.p2up:hover{border-color:var(--coral);color:var(--act)}
+.p2up svg{width:16px;height:16px}
+.p2f{display:flex;gap:6px;flex-wrap:wrap}
+.p2f button{height:30px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:12.5px;font-weight:600;color:var(--t3);cursor:pointer}
+.p2f button[aria-pressed=true]{background:var(--sel-bg);border-color:var(--sel-line);color:var(--act);font-weight:700}
+.ws3s .page2,.p2c{background:var(--bg-app)}
+.p2c .col{max-width:880px;padding:32px 40px 64px;margin:0 auto}
+.p2c h1{font-size:28px;line-height:38px;font-weight:750;letter-spacing:-.03em;margin:0}
+.p2c .lead{margin:8px 0 22px;font-size:14px;line-height:22px;color:var(--t3)}
+.p2c .drop.drop2{position:relative;inset:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:210px;margin:0 0 14px;padding:26px 20px;border:1.5px dashed #D6D8DE;border-radius:12px;background:#fff;text-align:center}
+.p2c .drop.drop2:hover,body.dragging .p2c .drop.drop2{border-color:var(--coral);background:#FFFBFA}
+.drop2 .gl{width:44px;height:44px;border-radius:10px;background:var(--sel-bg);color:var(--act);display:grid;place-items:center;margin:0}
+.drop2 .gl svg{width:20px;height:20px}
+.drop2 .dtx strong{margin:0 0 4px;font-size:16px;font-weight:700}
+.drop2 .dtx small{margin:0;font-size:12.5px;line-height:19px;color:var(--t3)}
+.drop2 .dbt{height:42px;padding:0 18px;font-size:14.5px;font-weight:700;pointer-events:none}
+.drop2 .dbt2{height:42px}
+.p2c .drop.drop2.sm{flex-direction:row;min-height:0;padding:14px 18px;gap:14px;text-align:left}
+.drop2.sm .dtx{flex:1;min-width:0}.drop2.sm .dtx strong{font-size:14.5px}
+.p2c .tipd{margin:0 0 24px}
+.p2h{display:flex;align-items:center;gap:10px;margin:4px 0 12px}.p2h .sp{flex:1}
+.p2h h2{margin:0;font-size:18px;font-weight:750;letter-spacing:-.02em}
+.p2h .btn.sm{height:34px;gap:5px;font-weight:650}.p2h .btn svg{width:14px;height:14px}
+.p2c .prod.p2card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 0 12px;margin:0 0 14px;overflow:hidden}
+.p2c .prod.p2card:last-of-type{border-bottom:1px solid var(--line)}
+.p2card>.ph{padding:14px 18px;gap:14px;border-bottom:1px solid var(--line);min-height:76px}
+.p2card .pth{width:48px;height:48px;border-radius:8px;object-fit:cover;flex:none;background:#F4F5F6}
+.p2card .ph b{font-size:16px;font-weight:700}
+.p2card .ltab{margin:0}
+.p2card .ltab th{background:#FAFAFB;padding:10px 8px;font-size:12px;font-weight:650;color:var(--t3)}
+.p2card .ltab th:first-child,.p2card .ltab td:first-child{padding-left:18px}
+.p2card .ltab td:last-child{padding-right:14px}
+.p2card .ltab input,.p2card .ltab select.inp{height:38px;border-radius:7px;border-color:var(--line-2)}
+.p2card .ltab img{width:44px;height:44px;border-radius:6px}
+.p2card .dz{width:calc(100% - 36px);margin:12px 18px 0;height:46px;border-radius:8px;font-weight:600}
+.p2card .dz:hover{border-color:var(--coral);color:var(--act);background:#FFFBFA}
+.p2card>*:not(.ph):not(.ltab):not(.dz):not(.skr){margin-left:18px;margin-right:18px}
+.p2r .scrollY{padding:18px 20px 24px}
+.p2sum .okc{color:var(--ok)}.p2sum .wnc{color:var(--warn)}
+.p2sel h3,.w3r h3{margin:0 0 12px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.p2sel h3 i{font-style:normal;font-size:11.5px;font-weight:700;color:var(--act);background:var(--sel-bg);padding:3px 7px;border-radius:5px}
+.p2pv{height:190px;border-radius:10px;display:grid;place-items:center;padding:12px;background:#fff conic-gradient(#EEF0F2 25%,#fff 0 50%,#EEF0F2 0 75%,#fff 0) 0 0/16px 16px;border:1px solid var(--line)}
+.p2pv img{max-width:100%;max-height:166px;object-fit:contain;display:block}
+.p2nm{display:block;margin-top:12px;font-size:14.5px;font-weight:700;overflow-wrap:anywhere}
+.p2mt{display:block;margin-top:3px;font-size:12.5px;color:var(--t3)}
+.p2sel h4{margin:16px 0 8px;font-size:13px;font-weight:700}
+.p2lk{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.p2lk li{padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:600;background:#fff}
+.p2none{margin:0;font-size:12.5px;line-height:19px;color:var(--t3)}
+.btn.p2del{width:100%;margin-top:14px;height:40px;color:var(--act);font-weight:700;border-color:transparent;background:none}
+.btn.p2del:hover{background:var(--sel-bg)}
+.p2next{margin-top:20px;padding:14px 15px;border-radius:10px;background:#F4F5F6}
+.p2next b{display:block;font-size:13px}.p2next small{display:block;margin-top:3px;font-size:12px;line-height:18px;color:var(--t3)}
+/* ───── 2차 ② 3단계 화이트 확인: 위·아래 고정 막대 + 오른쪽 확인 ───── */
+.stage.st3{display:flex;flex-direction:column}
+.st3>.board{position:relative;inset:auto;flex:1 1 auto;min-height:0}
+.sbar{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:8px 16px;background:#fff;min-width:0;flex-wrap:wrap}
+.sbar.top{border-bottom:1px solid var(--line)}
+.sbar.bot{border-top:1px solid var(--line)}
+.sbar .sp{flex:1}
+.sti{min-width:0;display:flex;flex-direction:column;max-width:46%}
+.sti b{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sti small{font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbar .seg{background:#F2F3F5;border-radius:8px;padding:3px;gap:2px;border:0}
+.sbar .seg button{height:32px;padding:0 12px;border-radius:6px;font-size:13px;font-weight:600;color:var(--t3);background:none;border:0}
+.sbar .seg button[aria-pressed=true]{background:#fff;color:var(--act);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px #F0C4BB}
+.sbar .ghtg{height:32px;font-size:12.5px}
+.sbl{font-size:12.5px;font-weight:650;color:var(--t3)}
+.sbar .zv{min-width:44px;text-align:center;font-size:13px;color:var(--t2)}
+.sbar .zfit{height:34px;gap:5px;font-weight:650}.sbar .zfit svg{width:14px;height:14px}
+.w3r{display:flex;flex-direction:column}
+.w3prog{flex:none;display:flex;align-items:center;gap:10px;padding:14px 20px 4px}
+.w3prog .bar{flex:1;height:6px;border-radius:3px;background:#ECEDF0;overflow:hidden}
+.w3prog .bar i{display:block;height:100%;background:var(--ok);border-radius:3px;transition:width .3s}
+.w3prog span{font-size:12.5px;font-weight:700;color:var(--t2);white-space:nowrap}
+.w3act{flex:none;display:grid;gap:8px;padding:14px 20px 16px;border-top:1px solid var(--line);background:#fff}
+.wokb{position:relative;width:100%;justify-content:center;gap:7px;cursor:pointer;background:var(--cta);border-color:var(--cta);color:#fff}
+.wokb:hover{background:var(--cta-h);border-color:var(--cta-h)}
+.wokb input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.wokb:focus-within{outline:3px solid rgba(233,99,85,.4);outline-offset:2px}
+.wokb.on{background:var(--ok-soft);border-color:#B9DEC8;color:var(--ok)}
+.wokb.on:hover{background:#E2F2E8;border-color:#9FD0B3}
+.wokb svg{width:17px;height:17px}
+.w3s{font-size:12px;line-height:17px;color:var(--warn);font-weight:600;text-align:center}
+.w3s.on{color:var(--t3);font-weight:500}
+.w3ok{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:8px;background:var(--ok-soft);color:var(--ok);font-size:13px;font-weight:700}
+.w3ok svg{width:15px;height:15px}
+.w3nx{width:100%;justify-content:center;gap:8px;height:42px;font-weight:700}
+.w3nx i{font-style:normal;font-size:11.5px;font-weight:700;color:var(--act);background:var(--sel-bg);padding:3px 7px;border-radius:5px}
+@media(max-width:1100px){.sti{max-width:100%}.sbar.top .ghtg{order:3}}
+@media(max-width:860px){
+ .ws3s{display:block}.ws3s .p2l{border-right:0;border-bottom:1px solid var(--line)}
+ .ws3s .p2l .scrollY{max-height:300px}
+ .p2c .col{padding:20px 14px 8px}.p2c h1{font-size:22px;line-height:30px}
+ .p2c .drop.drop2.sm{flex-wrap:wrap}.drop2.sm .dbt{margin-left:auto}
+ .p2card .ltab{display:block;overflow-x:auto}
+ .p2r{border-left:0;border-top:1px solid var(--line)}
+ .ws3w{display:block}.ws3w>.pane.l .scrollY{max-height:260px}
+ .stage.st3{height:72vh;min-height:420px}
+ .sbar{padding:6px 10px;gap:6px}.sbar .ghtg{font-size:12px;padding:0 8px}
+ .w3r{border-left:0}.w3act{position:static}
+}
+/* ───── 2차 ③ 4단계 편집: 위·아래 고정 막대 + 오른쪽 기본 설정 → 제작 검사 → 접는 칸 ───── */
+.stage.st4{display:flex;flex-direction:column}
+.st4>.board{position:relative;inset:auto;flex:1 1 auto;min-height:0}
+.st4 .chips,.ws .st4 .chips{top:68px}
+.st4 .szask{top:68px;z-index:4}
+.sbar .vseg button{white-space:nowrap}
+.st4 .sbar.bot>.dv:first-child{display:none}
+.sbar .dv{width:1px;height:22px;background:var(--line);flex:none}
+.sbar label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--t2);white-space:nowrap}
+.sbar label input[type=checkbox]{width:16px;height:16px;accent-color:var(--cta)}
+.sbar .btn.sm{height:32px;font-weight:650}
+.sbar .btn.sm.pri{background:var(--cta);border-color:var(--cta);color:#fff}
+.sbar .tbt{font-size:12.5px;color:var(--t3);white-space:normal}
+.sbar .tbsel select{height:32px;border:1px solid var(--line-2);border-radius:7px;padding:0 8px;font:inherit;font-size:13px;background:#fff}
+.r4p .pt{gap:8px}
+.r4p .r4s{padding-bottom:8px}
+.ess{margin:14px 16px 10px;padding:14px 14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.essh{margin:0 0 12px;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.ess .szbar{position:static;left:auto;top:auto;transform:none;box-shadow:none;border:0;border-radius:0;padding:0;margin:0;background:none;display:grid;gap:12px;max-width:none;z-index:auto}
+.ess .szbar>*{flex:initial}
+.ess .szbar>.dv{display:none}
+.ess .szbar label{display:grid;gap:6px;font-size:12.5px;font-weight:650;color:var(--t2)}
+.ess .szbar label small{display:inline}
+.ess .el{display:block;font-size:12.5px;font-weight:650;color:var(--t2)}
+.ess .ef{display:grid;gap:6px;min-width:0}
+.ess .ef2{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px}
+.ess .szbar .bx{height:42px;padding:0 10px;border:1px solid var(--line-2);border-radius:8px;background:#fff;display:flex;align-items:center;gap:6px}
+.ess .szbar .bx:focus-within{border-color:var(--coral);box-shadow:0 0 0 3px rgba(233,99,85,.15)}
+.ess .szbar input,.ess .szbar #s_sum,.ess .szbar #s_qty,.ess .szbar #s_pct{width:100%;min-width:0;height:40px;font-size:16px;font-weight:700;text-align:right}
+.ess .szbar .bx i{font-size:13px}
+.ess .szbar .seg{display:flex;width:100%;background:#F2F3F5;border-radius:8px;padding:3px;gap:2px;border:0}
+.ess .szbar .seg button{flex:1;height:34px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:600;color:var(--t3);background:none;border:0}
+.ess .szbar .seg button small{display:inline;font-size:11px;color:inherit;margin-left:2px}
+.ess .szbar .seg button[aria-pressed=true]{background:#fff;color:var(--act);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px #F0C4BB}
+.ess .eh{display:block;margin-top:-6px;font-size:12px;color:var(--t3)}
+.ess .esame{justify-self:start;height:32px;font-size:12.5px}
+.ess .szbar .hint.sm{margin:0!important;font-size:12px}
+.ess .hwbar{position:static;left:auto;top:auto;transform:none;box-shadow:none;border:0;padding:0;margin:14px 0 0;background:none;display:grid;gap:6px;z-index:auto}
+.ess .hwq{display:grid;gap:6px;font-weight:650}
+.ess .hwq .el{display:flex;align-items:center;gap:6px}
+.ess .hwq select{height:42px;width:100%;max-width:none;border:1px solid var(--line-2);border-radius:8px;font-size:14px}
+.ess .hwq.need select{border-color:#E3211C}
+.ess .hwbar .hint.sm{margin:0;font-size:12px;color:var(--t3)}
+.r4p #det{margin-top:2px}
+.r4p #det>.acc:first-child{border-top:1px solid var(--line)}
+@media(max-width:860px){
+ .stage.st4{height:72vh;min-height:440px}
+ .st4 .sbar.top .sti{max-width:100%;flex-basis:100%}
+ .r4p{border-left:0;border-top:1px solid var(--line)}
+}
+
+.sbar .btn.sm.ghost{border:1px solid var(--line-2);background:#fff;color:var(--t2)}
+.sbar .btn.sm.ghost:hover{border-color:#BFC2CA;color:var(--t1)}
+.p2card>p.hint{margin-left:18px!important;margin-right:18px!important}
+@media(max-width:860px){
+ .p2card .ltab{display:block;overflow:visible}
+ .p2card .ltab colgroup,.p2card .ltab thead{display:none}
+ .p2card .ltab tbody{display:block}
+ .p2card .ltab tr{display:grid;grid-template-columns:48px minmax(0,1fr) 36px;gap:8px 10px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center}
+ .p2card .ltab td{display:block;height:auto;padding:0!important;border:0}
+ .p2card .ltab td:first-child{grid-column:1;grid-row:1/span 3;align-self:start}
+ .p2card .ltab td:last-child{grid-column:3;grid-row:1}
+ .p2card .ltab td:not(:first-child):not(:last-child){grid-column:2/4}
+ .p2card .ltab td:nth-child(2){grid-column:2}
+ .p2card .ltab tr.skr td:nth-child(2){grid-column:1/-1}
+ .p2card .ltab .nm{max-width:none}
+ .p2card .ltab select.inp,.p2card .ltab input{height:36px}
+ .st4 .szask{position:relative;left:auto;top:auto;transform:none;width:auto;margin:8px 10px 0}
+ .w3r .pt{order:-3}.w3r .w3prog{order:-2}.w3r .w3act{order:-1;border-top:0;border-bottom:1px solid var(--line)}
+}
+@media(max-width:860px){
+ .stage.st4,.stage.st3{height:auto;min-height:0}
+ .st4>.board{flex:none;height:58vh;min-height:360px}
+ .st3>.board{flex:none;height:56vh;min-height:340px}
+}
+/* 4단계 위 막대: 보기 바꾸기(2D·3D 미리보기·모아 보기)를 가운데 — 칼선 여백 등 표시 바로 위 (12/31 직원 요청) */
+.st4 .sbar.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:12px}
+.st4 .sbar.top .sti{grid-column:1;grid-row:1;max-width:none}
+.st4 .sbar.top .sp{display:none}
+.st4 .sbar.top .vseg{grid-column:2;grid-row:1;justify-self:center}
+@media(max-width:860px){
+ .st4 .sbar.top{grid-template-columns:minmax(0,1fr);row-gap:8px}
+ .st4 .sbar.top .sti{flex-basis:auto}
+ .st4 .sbar.top .vseg{grid-column:1;grid-row:2}
+}
+@media(max-width:860px){
+ .st4 .chips,.ws .st4 .chips{position:static;left:auto;right:auto;top:auto;margin:8px 10px 0;justify-content:center}
+}
+
+</style>
 </head>
 <body>
 <div class="app">
 <header>
- <div class="brand"><img class="akalogo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4bWxuczppbmtzY2FwZT0iaHR0cDovL3d3dy5pbmtzY2FwZS5vcmcvbmFtZXNwYWNlcy9pbmtzY2FwZSIgdmVyc2lvbj0iMS4xIiB3aWR0aD0iMTY1LjQzNiIgaGVpZ2h0PSI2OS4xOTU1IiB2aWV3Qm94PSIwIDAgMTY1LjQzNiA2OS4xOTU1Ij4KPGRlZnM+CjxjbGlwUGF0aCBpZD0iY2xpcF8xIj4KPHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoMSwwLDAsLTEsMCw2OS4xOTU1KSIgZD0iTTAgNjkuMTk1SDE2NS40MzZWMEgwWiIvPgo8L2NsaXBQYXRoPgo8L2RlZnM+CjxnIGlua3NjYXBlOmdyb3VwbW9kZT0ibGF5ZXIiIGlua3NjYXBlOmxhYmVsPSImI3hCODA4OyYjeEM3NzQ7JiN4QzVCNDsgMSI+CjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEsMCwwLC0xLDEwLjQzLDYxLjQzMzgwNSkiIGQ9Ik0wIDBILjg3Vi0xLjIySDBWLTUuMjNILTEuNTdWMy4xM0gwWk0tNi4xNSAyLjkzVi0zLjkxSC0yLjUzVi01LjEzSC03LjcyVjIuOTNaIiBmaWxsPSIjODI5ZWQxIi8+CjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEsMCwwLC0xLDMwLjMyOTksNjEuMTkzNjA1KSIgZD0iTTAgMFYtMy4wOEgtMS41N1YyLjg5SDBWMS4yMkguODdWMFpNLTQuNCAxLjU2OUgtNi4xNVYtLjkwMUgtNC40Wk0tNS43My0yLjgyVi00LjQ2SC4xVi01LjY3SC03LjNWLTIuODJaTS0yLjgzLTIuMTJILTcuNzJWMi43OUgtMi44M1oiIGZpbGw9IiM4MjllZDEiLz4KPGcgY2xpcC1wYXRoPSJ1cmwoI2NsaXBfMSkiPgo8cGF0aCB0cmFuc2Zvcm09Im1hdHJpeCgxLDAsMCwtMSwwLDY5LjE5NTUpIiBkPSJNNTAuNTI5IDIuNTMxSDQ4Ljk1OVYxMC44OTFINTAuNTI5Wk00NS4yMDkgNi4zMTJDNDUuMzk1IDYuMzEyIDQ1LjU3MSA2LjM1NCA0NS43MzQgNi40NDEgNDUuODk3IDYuNTI4IDQ2LjAzOSA2LjY0OCA0Ni4xNTkgNi44MDIgNDYuMjc5IDYuOTU1IDQ2LjM3MyA3LjEzNyA0Ni40MzkgNy4zNDcgNDYuNTA2IDcuNTU3IDQ2LjUzOSA3Ljc4NSA0Ni41MzkgOC4wMzEgNDYuNTM5IDguMjg1IDQ2LjUwNiA4LjUxOSA0Ni40MzkgOC43MzEgNDYuMzczIDguOTQ1IDQ2LjI3OSA5LjEyOCA0Ni4xNTkgOS4yODEgNDYuMDM5IDkuNDM1IDQ1Ljg5NyA5LjU1MyA0NS43MzQgOS42MzcgNDUuNTcxIDkuNzIgNDUuMzk1IDkuNzYyIDQ1LjIwOSA5Ljc2MiA0NS4wMSA5Ljc2MiA0NC44MjggOS43MTggNDQuNjY0IDkuNjMyIDQ0LjUwMSA5LjU0NSA0NC4zNjEgOS40MjUgNDQuMjQ0IDkuMjcxIDQ0LjEyOCA5LjExOCA0NC4wMzggOC45MzUgNDMuOTc0IDguNzIyIDQzLjkxMSA4LjUwOCA0My44NzkgOC4yNzggNDMuODc5IDguMDMxIDQzLjg3OSA3Ljc3OCA0My45MTMgNy41NDcgNDMuOTc5IDcuMzM3IDQ0LjA0NiA3LjEyNyA0NC4xMzggNi45NDUgNDQuMjU0IDYuNzkyIDQ0LjM3MSA2LjYzOCA0NC41MTEgNi41MiA0NC42NzUgNi40MzcgNDQuODM4IDYuMzU0IDQ1LjAxNSA2LjMxMiA0NS4yMDkgNi4zMTJNNDIuMzA5IDguMDMxQzQyLjMwOSA4LjUwNSA0Mi4zODYgOC45MjUgNDIuNTM5IDkuMjkyIDQyLjY5MiA5LjY1OCA0Mi45MDEgOS45NjcgNDMuMTY0IDEwLjIxNyA0My40MjggMTAuNDY3IDQzLjczNCAxMC42NTYgNDQuMDg0IDEwLjc4NiA0NC40MzQgMTAuOTE3IDQ0LjgwOSAxMC45ODEgNDUuMjA5IDEwLjk4MSA0NS42MDIgMTAuOTgxIDQ1Ljk3NSAxMC45MTcgNDYuMzI5IDEwLjc4NiA0Ni42ODIgMTAuNjU2IDQ2Ljk5MSAxMC40NjcgNDcuMjU0IDEwLjIxNyA0Ny41MTcgOS45NjcgNDcuNzI1IDkuNjU4IDQ3Ljg3OSA5LjI5MiA0OC4wMzIgOC45MjUgNDguMTA5IDguNTA1IDQ4LjEwOSA4LjAzMSA0OC4xMDkgNy41NjQgNDguMDMyIDcuMTQ5IDQ3Ljg3OSA2Ljc4NiA0Ny43MjUgNi40MjMgNDcuNTE3IDYuMTE2IDQ3LjI1NCA1Ljg2NiA0Ni45OTEgNS42MTYgNDYuNjgyIDUuNDI3IDQ2LjMyOSA1LjI5NyA0NS45NzUgNS4xNjcgNDUuNjAyIDUuMTAyIDQ1LjIwOSA1LjEwMiA0NC44MDkgNS4xMDIgNDQuNDM0IDUuMTY3IDQ0LjA4NCA1LjI5NyA0My43MzQgNS40MjcgNDMuNDI4IDUuNjE2IDQzLjE2NCA1Ljg2NiA0Mi45MDEgNi4xMTYgNDIuNjkyIDYuNDIzIDQyLjUzOSA2Ljc4NiA0Mi4zODYgNy4xNDkgNDIuMzA5IDcuNTY0IDQyLjMwOSA4LjAzMU00OC4zNjkgMi43NDFINDIuMTI4OTk5VjMuOTUxSDQ4LjM2OVoiIGZpbGw9IiM4MjllZDEiLz4KPHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoMSwwLDAsLTEsNzQuMDkyMyw1OS42MjQyMDQpIiBkPSJNMCAwSC01LjYwMVYxLjIyMUgxLjU3Vi0xLjU2OUgwWk0tMS4yMy00LjM0Vi00LjYwOUMtMS4yMy00LjY4OS0xLjIzMy00Ljc2Ny0xLjI0LTQuODQtMS4yNDctNC45MTMtMS4yNTctNC45ODYtMS4yNzEtNS4wNkwyLjI2LTYuMDIgMS42Mi03LjI3OS0yLjA4LTYuMzNDLTIuNDI3LTYuNTgzLTIuODg3LTYuNzg2LTMuNDYtNi45MzktNC4wMzMtNy4wOTMtNC43NDctNy4yMDYtNS42MDEtNy4yNzlMLTYuMTMtNi4wMUMtNS4wMTctNS45NDMtNC4xODQtNS44LTMuNjMtNS41OC0zLjA3Ny01LjM1OS0yLjgtNS4wMzMtMi44LTQuNlYtNC4zNFpNLTIuOC00LjA2Vi0zLjI2SC02LjE5Vi0yLjA0SDIuMTZWLTMuMjZILTEuMjNWLTQuMDZaIiBmaWxsPSIjODI5ZWQxIi8+CjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEsMCwwLC0xLDg4LjE0MjEsNTguNTA0MTA2KSIgZD0iTTAgMEg3Ljc3MVYtMS4yMkg0Ljc3MVYtMS4yOUM0Ljc3MS0xLjUzIDQuNzU0LTEuNzYgNC43MjEtMS45NzkgNC42ODctMi4yIDQuNjQxLTIuNDEzIDQuNTgtMi42Mkw4LjA0LTQuNTQgNy4yNzEtNS42NCAzLjk2LTMuODFDMy42MDEtNC4yNjQgMy4xMjUtNC42NDggMi41MzUtNC45NjUgMS45NDUtNS4yODEgMS4yMzMtNS41NCAuNC01Ljc0TC0uMTg5LTQuNTlDLjQxLTQuNDcgLjkyNC00LjMxMiAxLjM1MS00LjExNSAxLjc3Ny0zLjkxOCAyLjEyNy0zLjY4MiAyLjQtMy40MDUgMi42NzQtMy4xMjggMi44NzQtMi44MTMgMy0yLjQ2IDMuMTI3LTIuMTA2IDMuMTktMS43MTMgMy4xOS0xLjI4Vi0xLjIySDBaTS0uMjktNi45MzlIOC4wNjFWLTguMTZILS4yOVoiIGZpbGw9IiM4MjllZDEiLz4KPHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoMSwwLDAsLTEsMCw2OS4xOTU1KSIgZD0iTTEyMi44NjUgMi41MzFIMTIxLjQxNVYxMC44OTFIMTIyLjg2NVpNMTE5LjI0NSAyLjUzMVY2Ljg1MkwxMTcuODM2IDYuMzYxVjcuNjExTDExOS4yNDUgOC4xMDJWMTAuODkySDEyMC42ODZWMi41MzFaTTExOC41MjYgMTAuNjkxVjkuNDcySDExNi45NTVWNy4xNTFDMTE2Ljk1NSA2Ljg3OCAxMTYuOTQ0IDYuNjIgMTE2LjkyMSA2LjM3NyAxMTYuODk4IDYuMTMzIDExNi44NjMgNS44OTUgMTE2LjgxNiA1LjY2MUwxMTguODM2IDMuNzYyIDExNy45NjYgMi43MDEgMTE2LjMxNiA0LjMyMUMxMTYuMTAyIDMuOTYyIDExNS44MjcgMy42NDUgMTE1LjQ5IDMuMzcyIDExNS4xNTQgMy4wOTkgMTE0Ljc0NSAyLjg3MiAxMTQuMjY2IDIuNjkxTDExMy41NzUgMy44NTJDMTEzLjkwMyAzLjk5MSAxMTQuMTc5IDQuMTQ4IDExNC40MDYgNC4zMjEgMTE0LjYzMiA0LjQ5NSAxMTQuODE5IDQuNzEgMTE0Ljk2NiA0Ljk2NyAxMTUuMTEzIDUuMjI0IDExNS4yMTkgNS41MjggMTE1LjI4NSA1Ljg4MiAxMTUuMzUyIDYuMjM1IDExNS4zODYgNi42NjEgMTE1LjM4NiA3LjE2MVY5LjQ3MkgxMTMuODc1VjEwLjY5MVoiIGZpbGw9IiM4MjllZDEiLz4KPHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoMSwwLDAsLTEsMTQyLjMyNTUsNjEuMTkzNjA1KSIgZD0iTTAgMFYtMi4xN0gtMS41N1YyLjg5SDBWMS4yMkguODdWMFpNLTEuNTctNS42N1YtMy44M0gtNy4zVi0yLjYySDBWLTUuNjdaTS0yLjMgMi43OVYxLjU2OUgtNC4zNFYuODlDLTQuMzQgLjgxLTQuMzQ0IC43MzEtNC4zNTEgLjY1NC00LjM1NiAuNTc4LTQuMzY3IC41MDMtNC4zOCAuNDNMLTIuMTUtLjkxLTIuOS0xLjk3MS00Ljk1LS43NEMtNS40NTctMS4zMi02LjI5NC0xLjc0NC03LjQ2LTIuMDExTC04LjEzLS45MUMtNy43NjQtLjgzLTcuNDQxLS43NC03LjE2NS0uNjQxLTYuODg5LS41NC02LjY1Ny0uNDItNi40Ny0uMjgtNi4yODMtLjE0MS02LjE0NCAuMDI2LTYuMDUgLjIyLTUuOTU3IC40MTMtNS45MSAuNjQtNS45MSAuODk5VjEuNTY5SC03Ljg1MVYyLjc5WiIgZmlsbD0iIzgyOWVkMSIvPgo8cGF0aCB0cmFuc2Zvcm09Im1hdHJpeCgxLDAsMCwtMSwxNTkuNDg1Niw1OC41NDQxMDcpIiBkPSJNMCAwVi0xLjI1QzAtMS43MjktLjA2Ni0yLjE4LS4yLTIuNkwzLjIyLTQuNSAyLjQ1LTUuNi0uODQtMy43NzlDLTEuNTY2LTQuNjY2LTIuNzYtNS4zMDctNC40Mi01LjdMLTUuMDEtNC41NUMtMy44MS00LjMwMy0yLjkzOC0zLjkwOC0yLjM5NS0zLjM2NS0xLjg1Mi0yLjgyMS0xLjU4LTIuMTEzLTEuNTgtMS4yNFYwWk0tNS4xMS02Ljg5OUgtMS43MlYtNC45NkgtLjE0OVYtNi44OTlIMy4yNFYtOC4xMkgtNS4xMVoiIGZpbGw9IiM4MjllZDEiLz4KPHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoMSwwLDAsLTEsMjMuMTU5NCwyOS43NTE4MDUpIiBkPSJNMCAwIDEuOTIxIDQuMTY1WiIgZmlsbD0iI2RkNjY2MiIvPgo8cGF0aCB0cmFuc2Zvcm09Im1hdHJpeCgxLDAsMCwtMSwyOC40ODI3LDIzLjIyNjkwMikiIGQ9Ik0wIDAgMi4yNjEtNC45MDQtMi45MjQtNi4zNDlDLTMuMzI1LTYuNDYtMy42NTctNi43NDMtMy44MzEtNy4xMkwtOC44NjUtMTguMDM3Qy05LjM3MS0xOS4xMzMtOC4zNjEtMjAuMzItNy4xOTctMTkuOTk1TDcuMzUyLTE1Ljk0MSAxMC42NC0yMy4wNzFDMTEuNjUzLTI1LjI2NyAxMy44MjMtMjYuNTU5IDE2LjA5Mi0yNi41NTkgMTcuMjU0LTI2LjU1OSAxOC40NDMtMjYuMjIyIDE5LjUxMy0yNS40ODcgMjEuOTQtMjMuODIgMjIuNjk2LTIwLjU2MiAyMS40NjMtMTcuODg4TDcuNjIgMTIuMTI5QzcuMTEzIDEzLjIyOCA1LjU1MiAxMy4yMjggNS4wNDYgMTIuMTI5TDAgMS4xODdDLS4xNzQgLjgxLS4xNzQgLjM3NyAwIDAiIGZpbGw9IiNkZDY2NjIiLz4KPHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoMSwwLDAsLTEsMjMuMTU5NCwyOS43NTE4MDUpIiBkPSJNMCAwIDEuOTIxIDQuMTY1IDguODE2IDE5LjExN0M5LjQ5NyAyMC41OTQgOS40OTcgMjIuMjk2IDguODE2IDIzLjc3MyA4LjI1NiAyNS4xMDkgNy4yMiAyNi4yNTEgNS44MDEgMjYuOTA2IDIuNzkyIDI4LjI5Ni0uNzczIDI2Ljk3OS0yLjE2IDIzLjk3TC0xOC40NTQtMTEuMzYzQy0xOS42ODctMTQuMDM3LTE4LjkzMS0xNy4yOTUtMTYuNTAzLTE4Ljk2Mi0xNS40MzMtMTkuNjk3LTE0LjI0NS0yMC4wMzUtMTMuMDgyLTIwLjAzNS0xMC44MTQtMjAuMDM1LTguNjQyLTE4Ljc0Mi03LjYzLTE2LjU0NkwtNi41OTEtMTQuMjkzWiIgZmlsbD0iI2RkNjY2MiIvPgo8cGF0aCB0cmFuc2Zvcm09Im1hdHJpeCgxLDAsMCwtMSwxMzIuNjEyMywyOS43NTE4MDUpIiBkPSJNMCAwIDEuOTIxIDQuMTY1WiIgZmlsbD0iI2RkNjY2MiIvPgo8cGF0aCB0cmFuc2Zvcm09Im1hdHJpeCgxLDAsMCwtMSwxMzcuOTM1NywyMy4yMjY5MDIpIiBkPSJNMCAwIDIuMjYxLTQuOTA0LTIuOTI0LTYuMzQ5Qy0zLjMyNS02LjQ2LTMuNjU3LTYuNzQzLTMuODMxLTcuMTJMLTguODY1LTE4LjAzN0MtOS4zNzEtMTkuMTMzLTguMzYxLTIwLjMyLTcuMTk3LTE5Ljk5NUw3LjM1Mi0xNS45NDEgMTAuNjQtMjMuMDcxQzExLjY1My0yNS4yNjcgMTMuODIzLTI2LjU1OSAxNi4wOTItMjYuNTU5IDE3LjI1NC0yNi41NTkgMTguNDQzLTI2LjIyMiAxOS41MTMtMjUuNDg3IDIxLjk0LTIzLjgyIDIyLjY5Ni0yMC41NjIgMjEuNDYzLTE3Ljg4OEw3LjYyIDEyLjEyOUM3LjExMyAxMy4yMjggNS41NTIgMTMuMjI4IDUuMDQ2IDEyLjEyOUwwIDEuMTg3Qy0uMTc0IC44MS0uMTc0IC4zNzcgMCAwIiBmaWxsPSIjZGQ2NjYyIi8+CjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEsMCwwLC0xLDEzMi42MTIzLDI5Ljc1MTgwNSkiIGQ9Ik0wIDAgMS45MjEgNC4xNjUgOC44MTYgMTkuMTE3QzkuNDk3IDIwLjU5NCA5LjQ5NyAyMi4yOTYgOC44MTYgMjMuNzczIDguMjU2IDI1LjEwOSA3LjIyIDI2LjI1MSA1LjgwMSAyNi45MDYgMi43OTIgMjguMjk2LS43NzMgMjYuOTc5LTIuMTYgMjMuOTdMLTE4LjQ1NC0xMS4zNjNDLTE5LjY4Ny0xNC4wMzctMTguOTMxLTE3LjI5NS0xNi41MDMtMTguOTYyLTE1LjQzMy0xOS42OTctMTQuMjQ1LTIwLjAzNS0xMy4wODItMjAuMDM1LTEwLjgxNC0yMC4wMzUtOC42NDItMTguNzQyLTcuNjMtMTYuNTQ2TC02LjU5MS0xNC4yOTNaIiBmaWxsPSIjZGQ2NjYyIi8+CjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEsMCwwLC0xLDY4LjA0OTIsMi4yOTM0MDM3KSIgZD0iTTAgMEMtMy4zMTMgMC02LTIuNjg2LTYtNlYtNDEuNjEyQy02LTQ0LjkyNi0zLjMxMy00Ny42MTIgMC00Ny42MTIgMy4zMTMtNDcuNjEyIDYtNDQuOTI2IDYtNDEuNjEyVi0zMi45OTktMjkuMjg4LTE4Ljk3OC0xNS44MTItNkM2LTIuNjg2IDMuMzEzIDAgMCAwIiBmaWxsPSIjZGQ2NjYyIi8+CjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEsMCwwLC0xLDEwMC4yNDc5LDM5LjUyNDYwNikiIGQ9Ik0wIDAtMTAuNzgzIDExLjAyMkMtMTEuMzY1IDExLjYxNy0xMi4zMzMgMTEuNTg0LTEyLjg3MyAxMC45NTFMLTE4Ljg1IDMuOTU0Qy0xOS4zMjYgMy4zOTYtMTkuMjk4IDIuNTY3LTE4Ljc4NSAyLjA0M0wtOC4zOTMtOC41ODFDLTcuMjE3LTkuNzc5LTUuNjY0LTEwLjM4MS00LjEwOC0xMC4zODEtMi42MzgtMTAuMzgxLTEuMTY4LTkuODQ0LS4wMTUtOC43NjkgMi40NTctNi40NjEgMi4zNjctMi40MTUgMCAwIiBmaWxsPSIjZGQ2NjYyIi8+CjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEsMCwwLC0xLDc1LjY1NywyMS43OTQzMDQpIiBkPSJNMCAwQzAgLjMzNyAuMTIgLjY2NCAuMzQgLjkyMUwxNC40MTQgMTcuMzk4QzE2LjczMyAyMC4xMTMgMjAuOTU0IDIwLjI0NyAyMy40MzYgMTcuNTE3IDI1LjQ4OCAxNS4yNiAyNS4zODggMTEuNzcxIDIzLjQwOCA5LjQ1MkwxMS41NTItNC40MjggNC45OS0xMi4xMTFDMy4yNzktMTQuMTE0IDAtMTIuOTA0IDAtMTAuMjdaIiBmaWxsPSIjZGQ2NjYyIi8+CjwvZz4KPC9nPgo8L3N2Zz4K" alt="아카굿즈 AKA 나만의 굿즈 제작소" draggable="false"><svg class="ewm" viewBox="11.5 0 82 34" role="img" aria-label="이지 아카"><g font-family="Pretendard Variable,Pretendard,sans-serif"><text x="52.5" y="24" text-anchor="middle" font-size="22" font-weight="900" letter-spacing="-0.9" fill="none" stroke="#E0262C" stroke-width="7.4" stroke-linejoin="round">이지아카</text><text x="52.5" y="24" text-anchor="middle" font-size="22" font-weight="900" letter-spacing="-0.9" fill="none" stroke="#fff" stroke-width="5.2" stroke-linejoin="round">이지아카</text><text x="52.5" y="24" text-anchor="middle" font-size="22" font-weight="900" letter-spacing="-0.9" fill="#1a1a1a">이지아카</text></g></svg><span class="ordtag" id="ordtag" hidden=""></span></div>
+ <div class="brand"><img class="akalogo" src="data:image/webp;base64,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" alt="AKA goods" draggable="false"><i class="bdiv"></i><b class="ewm">이지아카</b><span class="ordtag" id="ordtag" hidden=""></span></div>
  <nav class="steps" id="steps" aria-label="진행 단계"></nav>
- <div class="hr"><span class="msg" id="msg"></span><button class="btn ghost" id="install">데스크탑에 설치</button><button class="btn" id="prev">이전</button><button class="btn pri" id="next">다음</button></div>
+ <div class="hr"><button class="btn ghost" id="install">데스크탑에 설치</button><button class="btn ghost hbtn" id="helpb" title="한 단계씩 따라 하며 배워요"><i>?</i><span>도움말</span></button></div>
 </header>
 <main class="view" id="view"></main>
+<footer class="fbar" id="fbar"><div class="fl" id="fleft"></div><div class="fsum"><b id="fsum"></b><span class="msg" id="msg"></span></div><div class="fbtn"><button class="btn lg" id="prev">이전</button><button class="btn pri lg" id="next">다음</button></div></footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script type="application/json" id="cfg">{"promos":[{"kind":"g","g":"key"},{"kind":"g","g":"std"},{"kind":"g","g":"shk"},{"kind":"g","g":"pt"},{"kind":"g","g":"st"},{"kind":"g","g":"cb"},{"kind":"g","g":"nd"},{"kind":"g","g":"room"},{"kind":"g","g":"stk"}]}</script>
@@ -642,7 +1097,7 @@ const marginDef=P=>P&&P.kind==='띠부'?1:(P.thick||3)>=8?3:2;
 const marginOf=L=>{const P=getProd(L.productId),o=marginOpts(P);return o.includes(L.margin)?L.margin:marginDef(P)};
 const SET_LABEL={wRound:'화이트 모퉁이 둥글기(반지름)',bpEdge:'받침대 인쇄 테두리 여백',inClear:'내부 타공 둘레 여백',minNeck:'연결부 최소 굵기',bridgeW:'떨어진 조각 잇는 다리 굵기',inK:'키링 화이트 안쪽',inS:'스탠드 화이트 안쪽',simp:'칼선 단순화',leadL:'칼선 삐침 선 길이',holeR:'타공 구멍 반지름',ringR:'타공 고리 반지름',smooth:'칼선 매끄럽게 (0이면 끔)',rectR:'사각 칼선·받침대 모서리 둥글기',gap:'오목한 곳 둥글림 반지름',thick:'아크릴 두께(3D)',baseT:'받침대 두께',slotPlus:'홈 = 촉 폭 +',slotH:'홈 세로',slotR:'홈 모서리 둥글기',whiteSpeck:'화이트 작은 빈틈 기준(mm²)',dpiMax:'PDF 이미지 최대 dpi'};
 const S={tool:'none',bsize:'M',step:1,products:[],images:[],links:[],selImg:null,selLink:null,mode:'left',view:'2d',white:false,job:'',zoom:1,parts:null};
-const STEPS=['상품 고르기','그림 올리기 · 연결','화이트','확인 · 주문'];/* (12/28 플슈님) 이미지 연결 → 화이트 → 작업: 2단계에서 그림을 올리고 상품에 연결, 3단계에서 연결한 그림의 화이트 확인 */
+const STEPS=['상품 선택','도안 올리기 · 연결','화이트 확인','편집 · 주문'];/* (12/28 플슈님) 이미지 연결 → 화이트 → 작업: 2단계에서 그림을 올리고 상품에 연결, 3단계에서 연결한 그림의 화이트 확인 */
 const getImg=id=>S.images.find(i=>i.id===id)||(S.virt||[]).find(i=>i.id===id), getProd=id=>S.products.find(p=>p.id===id), getLink=id=>S.links.find(l=>l.id===id);
 const PGROUPS=[{k:'key',nm:'키링',desc:'가방에 달랑, 어디든 최애와 함께'},{k:'std',nm:'스탠드류',desc:'책상 위 나만의 최애 전시회, 오늘 오픈'},{k:'shk',nm:'쉐이커류',desc:'흔들면 샤카샤카, 속에서 파츠가 춤춰요'},{k:'pt',nm:'파츠',desc:'고리 없이 작게, 꾸미기·쉐이커 속 파츠로'},{k:'st',nm:'문구류',desc:'책상 위에서 매일 쓰는 볼펜·자석·집게'},{k:'cb',nm:'큐브릭 (코롯토)',desc:'도톰한 8T, 받침대 없이도 혼자 서요'},{k:'nd',nm:'누들 스토퍼',desc:'컵라면 3분, 최애가 뚜껑을 지켜 줘요'},{k:'room',nm:'룸',desc:'손바닥만 한 방에 최애를 들여 보세요'},{k:'stk',nm:'스티커류',desc:'떼서 바로 붙이는 스티커'}];
 const CATALOG=[{grp:'key',img:'k3',name:'키링',kind:'키링',thick:3,joint:true,desc:'3T · 접합은 1.5T×2'},{grp:'key',img:'k2',name:'2T 키링',kind:'키링',thick:2,joint:false,desc:'얇은 2T 아크릴'},{grp:'key',img:'k5',name:'5T 키링',kind:'키링',thick:5,joint:false,desc:'두꺼운 5T 아크릴'},{grp:'pt',img:'pt3',name:'파츠',kind:'키링',parts:true,thick:3,joint:true,desc:'3T · 타공 없음 · 접합은 1.5T×2'},{grp:'st',img:'mg',name:'자석',kind:'키링',mag:true,only1:true,thick:3,joint:false,desc:'3T · 단면 · 타공 없음 · 뒤에 10mm 자석'},{grp:'st',img:'cl',name:'집게',kind:'키링',clip:true,thick:3,joint:false,desc:'3T · 타공 없음 · 단면 = 아크릴+집게, 양면 = 더블집게(아크릴+집게+아크릴)'},{grp:'st',img:'pn',name:'볼펜',kind:'키링',pen:true,only1:true,thick:3,joint:false,desc:'3T · 단면 · 타공 없음 · 뒤에 볼펜 꽂는 자리(8×16mm)'},{grp:'pt',img:'pt2',name:'2T 파츠',kind:'키링',parts:true,thick:2,joint:false,desc:'2T · 타공 없음 · 쉐이커 속 파츠'},{grp:'std',img:'st',name:'스탠드',kind:'스탠드',thick:3,joint:true,desc:'촉 + 받침대'},{grp:'std',img:'big',name:'BIG 스탠드',kind:'스탠드',big:true,thick:3,joint:false,desc:'600~900mm · 기본 5T 받침대'},{grp:'shk',img:'sk',name:'쉐이커 키링',kind:'쉐이커',thick:2,joint:false,desc:'2T 3장(앞·중간·뒤) · 흔들면 샤카샤카'},{grp:'shk',img:'ss',name:'쉐이커 스탠드',kind:'쉐이커',sst:true,thick:3,joint:false,desc:'3T 3장 = 9T · 위·아래 받침대로 고정'},{grp:'cb',img:'cb',name:'코롯토',kind:'코롯토',thick:8,joint:true,desc:'8T · 접합은 1.5T+8T'},{grp:'nd',img:'ndm',name:'미니 누들 스토퍼',kind:'누들',mini:true,thick:3,joint:false,desc:'120mm 이하 · 받침대 70mm 고정'},{grp:'nd',img:'nd',name:'누들 스토퍼',kind:'누들',thick:3,joint:false,desc:'140~300mm · 받침대 크기 선택'},{grp:'room',img:'room1',name:'원룸',kind:'룸',room:'one',thick:3,joint:false,desc:'벽 3장·천장·바닥·문 · 일괄 접합'},{grp:'room',img:'room2',name:'투룸',kind:'룸',room:'two',thick:3,joint:false,desc:'벽 3장·천장·바닥·양문 · 일괄 접합'},{grp:'std',img:'dio',name:'디오라마',kind:'디오라마',thick:3,joint:true,desc:'스탠드 2~5개를 큰 받침대 하나에'},{grp:'stk',img:'dtf',name:'DTF 스티커',kind:'DTF',thick:0.3,joint:false,desc:'S 40 · M 70 · L 100mm 정사각 · 10매 단위'},{grp:'stk',img:'tb',name:'띠부씰',kind:'띠부',thick:0.3,joint:false,only1:true,desc:'40×40 · 40×50mm · 넘버링 · 10매 단위'}];
@@ -2151,16 +2606,74 @@ function scrollRestore(sn){const cnt={},want=new Map(sn.o.map(r=>[r[0]+'|'+r[1],
 let lastStep=0;
 function render(){const ad=ADM&&location.hash==='#admin';document.body.classList.toggle('isadm',ad);if(ad){renderAdmin();tutBtn();return}if(S.step===3&&lastStep!==3)wPick();const keep=lastStep===S.step?scrollSnap():null;lastStep=S.step;try{render0()}finally{if(keep){scrollRestore(keep);requestAnimationFrame(()=>scrollRestore(keep))}tutBtn();if(S.tut){tutSync();requestAnimationFrame(tutDraw)}}}
 function render0(){
- if(S.step!==1)S.products=S.products.filter(done);
+ if(S.step!==1)S.products=S.products.filter(done);if(S.step!==4)S.ordv=false;
  stepsEl.innerHTML=STEPS.map((t,i)=>{const n=i+1,cur=S.step===n,dn=S.step>n;return (i?'<span class="sep"></span>':'')+`<button data-step="${n}" ${cur?'aria-current="step"':''} class="${dn?'done':''}" ${canGo(n)?'':'disabled'}><span class="n">${dn?'✓':n}</span><span class="t">${t}</span></button>`}).join('');
  {/* 지금 작업 중인 주문 (플슈님 12/24) — 예: 1224-01 홍길동 */const ot=$('#ordtag'),o=S.custOrder,t=o&&o.no?`${o.no} ${o.buyer||''}`.trim():'';if(ot){ot.textContent=t;ot.title=t?`지금 작업 중인 주문: ${t}${S.custName?' · '+S.custName:''}`:'';ot.hidden=!t}}
- $('#prev').disabled=S.step===1;const nx=$('#next');nx.style.display=S.step===4?'none':'';nx.disabled=!canGo(S.step+1)&&!(S.step===3&&canGo(3))/* 화이트만 남았으면 눌러서 어느 그림인지 안내 (12/22) */;nx.classList.remove('wblock');nx.title='';
+ $('#prev').disabled=S.step===1;const nx=$('#next');nx.style.display='';$('#prev').textContent=S.step===4&&S.ordv?'← 편집으로':'이전';{const fl=$('#fleft');if(fl)fl.innerHTML=S.entry==='shop'?'<span class="entb">자사몰에서 시작</span>':''}nx.textContent=S.step===1?'도안 올리기 →':S.step===2?'화이트 확인 →':S.step===3?'편집하기 →':S.ordv?ordCta().t:'주문 확인 →';/* (UI 개편 12/31) 못 넘어가도 [다음]은 눌림 — 누르면 까닭을 알려 주고 그 자리로 데려감(화이트만 남았을 때와 같게) */nx.disabled=false;nx.classList.toggle('wblock',S.step<4&&!canGo(S.step+1));nx.title='';
  const msg=$('#msg');disposeT3();msg.onclick=null;msg.style.cursor='';msg.title='';msg.classList.remove('need');
- if(S.step===1){r1();eqCards();const n=S.products.filter(done).length;msg.textContent=n?`상품 ${n}가지`:'상품을 골라 주세요'}
- if(S.step===2){r3();const n=S.links.length;msg.textContent=!S.images.length?'그림을 올려 주세요':n?`연결 ${n} · 수량 ${S.links.reduce((s,l)=>s+(+l.qty||0),0)}개`:canGo(3)?`그림 ${wUsed().length}개를 넣었어요`:`그림 ${S.images.length}개 — 상품에 연결해 주세요`;const qb=typeof custQtyBad==='function'?custQtyBad():[];if(qb.length){msg.textContent+=` · ⚠ 주문 수량과 다름 ${qb.length}개`;msg.title=qb.join('\n')}msg.classList.toggle('need',!!qb.length);if(nx.disabled)nx.title=!S.images.length?'그림을 올려 주세요':'그림을 상품에 연결하면 넘어갈 수 있어요'}
- if(S.step===3){r2();const wn=wTodo().length;msg.textContent=wn?`화이트 확인 ${wn}개 남음`:`화이트 확인 끝 · 그림 ${wUsed().length}개`;msg.classList.toggle('need',!!wn);msg.style.cursor=wn?'pointer':'';msg.title=wn?'눌러서 확인이 남은 그림으로 가기':'';msg.onclick=wn?whiteGoNext:null;nx.classList.toggle('wblock',!!wn);nx.title=wn?`화이트 확인 ${wn}개를 마쳐야 넘어갈 수 있어요 — 누르면 남은 그림으로 가요`:''}
- if(S.step===4){r4();{const d=$('#det');if(d)accordify(d)}msg.textContent=''}
+ if(S.step===1){r1();eqCards();const n=S.products.filter(done).length,o=S.products.find(p=>!done(p));msg.textContent=!n?(S.foc1?'옵션을 확인하고 [＋ 상품 추가]를 눌러 주세요':'상품을 고른 뒤 [＋ 상품 추가]를 눌러 주세요'):o?`옵션을 마저 골라 주세요 — ${o.name}`:'상품을 추가한 뒤 도안을 올려 주세요';msg.classList.toggle('need',!!o);if(!n)nx.title='상품을 하나 이상 추가하면 넘어갈 수 있어요'}
+ if(S.step===2){r3();const n=S.links.length;msg.textContent=!S.images.length?'도안을 올려 주세요':n?`연결 ${n} · 수량 ${S.links.reduce((s,l)=>s+(+l.qty||0),0)}개`:canGo(3)?`도안 ${wUsed().length}개를 넣었어요`:`도안 ${S.images.length}개 — 상품에 연결해 주세요`;const qb=typeof custQtyBad==='function'?custQtyBad():[];if(qb.length){msg.textContent+=` · ⚠ 주문 수량과 다름 ${qb.length}개`;msg.title=qb.join('\n')}msg.classList.toggle('need',!!qb.length);if(nx.disabled)nx.title=!S.images.length?'도안을 올려 주세요':'도안을 상품에 연결하면 넘어갈 수 있어요'}
+ if(S.step===3){r2();const wn=wTodo().length;msg.textContent=wn?`화이트 확인 ${wn}개 남음`:`화이트 확인 끝 · 도안 ${wUsed().length}개`;msg.classList.toggle('need',!!wn);msg.style.cursor=wn?'pointer':'';msg.title=wn?'눌러서 확인이 남은 그림으로 가기':'';msg.onclick=wn?whiteGoNext:null;nx.classList.toggle('wblock',!!wn);nx.title=wn?`화이트 확인 ${wn}개를 마쳐야 넘어갈 수 있어요 — 누르면 남은 그림으로 가요`:''}
+ if(S.step===4){if(S.ordv){rOrder();msg.textContent='주문 내용을 마지막으로 확인해 주세요'}else{r4();{const d=$('#det');if(d)accordify(d)}msg.textContent='설정을 다 봤으면 오른쪽 아래 [주문 확인 →]을 눌러요'}}
+ {/* 아래 막대 요약 (UI 개편 12/31) */const fs=$('#fsum');if(fs){const L=S.links,q=L.reduce((s,l)=>s+(+l.qty||0),0);fs.textContent=S.step===1?`담은 상품 ${S.products.filter(done).length}개`:S.step===2?`도안 ${S.images.length}개 · 연결 ${L.length}개${q?` · 총 ${q}개`:''}`:S.step===3?`연결한 도안 ${wUsed().length}개`:`작업 항목 ${L.length}개 · 총 ${q}개`}}
 }
+/* ───── 4단계 주문 확인 화면 (UI 개편 12/31, 시안과 같게): 편집 화면에서 [주문 확인 →]을 누르면 따로 보여 줌.
+   왼쪽 주문 준비 / 가운데 제작 내역·주문 방법 / 오른쪽 최종 주문 확인(주문 순서 단추). 주문 항목은 스마트스토어 주문 안내(openSS)와 같은 목록 ───── */
+function ordItems(){let items=[];try{items=S.links.filter(l=>!isDio(l)&&!isRoom(l)).map(ssItem).filter(t=>!t.dup);for(const P of S.products)if(P.kind==='디오라마'){const it=ssDio(P);if(it)items.push(it)}for(const P of S.products)if(isRoomP(P))items.push(ssRoom(P))}catch(e){console.error(e)}return items}
+function ordCheck(){const ns=S.links.find(needSize);if(ns){S.selLink=ns.id;render();toast('크기를 먼저 정해 주세요');return false}
+ const nw=wTodo()[0];if(nw){if(S.selImg!==nw.id)S.zoom=1;S.selImg=nw.id;S.step=3;render();toast(`화이트 확인이 남은 그림이 있어요 — ${fname(nw.name)} (확인하고 오른쪽 아래 단추를 눌러 주세요)`);return false}
+ if(!(ADM&&S.staff)){const nh=S.links.find(hwUnset);if(nh){S.ordv=false;S.selLink=nh.id;if(S.view!=='2d'&&S.view!=='3d')S.view='2d';render();toast('부자재를 골라 주세요 — 필요 없으면 "선택 안 함"을 골라요');setTimeout(()=>{const q=document.getElementById('s_hwb');if(q){q.closest('.hwq')?.classList.add('shake');q.focus()}},60);return false}}
+ if(!S.links.length&&!S.products.some(isRoomP)){toast('주문할 항목이 없어요');return false}return true}
+function ordOpen(){if(!ordCheck())return;S.ordv=true;S._oSaved=false;S._oStore=false;if(!S.ordRoute)S.ordRoute='ss';render();const c=document.querySelector('.ordc');if(c)c.scrollTop=0}
+/* 아래 [다음] 자리 단추: 다음에 할 일 (① 저장 → ② 주문 → ③ 메일). 직원은 작업 파일(PDF) 저장 */
+function ordCta(){if(ADM&&S.staff)return {t:'작업 파일(PDF) 저장',id:'xpdf'};const c24=S.ordRoute==='c24';if(!S._oSaved)return {t:'① 주문 파일 저장',id:'xord'};if(!S._oStore)return {t:c24?'② 자사몰에서 주문':'② 스마트스토어에서 주문',id:c24?'xc24':'xss'};return {t:'③ 메일로 주문 파일 보내기',id:'xmail'}}
+function ordCtaGo(){const c=ordCta(),b=document.getElementById(c.id);if(b)b.click()}
+function ordExportHTML(route){return `<div class="export ordx">${S.staff?`<label class="field">파일 이름 앞에 붙일 말 (선택 · 캐릭터 이름 등)<input id="job" value="${esc(S.job)}" placeholder="예: 캐릭터 이름"></label>`:`<input id="job" type="hidden" value="${esc(S.job)}">`}<div class="hint" id="fnprev" style="margin:0"></div>
+ <div class="ordsteps"><b>${route==='c24'?'자사몰':'스마트스토어'} 주문은 이 순서로 해 주세요</b>
+  <div class="os${S._oSaved?' dn':' nx'}"><i>${S._oSaved?'✓':'1'}</i>${ADM&&S.staff?`<button class="btn pri lg" id="xpdf">${ic('dl')}작업 파일(PDF) 저장</button>`:`<button class="btn pri lg" id="xord">${ic('dl')}주문 파일 저장</button>`}</div>
+  <div class="os${S._oStore?' dn':S._oSaved?' nx':''}"><i>${S._oStore?'✓':'2'}</i>${route==='c24'?`<button class="btn lg c24btn" id="xc24">${ic('cart')}자사몰에서 주문</button>`:`<button class="btn ssbtn lg" id="xss">${ic('cart')}스마트스토어에서 주문</button>`}</div>
+  <div class="os${S._oSaved&&S._oStore?' nx':''}"><i>3</i><a class="btn lg" id="xmail" href="mailto:akagoods@naver.com?subject=${encodeURIComponent('성함_연락처_주문번호')}&body=${encodeURIComponent('1번에서 저장한 '+(ADM&&S.staff?'PDF 파일':'주문 파일(.zip)')+'을 그대로 첨부해 주세요.\n\n성함:\n연락처:\n주문번호:\n요청사항:')}" target="_blank" rel="noopener">메일로 ${ADM&&S.staff?'PDF':'주문 파일'} 보내기</a></div>
+  <small>3번: 1번에서 저장한 ${ADM&&S.staff?'PDF를':'<b>주문 파일(.zip)</b>을 압축을 풀지 말고 그대로'} 첨부해 akagoods@naver.com 으로 보내 주세요. 메일 제목은 <b>성함_연락처_주문번호</b>예요(주문번호는 2번 주문을 마치면 나와요).</small></div>${route==='c24'?'<div class="onote"><b>자사몰 장바구니에 바로 담기는 준비 중이에요</b>지금은 위 순서대로 자사몰 상품 페이지에서 결제한 뒤, 저장한 주문 파일을 메일로 보내 주세요.</div>':''}
+ ${ADM&&S.staff?`<button class="btn pri" id="xai" title="레이어가 나뉜 일러스트 파일로 만들어 고른 폴더(예: 4. 작업파일)에 넣어요. 접수용 PC의 작업파일 도우미가 일러스트로 만들어요">일러스트(.ai)로 만들기</button><button class="btn" id="xzip">레이어별 PDF로 내보내기</button><button class="btn ghost" id="xord">주문 파일로 저장 (나중에 다시 열기)</button>`:''}</div>`}
+function rOrder(){const route=S.ordRoute||'ss',P=S.products.filter(done),W=wUsed(),items=ordItems();
+ const th=t=>{let im=null;if(t.L)im=getImg(t.L.imageId);else if(t.dio){const l=S.links.find(l=>l.productId===t.P.id);im=l&&getImg(l.imageId)}else if(t.room){const A=roomOf(t.P).a||{};for(const k in A){const f=A[k]||{},id=f.out||f.in;if(id&&getImg(id)){im=getImg(id);break}}}return im&&im.thumb?im.thumb:PIMG[catOf(t.P).img]};
+ const nm=t=>t.room?esc(t.name)+' 세트':t.dio?`디오라마 세트${dioSetNo(t.P)?' '+dioSetNo(t.P):''}`:t.tb?`띠부씰 ${t.G.tb.SW}×${t.G.tb.SH}mm`:esc(dname(getImg(t.L.imageId).name));
+ const sub=t=>{if(t.dio||t.room)return `스탠드 ${t.n}개`;if(t.tb)return `그림 ${t.tb.pics}개 · 합계 ${t.tb.tot}매`;const L=t.L,o=[];if(t.G&&t.G.ss)o.push(t.G.ss.nm);if(mgAble(L)&&!(t.G&&t.G.dtf))o.push(`칼선 여백 ${marginOf(L)}mm`);if(hwNeed(L)){const h=HW.find(x=>x.k===L.hw);o.push(!h||h.k==='none'?'부자재 없음':(t.P.thick===5&&h.nm5?h.nm5:h.nm))}return o.join(' · ')};
+ const size=t=>t.G&&t.G.ss?esc(t.G.ss.nm):t.tb?`${t.G.tb.SW}×${t.G.tb.SH}mm`:t.G&&t.G.dtf?`${t.G.dtf.s}×${t.G.dtf.s}mm`:t.dio||t.room?'—':`합 ${Math.round(t.sum)}mm`;
+ const unit=t=>t.tb?[t.tb.tot,'매']:t.G&&t.G.dtf?[+t.L.qty||0,'매']:t.dio||t.room?[t.qty,'세트']:[t.qty,'개'];
+ let ea=0,mae=0;for(const t of items){const [n,u]=unit(t);if(u==='매')mae+=n;else ea+=n}const tot=`${ea}개${mae?` · ${mae}매`:''}`;
+ const warn=t=>{const w=(t.warn||[]).map(x=>`<p class="owarn">⚠ ${esc(x)}</p>`);if(t.L){const lr=lowRes(getImg(t.L.imageId));if(lr)w.push(`<p class="owarn">⚠ 해상도 부족 · 현재 ${lr.dpi}dpi</p>`)}return w.join('')};
+ const rows=items.map(t=>{const [n,u]=unit(t);return `<tr><td><div class="oimg"><img class="othumb" src="${th(t)}" alt=""><b title="${t.L?esc(getImg(t.L.imageId).name):''}">${nm(t)}</b></div></td><td><span class="olab">${esc(t.P.name)} · ${t.P.side||''}${!t.dio&&!t.room&&!t.tb&&catOf(t.P).joint?' · '+(t.P.joint?'접합':'비접합'):''}</span>${sub(t)?`<small>${sub(t)}</small>`:''}${warn(t)}</td><td class="osz">${size(t)}</td><td class="oqty">${n}${u}</td></tr>`}).join('');
+ const left=`<aside class="pane l ordl"><div class="pt">주문 준비</div><div class="scrollY"><div class="ostat">
+  <div class="ok"><i>✓</i><span><b>상품 선택</b><small>${P.length}종</small></span></div>
+  <div class="ok"><i>✓</i><span><b>도안 연결</b><small>도안 ${W.length}개 · 연결 ${S.links.length}개</small></span></div>
+  <div class="ok"><i>✓</i><span><b>화이트 확인</b><small>${W.length}/${W.length}</small></span></div>
+  <div class="cur"><i>4</i><span><b>주문 내역</b><small>도안과 제작 옵션을 확인해요</small></span></div></div>
+  <button class="btn lg oback" id="oback">← 편집으로 돌아가기</button></div></aside>`;
+ const center=`<section class="ordc"><div class="ordin"><h1>주문 내용을 확인해 주세요</h1><p class="lead">도안과 제작 옵션을 확인한 뒤 주문 방법을 골라 주세요.</p>
+  <div class="ocard"><div class="ohd"><h2>제작 내역</h2><span class="opill">${items.length}개 항목</span><span class="sp"></span><span class="ook">✓ 화이트 확인 완료</span></div>
+  <div class="otw"><table class="otab2"><thead><tr><th>도안</th><th>상품 · 옵션</th><th>크기</th><th>수량</th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="hint">주문할 항목이 없어요</td></tr>'}</tbody></table></div>
+  <div class="otot"><b>전체 수량</b><strong>${tot}</strong></div></div>
+  <div class="ocard"><h2>주문 방법</h2><p class="hint ohint">스마트스토어와 아카굿즈 자사몰 중 편한 곳에서 주문할 수 있어요.</p>
+  <button class="route" data-oroute="ss" aria-pressed="${route==='ss'}"><b>네이버 스마트스토어</b><span>주문 파일 저장 → 스마트스토어에서 결제 → 메일로 파일 보내기</span></button>
+  <button class="route" data-oroute="c24" aria-pressed="${route==='c24'}"><b>아카굿즈 자사몰</b><span>주문 파일 저장 → 자사몰에서 결제 → 메일로 파일 보내기 · 장바구니에 바로 담기는 준비 중</span></button></div>
+ </div></section>`;
+ const right=`<aside class="pane r ordr"><div class="pt">최종 주문 확인</div><div class="scrollY"><dl class="osum"><dt>상품 옵션</dt><dd>${P.length}종</dd><dt>도안</dt><dd>${W.length}개</dd><dt>주문 항목</dt><dd>${items.length}개</dd><dt>전체 수량</dt><dd>${tot}</dd></dl>${ordExportHTML(route)}</div></aside>`;
+ view.innerHTML=`<div class="ws wso">${left}${center}${right}</div>`;setTimeout(exportSummary,60)}
+view.addEventListener('click',e=>{if(S.step!==4||!S.ordv)return;if(e.target.closest('#oback')){S.ordv=false;render();return}const r=e.target.closest('[data-oroute]');if(r){if(S.ordRoute!==r.dataset.oroute){S.ordRoute=r.dataset.oroute;S._oStore=false}render()}});
+/* ───── 자사몰 상품 페이지에서 열기 (UI 개편 2차 12/31 — 준비): 주소 끝 ?product=키&side=single|double&bond=nonjoint|joint
+   키 → 실제 상품은 아래 짝 표(ENTRY_MAP)로 맞춤. 자사몰 상품 번호가 정해지면 이 표만 고치면 됨. 상품이 있으면 담고 2단계(도안 올리기)부터.
+   잘못된 값이면 알림 후 상품 선택부터. 지원하지 않는 옵션(단면 전용의 양면 등)은 그 상품 규칙대로 바꿈. 작업 중인 내용이 있으면 덮어쓰지 않음 */
+const ENTRY_MAP={keyring3t:'키링',keyring:'키링',keyring2t:'2T 키링',keyring5t:'5T 키링',parts:'파츠',parts3t:'파츠',parts2t:'2T 파츠',magnet:'자석',clip:'집게',pen:'볼펜',stand:'스탠드',bigstand:'BIG 스탠드',shaker:'쉐이커 키링',shakerkeyring:'쉐이커 키링',shakerstand:'쉐이커 스탠드',korotto:'코롯토',cubric:'코롯토',noodlemini:'미니 누들 스토퍼',noodle:'누들 스토퍼',oneroom:'원룸',tworoom:'투룸',diorama:'디오라마',dtf:'DTF 스티커',ttibu:'띠부씰'};
+function entryParse(qs){let q;try{q=new URLSearchParams(qs||'')}catch(e){return null}const k=(q.get('product')||'').trim().toLowerCase();if(!k)return null;const c=CATALOG.find(x=>x.name===ENTRY_MAP[k]);if(!c)return {bad:k};
+ const sd=(q.get('side')||'').trim().toLowerCase(),bd=(q.get('bond')||q.get('joint')||'').trim().toLowerCase();
+ return {c,side:c.only1?'단면':(sd==='double'||sd==='양면'?'양면':'단면'),joint:c.joint?(bd==='joint'||bd==='접합'):false}}
+function entryFromUrl(){const r=entryParse(location.search);if(!r)return;S.entry='shop';S.ordRoute='c24';if(r.bad){S.entry='shopbad';toast('자사몰에서 고른 상품을 찾지 못했어요 — 상품을 직접 골라 주세요');return}
+ if(S.products.length||S.images.length)return;const p=newProduct(r.c,r.side);p.joint=r.joint;S.foc1=r.c.name;S.grp1=r.c.grp;S.step=2;enter2();toast(`${plabel(p)} — 자사몰에서 고른 상품으로 시작해요`)}
+/* [다음]을 눌렀는데 아직 못 넘어갈 때: 까닭을 알려 주고 그 자리로 (UI 개편 12/31) */
+function nextBlocked(){const nudge=sel=>{const d=document.querySelector(sel);if(!d)return;d.scrollIntoView({block:'nearest'});d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');setTimeout(()=>d.classList.remove('shake'),700)};
+ if(S.step===1){const o=S.products.find(p=>!done(p));if(o){S.foc1=o.name;S.grp1=catOf(o).grp;S.q1='';render();toast(`옵션을 마저 골라 주세요 — ${o.name}`);nudge('.p1opt .orow2');return}if(S.foc1){toast('[＋ 상품 추가]를 눌러 상품을 담아 주세요');nudge('.p1opt .p1add');nudge('.pcd.foc .p1add');return}toast('상품 사진을 눌러 고른 뒤 [＋ 상품 추가]를 눌러 주세요');nudge('.g1body .pcds');return}
+ if(S.step===2){if(!S.images.length){toast('도안을 올려 주세요 — 화면에 끌어다 놓거나 [파일 선택]을 눌러요');nudge('.drop');return}toast('도안을 상품에 연결해 주세요 — 왼쪽에서 도안을 고른 뒤 상품의 [＋ 여기에 연결]을 눌러요');nudge('.dz');return}}
 stepsEl.addEventListener('click',e=>{const b=e.target.closest('button[data-step]');if(b&&!b.disabled){const from=S.step;S.step=+b.dataset.step;if(S.step===2&&from===1){enter2();return}render()}});
 /* 상품이 하나뿐이고 단순한 상품(키링·스탠드·코롯토·누들)이면 올린 그림을 모두 그 상품에 알아서 연결하고 '연결' 단계를 건너뜀(플슈님 12/10 — 초보 고객이 '연결'이라는 개념에서 멈추지 않게). '이전'으로 돌아가면 연결 화면에서 직접 고칠 수 있음 */
 function autoLink(only){autoLink.bmsg='';const ps=S.products.filter(done);if(ps.length!==1)return false;const P=ps[0];if(isRoomP(P)||P.kind==='디오라마'||P.kind==='쉐이커'||!['키링','스탠드','코롯토','누들'].includes(P.kind))return false;
@@ -2170,7 +2683,7 @@ function autoLink(only){autoLink.bmsg='';const ps=S.products.filter(done);if(ps.
  for(const i of S.images)if(pick(i)&&!isB(i))addLink(P.id,i.id,true);
  const bs=S.images.filter(i=>pick(i)&&isB(i));if(bs.length){const n=baseAuto(),left=bs.length-n;autoLink.bmsg=n&&!left?'받침대 그림은 스탠드로 만들지 않고 받침대 인쇄로 넣었어요':`받침대 그림 ${left}개는 스탠드로 만들지 않았어요 — 받침대 칸의 "받침대 인쇄"에서 골라 주세요`}
  return S.links.length>0}
-$('#prev').onclick=()=>{if(S.step>1){S.step--;render()}};
+$('#prev').onclick=()=>{if(S.step===4&&S.ordv){S.ordv=false;render();return}if(S.step>1){S.step--;render()}};
 /* 상품이 하나뿐인 단순 상품인지 (올린 그림을 알아서 그 상품에 연결) */
 function autoOne(){const ps=S.products.filter(done);return ps.length===1&&!isRoomP(ps[0])&&['키링','스탠드','코롯토','누들'].includes(ps[0].kind)}
 /* 2단계(그림 올리기 · 연결) 자동 연결 (12/28 플슈님 — 이미지 연결 → 화이트 → 작업): 직원 주문은 그림 이름으로, 상품이 하나뿐인 단순 상품은 올린 그림을 모두 그 상품에,
@@ -2185,7 +2698,7 @@ function step2Auto(only,quiet){let m='';
 function enter2(){const m=step2Auto(null,true);render();if(m)toast(m)}
 /* 2단계에서 올린 그림: 새 그림만 자동 연결. pid = 그 상품의 "여기에 연결" 칸에 파일을 끌어다 놓았을 때 그 상품에 바로 연결 */
 async function addFiles2(list,pid){const had=new Set(S.images.map(i=>i.id));if(S.step!==2)S.step=2;await addFiles(list);const nw=S.images.filter(i=>!had.has(i.id)).map(i=>i.id);if(!nw.length||S.step!==2)return;if(pid&&getProd(pid)){addLinks(pid,nw);return}step2Auto(new Set(nw))}
-$('#next').onclick=()=>{if(S.step===3&&wTodo().length){whiteGoNext();return}if(!canGo(S.step+1))return;if(S.step===2&&typeof custQtyBad==='function'){const qb=custQtyBad();if(qb.length)toast(`⚠ 주문 수량과 연결 수량이 달라요: ${qb.join(', ')}`)}
+$('#next').onclick=()=>{if(S.step===4){if(S.ordv)ordCtaGo();else ordOpen();return}if(S.step===3&&wTodo().length){whiteGoNext();return}if(!canGo(S.step+1)){nextBlocked();return}if(S.step===2&&typeof custQtyBad==='function'){const qb=custQtyBad();if(qb.length)toast(`⚠ 주문 수량과 연결 수량이 달라요: ${qb.join(', ')}`)}
  if(S.step===1){S.step=2;enter2();return}
  S.step++;render()};
 
@@ -2196,7 +2709,7 @@ function removeProduct(pr){const grp=pr&&pr.kind==='디오라마'&&!dioIsExtra(p
  if(S.links.some(l=>ids.has(l.productId))&&!confirm2(`${grp.length>1?`${pr.name} · ${pr.side} (세트 ${grp.length}개)`:plabel(pr)}에 연결된 이미지가 있어요. 빼면 연결도 지워져요.`))return false;S.links=S.links.filter(l=>!ids.has(l.productId));S.products=S.products.filter(x=>!ids.has(x.id));return true}
 function newProduct(c,side){const p={id:nid(),name:c.name,kind:c.kind,thick:c.thick,side:side||null,joint:c.joint?null:false};S.products.push(p);S.products.sort((a,b)=>CATALOG.indexOf(catOf(a))-CATALOG.indexOf(catOf(b)));return p}
 /* 상품 카드 높이를 모두 같게 (키링·스탠드류 묶음 사이도) */
-function eqCards(){const cs=[...document.querySelectorAll('.pcd')];if(!cs.length)return;cs.forEach(c=>c.style.minHeight='');const h=Math.max(...cs.map(c=>c.getBoundingClientRect().height));cs.forEach(c=>c.style.minHeight=h+'px')}
+function eqCards(){const cs=[...document.querySelectorAll('.pcd')];if(!cs.length)return;cs.forEach(c=>c.style.minHeight='');if(innerWidth<=560)return;const h=Math.max(...cs.map(c=>c.getBoundingClientRect().height));cs.forEach(c=>c.style.minHeight=h+'px')}
 addEventListener('resize',()=>{if(S.step===1)eqCards()});
 /* 첫 화면 배너(플슈님 11/30). 사진 배너로 바꾸려면 BANNER.img 에 그림 주소(또는 data URL)를 넣으면 그 그림이 대신 나와요 */
 const BANNER={img:'',link:'https://smartstore.naver.com/akagoods',tag:'아카굿즈 × 이지아카',title:'그림만 올리면 아크릴 굿즈가 돼요',sub:'어려운 작업은 이지아카가 알아서 해요 — 3D로 미리 보고 바로 주문하세요',cta:'스마트스토어 가기'};
@@ -2240,19 +2753,20 @@ const tutSel=()=>document.querySelector('.g1body .pcd[aria-selected=true]')||doc
 const tutParts=()=>S.links.filter(isSK).reduce((n,l)=>n+skOf(l).parts.length,0);
 const tutRoomA=()=>S.products.some(p=>isRoomP(p)&&Object.keys(roomOf(p).a).length>0);
 const TUT=[
- {step:1,sel:'.g1nav',t:'만들 굿즈를 골라요',b:'왼쪽에서 종류를 누르면 오른쪽에 상품이 나와요. 키링, 스탠드, 쉐이커, 룸… 만들고 싶은 종류를 눌러 보세요.'},
- {step:1,sel:'.g1body .pcd .pk',t:'사진을 눌러 담아요',b:'상품 사진을 누르면 <b>가장 기본 옵션</b>으로 담겨요. 하나 눌러 보세요!',done:()=>S.products.some(done)},
- {step:1,on:'basic',sel:()=>document.querySelector('.pcd[aria-selected=true] .orow2')||document.querySelector('.pcd .orow2'),t:'옵션은 여기서 바꿔요',b:'<b>단면</b>은 앞에서만, <b>양면</b>은 뒤에서도 그림이 보여요.<br><b>접합</b>은 얇은 아크릴 두 장 사이에 그림을 넣어 긁히지 않아요.<br>잘 모르겠으면 <b>기본</b> 그대로 두면 돼요.'},
+ {step:1,sel:'.g1nav',t:'만들 굿즈를 골라요',b:'왼쪽에서 종류를 누르면 가운데에 상품이 나와요. 키링, 스탠드, 쉐이커, 룸… 만들고 싶은 종류를 눌러 보세요.'},
+ {step:1,sel:'.g1body .pcd .pk',t:'사진을 눌러 골라요',b:'상품 사진을 누르면 그 상품의 옵션이 나와요. 하나 눌러 보세요!',done:()=>!!S.foc1},
+ {step:1,on:'basic',sel:()=>{const a=document.querySelector('.p1opt .p1grps');if(a&&a.offsetParent)return a;return document.querySelector('.pcd.foc .p1grps')||document.querySelector('.p1grps')},t:'옵션은 여기서 골라요',b:'<b>단면</b>은 앞에서만, <b>양면</b>은 뒤에서도 그림이 보여요.<br><b>접합</b>은 얇은 아크릴 두 장 사이에 그림을 넣어 긁히지 않아요.<br>잘 모르겠으면 처음 골라진 그대로(단면·비접합) 두면 돼요.'},
+ {step:1,sel:()=>{const a=document.querySelector('.p1opt .p1add');if(a&&a.offsetParent)return a;return document.querySelector('.pcd.foc .p1add')||document.querySelector('.p1add')},t:'[＋ 상품 추가]를 눌러 담아요',b:'옵션을 확인하고 <b>＋ 상품 추가</b>를 누르면 담겨요. 같은 상품을 다른 옵션으로 하나 더 담을 수도 있어요.',done:()=>S.products.some(done)},
  {step:1,on:'room',sel:tutSel,t:'룸을 고르셨네요! 룸 안내로 바꿀게요',b:'룸은 <b>벽·천장·바닥·문</b> 판을 받아서 직접 뜯어 조립하는 작은 방이에요. 방 안에 세울 <b>스탠드</b>도 함께 만들어요.<br>판마다 그림이 따로 들어가니 <b>그림이 여러 장</b> 필요해요. 준비한 그림을 차례로 넣어 볼게요.'},
- {step:1,on:'dio',sel:tutSel,t:'디오라마를 고르셨네요! 디오라마 안내로 바꿀게요',b:'디오라마는 <b>스탠드 2~5개</b>를 큰 받침대 하나에 앞뒤로 세워 한 장면을 만드는 굿즈예요.<br>스탠드 하나에 그림 한 장씩, <b>그림이 2~5장</b> 필요해요. 단면·양면과 접합은 카드 아래 버튼에서 바꿀 수 있고, 잘 모르겠으면 <b>기본</b> 그대로 두면 돼요.'},
+ {step:1,on:'dio',sel:tutSel,t:'디오라마를 고르셨네요! 디오라마 안내로 바꿀게요',b:'디오라마는 <b>스탠드 2~5개</b>를 큰 받침대 하나에 앞뒤로 세워 한 장면을 만드는 굿즈예요.<br>스탠드 하나에 그림 한 장씩, <b>그림이 2~5장</b> 필요해요. 단면·양면과 접합은 옵션 단추로 바꿀 수 있고, 잘 모르겠으면 <b>기본</b> 그대로 두면 돼요.'},
  {step:1,on:'sk',sel:tutSel,t:'쉐이커 키링이네요! 쉐이커 안내로 바꿀게요',b:'투명 아크릴 <b>3장</b>(앞판·중간판·뒷판)을 겹쳐, 가운데 빈 공간에서 작은 <b>파츠</b>가 찰랑찰랑 흔들려요.<br>필요한 그림: <b>뒷판(배경) 그림 1장</b>과 <b>파츠 그림</b> 여러 장. 앞판 그림은 있을 때만요.'},
  {step:1,on:'ss',sel:tutSel,t:'쉐이커 스탠드네요! 쉐이커 안내로 바꿀게요',b:'아크릴 <b>3장</b>(앞판·중간판·뒷판)을 겹치고 위·아래 받침대로 고정해 세워 두는 쉐이커예요. 가운데 공간에서 <b>파츠</b>가 흔들려요.<br>필요한 그림: <b>뒷판(배경) 그림 1장</b>과 <b>파츠 그림</b> 여러 장. 앞판 그림은 있을 때만요.'},
- {step:1,sel:'#next',t:'다음으로 가요',b:'다 골랐으면 오른쪽 위 <b>다음</b>을 눌러요.',done:()=>S.step>=2},
- {step:2,on:'basic',sel:'.drop',t:'그림을 올려요',b:'여기를 눌러 그림 파일을 고르거나, 파일을 끌어다 놓으세요. <b>배경이 투명한 PNG</b>가 가장 좋아요.<br>상품이 하나면 올린 그림이 <b>알아서 상품에 연결</b>돼요.',done:()=>S.images.length>0},
+ {step:1,sel:'#next',t:'다음으로 가요',b:'다 담았으면 오른쪽 아래 <b>도안 올리기 →</b>를 눌러요.',done:()=>S.step>=2},
+ {step:2,on:'basic',sel:'.drop',t:'도안을 올려요',b:'여기를 눌러 그림 파일을 고르거나, 파일을 끌어다 놓으세요. <b>배경이 투명한 PNG</b>가 가장 좋아요.<br>상품이 하나면 올린 그림이 <b>알아서 상품에 연결</b>돼요.',done:()=>S.images.length>0},
  {step:2,on:'room',sel:'.drop',t:'판 그림과 스탠드 그림을 모두 올려요',b:'벽·천장·바닥·문에 넣을 그림과 방 안에 세울 스탠드 그림을 <b>한꺼번에</b> 올려요.<br><b>꿀팁!</b> 파일 이름에 <b>좌측내벽 · 중앙내벽 · 우측내벽 · 천장 · 바닥 · 문</b>처럼 판 이름을 넣어 두면 올리자마자 알아서 자리를 찾아가요.',done:()=>S.images.length>0},
  {step:2,on:'dio',sel:'.drop',t:'스탠드 그림을 모두 올려요',b:'세울 스탠드마다 그림을 <b>한 장씩 따로</b> 저장해서 한꺼번에 올려요(2~5장).<br>캐릭터·배경·소품처럼 나눠 그려 두면 앞뒤로 겹쳐 세울 수 있어요. <b>배경이 투명한 PNG</b>가 가장 좋아요.',done:()=>S.images.length>0},
  {step:2,on:'sk ss',sel:'.drop',t:'뒷판·파츠 그림을 모두 올려요',b:'<b>뒷판(배경) 그림</b>과 <b>파츠 그림</b>을 한꺼번에 올려요. 파츠는 <b>하나에 파일 한 장</b>씩이에요. 앞판에 인쇄할 그림이 있으면 함께 올려요.',done:()=>S.images.length>0},
- {step:2,on:'basic',sel:'.dz',t:'그림과 상품을 짝지어요',b:'왼쪽에서 그림을 고른 뒤, 만들 상품 아래 <b>"여기에 연결"</b>을 눌러요.',done:()=>S.links.length>0},
+ {step:2,on:'basic',sel:'.dz',t:'도안과 상품을 짝지어요',b:'왼쪽에서 그림을 고른 뒤, 만들 상품 아래 <b>"여기에 연결"</b>을 눌러요.',done:()=>S.links.length>0},
  {step:2,on:'room',sel:'.rtab',t:'판마다 그림을 넣어요',b:'칸의 목록에서 그림을 고르거나, 왼쪽 파일을 칸으로 끌어다 놓아요.<br><b>안쪽 면</b>은 방 안에서, <b>바깥쪽 면</b>은 밖에서 보이는 그림이에요. 한쪽만 넣어도 돼요.<br>이름에 판 이름을 넣어 뒀다면 <b>이미 알아서 들어가 있어요</b>. 맨 아래 <b>"+ 여기에 끌어다 놓으면…"</b> 칸에 한꺼번에 끌어다 놓아도 돼요.',done:tutRoomA},
  {step:2,on:'room',sel:'.rsb',t:'방 안에 세울 스탠드를 넣어요',b:'왼쪽 캐릭터 그림을 <b>메인 스탠드</b> 칸으로 끌어다 놓아요. 이름에 "스탠드"가 있는 파일은 이미 들어가 있어요.<br>추가 스탠드·천장 스탠드는 있을 때만 넣으면 돼요.',done:()=>S.links.some(l=>l.rrole==='main')},
  {step:2,on:'dio',k:()=>'n'+Math.min(2,tutDioN()),sel:'.dz',t:()=>tutDioN()===1?'하나 더 연결해요':'스탠드 그림을 모두 연결해요',b:()=>tutDioN()===1?'좋아요! 디오라마는 스탠드가 <b>2개 이상</b>이어야 해요. 왼쪽에서 다른 그림을 고르고 한 번 더 <b>"여기에 연결"</b>을 눌러요.':'왼쪽에서 스탠드로 만들 그림을 고르고 <b>"여기에 연결"</b>을 눌러요. 세울 그림을 <b>모두</b>(2~5장) 연결해요.<br>Ctrl이나 Shift를 누른 채 고르면 여러 장을 한 번에 연결할 수 있어요.',done:()=>tutDioN()>=2},
@@ -2260,28 +2774,28 @@ const TUT=[
  {step:2,on:'sk',sel:'.dz',t:'뒷판 그림을 연결해요',b:'왼쪽에서 <b>뒷판(배경) 그림 한 장</b>을 고르고 <b>"뒷판 그림을 여기에 연결"</b>을 눌러요.',done:()=>S.links.length>0},
  {step:2,on:'sk',sel:()=>document.querySelector('.skz')||document.querySelector('.dz'),t:'앞판·파츠 칸에 넣어요',b:'뒷판 아래 <b>파츠</b> 칸에 파츠 그림을 끌어다 놓거나, 왼쪽에서 고른 뒤 칸을 눌러요(여러 장 한 번에). <b>앞판</b> 칸은 앞판에 인쇄할 그림이 있을 때만 넣어요 — 비워 두면 투명 앞판이에요.',done:()=>tutParts()>0},
  {step:2,on:'ss',sel:'.dz',t:'뒷판 그림만 연결해요',b:'왼쪽에서 <b>뒷판(배경) 그림 한 장만</b> 고르고 <b>"여기에 연결"</b>을 눌러요.<br>파츠와 앞판 그림은 <b>마지막 화면(확인 · 주문)</b>에서 넣으니, 여기서는 연결하지 않아요.',done:()=>S.links.length>0},
- {step:2,sel:'#next',t:'다음으로 가요',b:'다 넣었으면 <b>다음</b>을 눌러 화이트를 확인해요.',done:()=>S.step>=3},
- {step:3,sel:'#board',t:'연결한 그림의 화이트예요',b:'하얗게 덮인 곳에 <b>화이트(흰색 밑칠)</b>가 들어가요. <b style="color:#E0262C">빨간 곳</b>은 화이트가 빠져서 완성품에서 뒤가 비쳐 보이는 곳이에요.<br>연결한 그림이 여러 장이면 왼쪽 목록에서 한 장씩 눌러 볼 수 있어요.',at:'pane',skip:()=>!wUsed().length},
+ {step:2,sel:'#next',t:'다음으로 가요',b:'다 넣었으면 오른쪽 아래 <b>화이트 확인 →</b>을 눌러요.',done:()=>S.step>=3},
+ {step:3,sel:'#board',t:'연결한 도안의 화이트예요',b:'하얗게 덮인 곳에 <b>화이트(흰색 밑칠)</b>가 들어가요. <b style="color:#E0262C">빨간 곳</b>은 화이트가 빠져서 완성품에서 뒤가 비쳐 보이는 곳이에요.<br>연결한 그림이 여러 장이면 왼쪽 목록에서 한 장씩 눌러 볼 수 있어요.',at:'pane',skip:()=>!wUsed().length},
  {step:3,k:()=>{const n=tutWNext();return n?'n'+n.id:''},sel:()=>{const n=tutWNext();return n?document.querySelector(`.item[data-img="${n.id}"]`):document.querySelector('.wcard')},
   t:()=>tutWNext()?'이 그림의 화이트를 확인해요':'화이트 확인 — 가장 중요해요!',
-  b:()=>tutWNext()?'화이트 확인이 필요한 그림이에요. 왼쪽 목록에서 <b>이 그림을 눌러</b> 확인해 주세요.':'작은 그림을 하나씩 눌러 보세요. 누르면 화이트로 <b>채워지고</b>, 다시 누르면 <b>비워져요</b>. 원래 뚫려 있어야 하는 곳은 비워 두면 돼요.<br>작은 그림에 <b>마우스를 올리면</b> 그곳이 큰 그림에서 어디인지 반짝여서 알려 줘요.<br>다 봤으면 맨 아래 <b>"화이트를 확인했어요"</b>에 체크!',
+  b:()=>tutWNext()?'화이트 확인이 필요한 그림이에요. 왼쪽 목록에서 <b>이 그림을 눌러</b> 확인해 주세요.':'작은 그림을 하나씩 눌러 보세요. 누르면 화이트로 <b>채워지고</b>, 다시 누르면 <b>비워져요</b>. 원래 뚫려 있어야 하는 곳은 비워 두면 돼요.<br>작은 그림에 <b>마우스를 올리면</b> 그곳이 큰 그림에서 어디인지 반짝여서 알려 줘요.<br>다 봤으면 오른쪽 아래 <b>[화이트 확인 완료]</b>를 눌러요!',
   at:()=>tutWNext()?'':'pane',also:'#board',done:()=>wUsed().length>0&&!wTodo().length,skip:()=>!wUsed().length},
- {step:3,sel:'#next',t:'다음으로 가요',b:'확인이 끝났으면 <b>다음</b>을 눌러요.',done:()=>S.step>=4},
+ {step:3,sel:'#next',t:'다음으로 가요',b:'확인이 끝났으면 오른쪽 아래 <b>편집하기 →</b>를 눌러요.',done:()=>S.step>=4},
  {step:4,on:'basic sk',sel:'.szask',t:'크기를 정해요',b:'완성품의 <b>세로 길이(키)</b>를 골라요. 가로는 그림 비율대로 알아서 따라가요.',done:()=>!S.links.some(needSize),skip:()=>!S.links.some(needSize)},
  {step:4,on:'ss',sel:'.szbar',t:'모양과 크기를 골라요',b:'<b>사각형·관형</b> 가운데 모양을, <b>R(60×110mm)·L(80×150mm)</b> 가운데 크기를 골라요. 정해진 틀이라 칼선과 받침대는 알아서 맞춰져요.'},
  {step:4,on:'sk ss',sel:()=>tutAcc('파츠'),t:'파츠를 넣어요',b:()=>`오른쪽 <b>파츠</b> 줄을 눌러 열고, 목록에서 올려 둔 그림을 고르거나 <b>"파츠 그림 올리기"</b>로 넣어요.<br>기본 5개, ${tutTrack()==='ss'?10:8}개까지 넣을 수 있고, 자리는 알아서 놓여요.`,done:()=>tutParts()>0},
  {step:4,on:'sk ss',sel:()=>tutAcc('쉐이커 키링 · 앞판','앞판'),t:'앞판은 기본이 투명이에요',b:'앞판에도 그림을 인쇄하고 싶을 때만 여기서 넣어요(추가금이 있어요). 넣지 않으면 속이 훤히 보이는 <b>투명 앞판</b>으로 만들어요.'},
- {step:4,on:'dio',sel:'.tb [data-v="dio"]',t:'디오라마 배치를 봐요',b:'<b>디오라마</b>를 눌러, 스탠드를 받침대 하나에 모아 세운 모습을 봐요.',done:()=>S.view==='dio'},
+ {step:4,on:'dio',sel:'[data-v="dio"]',t:'디오라마 배치를 봐요',b:'<b>디오라마</b>를 눌러, 스탠드를 받침대 하나에 모아 세운 모습을 봐요.',done:()=>S.view==='dio'},
  {step:4,on:'dio',sel:'#board',t:'홈을 끌어 자리를 잡아요',b:'위는 <b>앞에서 본 모습</b>, 아래는 <b>위에서 내려다본 받침대</b>예요. 받침대의 <b>홈(빨간 칸)</b>을 끌면 스탠드 자리가 바뀌어요.<br>받침대 크기는 배치에 맞춰 알아서 정해져요.',at:'pane',skip:()=>S.view!=='dio'},
  {step:4,on:'dio',sel:()=>tutAcc('디오라마'),t:'앞뒤 순서를 바꿔요',b:'오른쪽 <b>디오라마</b> 줄을 열면 스탠드의 <b>앞뒤 순서</b>를 ▲▼로 바꿀 수 있어요. 위에 있을수록 앞에 서요.'},
- {step:4,on:'dio',sel:'.szbar',t:'스탠드마다 크기를 바꿀 수 있어요',b:'왼쪽 목록에서 스탠드를 하나 고르고, 위 칸에 <b>세로 길이</b>를 적으면 그 스탠드만 커지거나 작아져요.'},
- {step:4,on:'dio',sel:'.tb [data-v="3d"]',t:'3D로 장면을 봐요',b:'눌러서 다 세운 모습을 돌려 보세요. 스탠드끼리 너무 가리지 않는지, 500원 동전과 나란히 놓고 크기도 확인해요.',done:()=>S.view==='3d',soft:true},
+ {step:4,on:'dio',sel:'.szbar',t:'스탠드마다 크기를 바꿀 수 있어요',b:'왼쪽 목록에서 스탠드를 하나 고르고, 오른쪽 <b>기본 설정</b>에 <b>세로 길이</b>를 적으면 그 스탠드만 커지거나 작아져요.'},
+ {step:4,on:'dio',sel:'[data-v="3d"]',t:'3D로 장면을 봐요',b:'눌러서 다 세운 모습을 돌려 보세요. 스탠드끼리 너무 가리지 않는지, 500원 동전과 나란히 놓고 크기도 확인해요.',done:()=>S.view==='3d',soft:true},
  {step:4,on:'room',sel:'#board',t:'스탠드 자리를 잡아요',b:'왼쪽은 <b>앞에서 본 모습</b>, 오른쪽은 <b>위에서 내려다본 바닥</b>이에요. 스탠드나 초록색 홈을 끌면 자리를 옮길 수 있어요. 그대로 둬도 괜찮아요.',at:'pane',skip:()=>!S.links.length},
  {step:4,on:'basic',sel:'[data-v="3d"]',t:'3D로 미리 봐요',b:'눌러서 완성된 모습을 돌려 보세요. 500원 동전과 나란히 놓고 크기도 가늠할 수 있어요.',done:()=>S.view==='3d',soft:true},
  {step:4,on:'sk ss',sel:'[data-v="3d"]',t:'3D로 흔들어 봐요',b:'눌러서 완성된 모습을 보고, 굿즈를 잡아 끌어 흔들어 보세요. 파츠가 안에서 움직여요.',done:()=>S.view==='3d',soft:true},
  {step:4,on:'room',sel:'[data-v="3d"]',t:'조립된 방을 3D로 봐요',b:'눌러서 다 조립된 방을 돌려 보세요. 벽 그림이 제 면에 들어갔는지, 스탠드가 제자리에 섰는지 확인해요. 아래 <b>문 열기</b>로 문도 여닫아 볼 수 있어요.',done:()=>S.view==='3d',soft:true},
  {step:4,sel:'#det',t:'나머지는 알아서 맞춰 뒀어요',b:()=>tutTrack()==='room'?'판 그림·수량·문 방향·스탠드 크기는 여기서 바꿀 수 있어요. 칼선과 화이트는 아카굿즈 기준에 맞게 자동으로 정했어요.':tutTrack()==='dio'?'칼선·촉·받침대·화이트는 아카굿즈 기준에 맞게 자동으로 정했어요. 받침대에 그림을 인쇄하고 싶을 때는 <b>디오라마 받침대 인쇄</b>를 열어 보세요.':'칼선·받침대·화이트는 아카굿즈 기준에 맞게 자동으로 정했어요. 바꾸고 싶을 때만 열어 보세요.'},
- {step:4,sel:'.ordsteps',t:'주문은 1 → 2 → 3',b:()=>ADM&&S.staff?'<b>①</b> 작업 파일(PDF)을 저장하고 <b>②</b> 스마트스토어에서 주문한 뒤 <b>③</b> 저장한 PDF를 메일로 보내면 끝이에요!':'<b>①</b> 주문 파일을 저장하고 <b>②</b> 스마트스토어에서 주문한 뒤 <b>③</b> 저장한 주문 파일을 메일로 보내면 끝이에요! 주문 파일에는 올린 그림과 꾸민 내용이 모두 들어 있어요.',last:true}];
+ {step:4,sel:()=>document.querySelector('.ordsteps')||document.getElementById('next'),t:'주문은 1 → 2 → 3',b:()=>!S.ordv?'오른쪽 아래 <b>주문 확인 →</b>을 누르면 주문 화면이 나와요. 거기서 <b>①</b> 주문 파일 저장 <b>②</b> 스마트스토어(또는 자사몰)에서 주문 <b>③</b> 메일 보내기 순서로 해요.':ADM&&S.staff?'<b>①</b> 작업 파일(PDF)을 저장하고 <b>②</b> 스마트스토어에서 주문한 뒤 <b>③</b> 저장한 PDF를 메일로 보내면 끝이에요!':'<b>①</b> 주문 파일을 저장하고 <b>②</b> 스마트스토어에서 주문한 뒤 <b>③</b> 저장한 주문 파일을 메일로 보내면 끝이에요! 주문 파일에는 올린 그림과 꾸민 내용이 모두 들어 있어요.',last:true}];
 /* 화이트 확인: 지금 보는 그림은 끝났는데 다른 그림이 남았으면 그 그림을 짚어 줌 */
 function tutWNext(){const c=getImg(S.selImg),T=wTodo();if(c&&T.includes(c))return null;return T[0]||null}
 const tutOn=it=>!it.on||it.on.split(' ').includes(tutTrack());
@@ -2295,7 +2809,7 @@ function tutDraw(){const T=S.tut;let root=document.getElementById('tut');if(!T){
   root.addEventListener('click',e=>{const b=e.target.closest('[data-tut]');if(!b||!S.tut)return;if(b.dataset.tut==='end'){tutEnd(false);return}S.tut.seen[S.tut.i]=true;tutSync();tutDraw()})}
  let it=TUT[T.i];if(!it)return;
  /* 고객이 앞 단계 화면으로 돌아가 있으면 '다음'을 짚어 줌 */
- const away=it.step>S.step,trk=tutTrack(),cur0=away?{sel:'#next',t:'계속하려면',b:'오른쪽 위 <b>다음</b>을 눌러 주세요.',done:()=>true}:it,cur=typeof cur0.at==='function'?{...cur0,at:cur0.at(),also:cur0.at()?cur0.also:null}:cur0,act=!!cur.done&&!cur.soft,key=T.i+(away?'a':'')+trk+(cur.k?cur.k():'');
+ const away=it.step>S.step,trk=tutTrack(),cur0=away?{sel:'#next',t:'계속하려면',b:'오른쪽 아래 단추를 눌러 주세요.',done:()=>true}:it,cur=typeof cur0.at==='function'?{...cur0,at:cur0.at(),also:cur0.at()?cur0.also:null}:cur0,act=!!cur.done&&!cur.soft,key=T.i+(away?'a':'')+trk+(cur.k?cur.k():'');
  const hole=root.firstChild,bub=root.lastChild;
  if(T.shown!==key){T.shown=key;T.scrolled=false;const vis=TUT.map((x,i)=>i).filter(i=>tutOn(TUT[i]));bub.querySelector('.tutn').textContent=`${Math.max(1,vis.indexOf(T.i)+1)} / ${vis.length}`;bub.querySelector('.tutt').textContent=typeof cur.t==='function'?cur.t():cur.t;bub.querySelector('.tutb').innerHTML=typeof cur.b==='function'?cur.b():cur.b;
   bub.querySelector('.tutdo').textContent=act?'직접 해 보면 넘어가요':'';const nb=bub.querySelector('[data-tut=next]'),sb=bub.querySelector('[data-tut=skip]');nb.style.display=act||away?'none':'';nb.textContent=it.last?'끝내기':'다음';sb.style.display=act&&!away?'':'none';
@@ -2322,8 +2836,7 @@ function tutDraw(){const T=S.tut;let root=document.getElementById('tut');if(!T){
  else{/* 화면을 거의 다 차지하는 큰 곳: 그 안 왼쪽 위 구석에 둠(가운데 그림과 아래 도구 막대를 가리지 않게) */side='';L=cl(x0+16,10,vw-bw-10);Tp=cl(cur.at==='l'?cy-bh/2:y0+16,10,vh-bh-10)}
  bub.style.left=L+'px';bub.style.top=Tp+'px';bub.dataset.side=side;bub.style.setProperty('--ax',cl(cx-L,22,bw-22)+'px');bub.style.setProperty('--ay',cl(cy-Tp,22,bh-22)+'px')}
 /* 구석 버튼: 안내를 하고 있지 않을 때만 보임 */
-function tutBtn(){let b=document.getElementById('tutbtn');if(!b){b=document.createElement('button');b.id='tutbtn';b.innerHTML='<i>?</i><span>처음이신가요?</span>';b.title='한 단계씩 따라 하며 배워요';b.onclick=()=>tutStart();document.body.appendChild(b)}
- b.style.display=S.tut||location.hash==='#admin'?'none':'';/* 왼쪽 목록 맨 아래가 이 단추에 가려지지 않게 목록 아래에 자리를 비워 둠 (플슈님 12/23) */document.body.classList.toggle('tutb',b.style.display!=='none')}
+function tutBtn(){/* (UI 개편 12/31) 구석의 "처음이신가요?" 대신 머리줄 오른쪽 [도움말] */const b=document.getElementById('helpb');if(!b)return;if(!b.onclick)b.onclick=()=>tutStart();b.style.display=S.tut||location.hash==='#admin'?'none':'';document.body.classList.remove('tutb')}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&S.tut&&!document.querySelector('.ssm'))tutEnd(false)});
 addEventListener('resize',()=>{if(S.tut)tutDraw()});addEventListener('scroll',()=>{if(S.tut)tutDraw()},true);
 /* (예전) 첫 화면 안내 상자 — 지금은 구석 버튼의 따라 하기 안내로 바뀜 */
@@ -2333,33 +2846,59 @@ function guideHTML(){const open=S.guideOpen==null?innerWidth>760:S.guideOpen;/* 
  <div><dt>비접합 / 접합</dt><dd><b>비접합</b>은 아크릴 한 장 뒷면에 인쇄해요. <b>접합</b>은 얇은 아크릴 두 장 사이에 그림을 넣어, 그림이 긁히지 않아요.</dd></div>
  <div><dt>3T · 5T (두께)</dt><dd>T는 아크릴 두께(mm)예요. 3T = 3mm. 숫자가 클수록 두껍고 묵직해요.</dd></div>
  <div><dt>칼선 · 화이트</dt><dd><b>칼선</b>은 아크릴을 잘라 내는 선, <b>화이트</b>는 그림 밑에 까는 흰색이에요. 둘 다 이지아카가 자동으로 만들어요.</dd></div></dl></details>`}
+/* ───── 1단계 상품 선택 (UI 개편 2차 12/31 — 요청서·시안 v2): 왼쪽 상품 종류(글자·상품 수)·검색 / 가운데 상품 사진 카드(1:1, 사진이 잘리지 않게) / 오른쪽 상품 설정(작은 사진·옵션 묶음·[＋ 상품 추가])·담은 상품.
+   사진을 누르면 오른쪽에 그 상품의 기본 옵션(단면·비접합)이 나오고 [＋ 상품 추가]를 눌러야 담김. 같은 상품 다른 옵션도 추가, 같은 옵션은 막음.
+   담은 상품 줄을 누르면 그 상품의 옵션을 바로 고침(연결된 도안이 있으면 한 번 더 확인 — 예전 옵션 단추와 같은 동작). 휴대폰에서는 고른 카드 안에 옵션·추가 단추 */
+const P1TIP={'data-side:단면':'앞에서만 그림이 보이고 뒤는 흰색이에요','data-side:양면':'뒤에서도 그림이 보여요','data-joint:0':'아크릴 한 장 뒷면에 인쇄해요','data-joint:1':'얇은 아크릴 두 장 사이에 그림을 넣어 그림이 긁히지 않아요'};
+const p1rows=c=>S.products.filter(p=>p.name===c.name&&!dioIsExtra(p));
+const p1def=c=>({name:c.name,side:'단면',joint:false});
+function p1draft(c){if(!S.d1||S.d1.name!==c.name)S.d1=p1def(c);return S.d1}
+const p1dup=(c,d)=>S.products.some(q=>q.name===c.name&&done(q)&&q.side===(c.only1?'단면':d.side)&&q.joint===(c.joint?!!d.joint:false));
+function p1add(c){if(!c)return;const d=p1draft(c);if(p1dup(c,d)){toast(c.kind==='디오라마'?'이미 담은 옵션이에요 — 도안이 다른 디오라마 세트는 도안 연결 화면의 [＋ 세트 추가]로 만들어요':'이미 담은 옵션이에요');return}
+ const p=newProduct(c,c.only1?'단면':d.side);p.joint=c.joint?!!d.joint:false;S.e1=null;render();toast(`${plabel(p)} — 담았어요`)}
+/* 옵션 묶음(라벨 위, 단추 가로). ed = 고치는 중인 담은 상품이면 그 상품에 바로 반영(예전 .pill 단추 동작), 아니면 새로 담을 옵션(S.d1) */
+function p1groups(c,ed){
+ if(c.kind==='DTF')return `<p class="p1note">크기(S·M·L)와 매수는 편집 단계에서 골라요.</p>`;
+ if(c.kind==='쉐이커')return `<p class="p1note">앞판·뒷판·파츠의 인쇄 면은 편집 단계에서 판마다 골라요.</p>`;
+ const cur=ed||p1draft(c),btn=(k,val,txt,on)=>ed?`<button class="pill" data-p="${ed.id}" data-cat="${c.name}" data-${k}="${val}" aria-pressed="${on}" title="${P1TIP['data-'+k+':'+val]||''}">${txt}</button>`:`<button class="pill" data-d1${k}="${val}" aria-pressed="${on}" title="${P1TIP['data-'+k+':'+val]||''}">${txt}</button>`;
+ return `<div class="p1grp"><span class="p1lab">인쇄 방식</span><div class="p1seg">${(c.only1?['단면']:['단면','양면']).map(v=>btn('side',v,v,cur.side===v)).join('')}</div><small>${cur.side?P1TIP['data-side:'+cur.side]:'인쇄 방식을 골라 주세요'}${c.only1?' · 이 상품은 단면만 돼요':''}</small></div>
+  ${c.joint?`<div class="p1grp"><span class="p1lab">접합 방식</span><div class="p1seg">${btn('joint',0,'비접합',cur.joint===false)}${btn('joint',1,'접합',cur.joint===true)}</div><small>${cur.joint==null?'접합 방식을 골라 주세요':P1TIP['data-joint:'+(cur.joint?1:0)]}</small></div>`:''}`}
+function p1act(c){const ed=S.e1&&getProd(S.e1)&&getProd(S.e1).name===c.name?getProd(S.e1):null,dup=!ed&&p1dup(c,p1draft(c)),one=c.kind==='쉐이커'||c.kind==='DTF';
+ return `${ed?`<p class="p1mode">담은 상품의 옵션을 바꾸고 있어요${S.links.some(l=>l.productId===ed.id)?' · 연결된 도안이 있어요':''}</p>`:''}<div class="p1grps">${p1groups(c,ed)}</div>
+  ${ed?`<button class="btn p1new" data-p1new="${c.name}">＋ 이 상품을 다른 옵션으로 새로 추가</button>`:`<button class="btn pri xl p1add" data-p1add="${c.name}" ${dup?'disabled':''}>${ic('plus')}상품 추가</button>${dup?`<small class="p1dup">${c.kind==='디오라마'?'이미 담은 옵션이에요 — 도안이 다른 디오라마 세트는 도안 연결 화면의 [＋ 세트 추가]로 만들어요':one?'이미 담은 상품이에요':'이미 담은 옵션이에요 — 다른 옵션을 고르면 하나 더 담을 수 있어요'}</small>`:''}`}`}
+function p1card(c,i){const nd=p1rows(c).filter(done).length,foc=S.foc1===c.name;
+ return `<article class="pcd${foc?' foc':''}" aria-selected="${foc}"><button class="pk" data-cat="${c.name}" data-head="1" aria-pressed="${foc}" aria-label="${esc(c.name)}${nd?` — ${nd}개 담음`:''}"><span class="pim"><img src="${PIMG[c.img]}" alt="" draggable="false">${nd?`<i class="pcn">${ic('check')}${nd}개 담음</i>`:''}</span><span class="pct"><b>${c.name}</b><small>${c.desc}</small>${foc?'<em>옵션 설정 중</em>':''}</span></button>${foc?`<div class="pco">${p1act(c)}</div>`:''}</article>`}
+/* 가운데(상품 카드) — 검색할 때는 입력 칸은 그대로 두고 이것만 다시 그림(한글 입력이 끊기지 않게) */
+function r1Body(){if(!PGROUPS.some(g=>g.k===S.grp1))S.grp1=PGROUPS[0].k;const g=PGROUPS.find(x=>x.k===S.grp1),q=(S.q1||'').trim(),nq=s=>String(s).toLowerCase().replace(/\s+/g,'');
+ const list=q?CATALOG.filter(c=>{const G=PGROUPS.find(x=>x.k===c.grp)||{};return nq(`${c.name} ${c.desc} ${G.nm||''} ${c.kind}`).includes(nq(q))}):CATALOG.filter(c=>c.grp===g.k);
+ return `<section class="pgrp g1body"><div class="pgh"><h2>${q?`‘${esc(q)}’ 검색 결과`:g.nm}</h2><em>${list.length}개 상품</em></div>${list.length?`<div class="pcds">${list.map(p1card).join('')}</div>`:`<p class="p1none">찾는 상품이 없어요. 다른 이름으로 찾아보세요.</p>`}</section>`}
 function r1(){
- const PTIP={'data-side:단면':'앞에서만 그림이 보이고 뒤는 흰색이에요','data-side:양면':'뒤에서도 그림이 보여요','data-joint:0':'아크릴 한 장 뒷면에 인쇄해요','data-joint:1':'얇은 아크릴 두 장 사이에 그림을 넣어 그림이 긁히지 않아요'};
- const pill=(p,c,attr,val,txt,on)=>`<button class="pill" data-p="${p.id}" data-cat="${c.name}" ${attr}="${val}" aria-pressed="${on}" title="${PTIP[attr+':'+val]||''}">${txt}</button>`;
- const card=c=>{const rows=S.products.filter(p=>p.name===c.name&&!dioIsExtra(p)),on=rows.some(done),open=rows.some(p=>!done(p)),vw=rows.length?rows:[{id:0,side:null,joint:c.joint?null:false}];
-  return `<article class="pcd" aria-selected="${on}"><button class="pk" data-cat="${c.name}" data-head="1" aria-pressed="${on}"><span class="pim"><img src="${PIMG[c.img]}" alt="" draggable="false"></span><b>${c.name}</b><small>${c.desc}</small><i class="chk">${ic('check')}</i></button>
-  ${c.kind==='DTF'?`<div class="orow2"><div class="ol skc"><em>크기(S·M·L)는 편집 단계에서 골라요</em></div></div>`:c.kind==='쉐이커'?`<div class="orow2"><div class="ol skc"><em>인쇄 면은 편집 단계에서 판마다 골라요</em></div></div>`:vw.map((p,i)=>`<div class="orow2${i?' nx':''}"><div class="ol"><span>인쇄</span>${(c.only1?['단면']:['단면','양면']).map(v=>pill(p,c,'data-side',v,v==='단면'?'단면<i class="dft">기본</i>':v,p.side===v)).join('')}</div>
-   ${c.joint?`<div class="ol"><span>접합</span>${pill(p,c,'data-joint',0,'비접합<i class="dft">기본</i>',p.joint===false)}${pill(p,c,'data-joint',1,'접합',p.joint===true)}</div>`:''}
-   ${p.id&&rows.length>1?`<button class="ib-btn rm" data-rm="${p.id}" aria-label="이 옵션 빼기">${ic('x')}</button>`:''}${p.id&&!done(p)?'<em>옵션을 마저 골라 주세요</em>':''}${p.id&&dioSets(p).length>1?`<em>세트 ${dioSets(p).length}개</em>`:''}</div>`).join('')}
-  ${c.kind==='쉐이커'||c.kind==='DTF'?'':`<button class="more" data-more="${c.name}" ${!on||open?'disabled':''}>다른 옵션</button>`}</article>`};
- const ok=S.products.filter(done);
- view.innerHTML=`<div class="page pg1"><div class="col">${bannerHTML()}${promoHTML()}${ADM&&S.staff?custStep1HTML():''}<h1>어떤 상품을 만드시나요?</h1><p class="lead">만들 상품의 사진을 누르면 <b>기본 옵션</b>으로 담겨요. 옵션은 카드 아래 버튼으로 바꿀 수 있어요.</p>
- ${(()=>{/* 왼쪽 묶음 탭 + 오른쪽 그 묶음 카드만(플슈님 11/30 — 첫 화면이 한눈에 들어오게). 탭 옆 숫자 = 그 묶음에서 담은 상품 수 */
-  if(!PGROUPS.some(g=>g.k===S.grp1))S.grp1=PGROUPS[0].k;const anim=S._g1a!==S.grp1;S._g1a=S.grp1;let ci=0;const g=PGROUPS.find(q=>q.k===S.grp1),cnt=k=>S.products.filter(p=>done(p)&&(CATALOG.find(c=>c.name===p.name)||{}).grp===k).length,half=k=>S.products.some(p=>!done(p)&&p.side!=null&&(CATALOG.find(c=>c.name===p.name)||{}).grp===k);
-  const first=!S._g1first;S._g1first=1;
-  return `<div class="g1${S._g1first?'':' first'}"><nav class="g1nav" role="tablist" aria-label="상품 묶음">${PGROUPS.map(q=>{const n=cnt(q.k),im=CATALOG.find(c=>c.grp===q.k);return `<button role="tab" data-g1="${q.k}" aria-selected="${q.k===g.k}"><span class="g1im"><img src="${PIMG[im.img]}" alt="" draggable="false"></span><span class="g1t"><b>${q.nm}</b><small>${CATALOG.filter(c=>c.grp===q.k).length}가지</small></span>${half(q.k)&&q.k!==g.k?'<i class="g1w">옵션 덜 고름</i>':n?`<i class="g1n">${n}</i>`:''}</button>`}).join('')}</nav>
-  <section class="pgrp g1body"><div class="pgh"><h2>${g.nm}</h2><span>${g.desc}</span></div><div class="pcds${anim?' sk':''}">${CATALOG.filter(c=>c.grp===g.k).map(card).map(h=>h.replace('<article class="pcd"',`<article class="pcd" style="--i:${ci++}"`)).join('')}</div></section></div>`})()}
- <div class="summary">${ok.length?'담은 상품 '+ok.map(p=>`<span class="tag">${esc(plabel(p))}</span>`).join(''):'아직 담은 상품이 없어요.'}</div></div></div>`;
+ if(!PGROUPS.some(g=>g.k===S.grp1))S.grp1=PGROUPS[0].k;const q=(S.q1||'').trim();if(S.e1&&!getProd(S.e1))S.e1=null;
+ const cnt=k=>S.products.filter(p=>done(p)&&(CATALOG.find(c=>c.name===p.name)||{}).grp===k).length;
+ const nav=`<nav class="g1nav" role="tablist" aria-label="상품 종류">${PGROUPS.map(x=>{const n=cnt(x.k);return `<button role="tab" data-g1="${x.k}" aria-selected="${!q&&x.k===S.grp1}"><span class="g1t">${x.nm}</span>${n?`<i class="g1n" title="담은 상품 ${n}개">${n}</i>`:''}<span class="g1c">${CATALOG.filter(c=>c.grp===x.k).length}</span></button>`}).join('')}</nav>`;
+ const shown=S.products.filter(p=>!dioIsExtra(p)),ok=S.products.filter(done),fc=CATALOG.find(c=>c.name===S.foc1)||null;
+ const right=`<aside class="pane r p1r"><div class="pt">상품 설정</div><div class="scrollY">
+  <section class="p1sec p1opt">${fc?`<div class="p1cur"><img src="${PIMG[fc.img]}" alt="" draggable="false"><div><b>${fc.name}</b><small>${fc.desc}</small></div></div>${p1act(fc)}`:`<div class="p1empty">가운데에서 상품 사진을 누르면<br>여기서 옵션을 고르고 추가할 수 있어요.</div>`}</section>
+  <section class="p1sec p1sel"><div class="p1h3"><h3>담은 상품</h3><i>${ok.length}개</i></div>${shown.length?`<ul>${shown.map(p=>{const c=catOf(p),lb=done(p)?plabel(p):p.name,sub=lb.startsWith(p.name+' · ')?lb.slice(p.name.length+3):lb;return `<li class="${done(p)?'':'open'}${S.e1===p.id?' on':''}"><button class="p1it" data-e1="${p.id}" title="눌러서 옵션 바꾸기"><img src="${PIMG[c.img]}" alt="" draggable="false"><span><b>${esc(p.name)}</b><small>${done(p)?esc(sub):'옵션을 마저 골라 주세요'}</small></span></button><button class="ib-btn" data-rm="${p.id}" aria-label="${esc(lb)} 빼기" title="빼기">${ic('x')}</button></li>`}).join('')}</ul>`:'<p class="p1none">상품을 추가하면 여기에 보여요.</p>'}</section>
+ </div></aside>`;
+ view.innerHTML=`<div class="ws ws1"><aside class="pane l p1l"><div class="pt">상품 종류</div><div class="p1srch"><input id="psearch" type="search" placeholder="상품 검색" value="${esc(S.q1||'')}" autocomplete="off" aria-label="상품 검색" enterkeyhint="search"></div>${nav}</aside>
+ <section class="p1c"><div class="p1in">${ADM&&S.staff?custStep1HTML():''}<h1>상품을 선택해 주세요</h1><p class="lead">만들 상품을 고른 다음, <span class="dk">오른쪽에서</span><span class="mb">카드 아래에서</span> 옵션을 확인하고 추가하세요.</p><div id="p1body">${r1Body()}</div></div></section>${right}</div>`;
 }
 view.addEventListener('click',e=>{
  if(S.step!==1)return;
- const rm=e.target.closest('[data-rm]');if(rm){removeProduct(getProd(+rm.dataset.rm));render();return}
+ /* (UI 개편 2차) 새로 담을 옵션 고르기 · [＋ 상품 추가] · 담은 상품 고치기 */
+ {const t=e.target.closest('[data-d1side],[data-d1joint]');if(t){const c=CATALOG.find(x=>x.name===S.foc1);if(c){const d=p1draft(c);if(t.dataset.d1side!=null)d.side=t.dataset.d1side;else d.joint=t.dataset.d1joint==='1';render()}return}}
+ {const t=e.target.closest('[data-p1add]');if(t){p1add(CATALOG.find(x=>x.name===t.dataset.p1add));return}}
+ {const t=e.target.closest('[data-p1new]');if(t){const c=CATALOG.find(x=>x.name===t.dataset.p1new);S.e1=null;if(c){S.foc1=c.name;S.d1=p1def(c)}render();return}}
+ {const t=e.target.closest('[data-e1]');if(t){const p=getProd(+t.dataset.e1);if(p){S.e1=p.id;S.foc1=p.name;if(!(S.q1||'').trim())S.grp1=catOf(p).grp}render();return}}
+ const rm=e.target.closest('[data-rm]');if(rm){const id=+rm.dataset.rm;if(removeProduct(getProd(id))&&S.e1===id)S.e1=null;render();return}
  const pm=e.target.closest('[data-pmv]');if(pm){promoGo((S._pi||0)+ +pm.dataset.pmv);return}
  const pd=e.target.closest('[data-pgo]');if(pd){promoGo(+pd.dataset.pgo);return}
- const g1=e.target.closest('[data-g1]');if(g1){S.grp1=g1.dataset.g1;render();return}
- const m=e.target.closest('[data-more]');if(m){newProduct(CATALOG.find(c=>c.name===m.dataset.more));render();return}
+ const fo=e.target.closest('[data-foc]');if(fo){S.foc1=fo.dataset.foc;const c=CATALOG.find(x=>x.name===S.foc1);if(c&&!(S.q1||'').trim())S.grp1=c.grp;render();return}
+ const g1=e.target.closest('[data-g1]');if(g1){S.grp1=g1.dataset.g1;S.q1='';render();return}
+ const m=e.target.closest('[data-more]');if(m){S.foc1=m.dataset.more;newProduct(CATALOG.find(c=>c.name===m.dataset.more));render();return}
  const sd=e.target.closest('.pill');
- if(sd){const c=CATALOG.find(x=>x.name===sd.dataset.cat);let p=+sd.dataset.p?getProd(+sd.dataset.p):null;const cur=p||{side:null,joint:c.joint?null:false};
+ if(sd){const c=CATALOG.find(x=>x.name===sd.dataset.cat);S.foc1=c.name;let p=+sd.dataset.p?getProd(+sd.dataset.p):null;const cur=p||{side:null,joint:c.joint?null:false};
   const nv={side:sd.dataset.side??cur.side,joint:sd.dataset.joint!=null?sd.dataset.joint==='1':cur.joint};
   /* 이미 고른 옵션을 한 번 더 누르면 취소 */
   if(p&&sd.getAttribute('aria-pressed')==='true'){const un={side:sd.dataset.side!=null?null:p.side,joint:sd.dataset.joint!=null?(c.joint?null:false):p.joint};
@@ -2369,10 +2908,12 @@ view.addEventListener('click',e=>{
   const sib=p?dioSets(p):[];if(done(nv)&&S.products.some(q=>q!==p&&!sib.includes(q)&&q.name===c.name&&q.side===nv.side&&q.joint===nv.joint)){toast(c.kind==='디오라마'?'이미 담은 옵션이에요 — 도안이 다른 디오라마 세트는 연결·작업 화면의 [＋ 세트 추가]로 만들어요':'이미 담은 옵션이에요');return}
   if(!p)p=newProduct(c);for(const q of sib.length?sib:[p])Object.assign(q,nv);/* 디오라마 세트는 옵션이 늘 같게 */S.links.forEach(l=>{if(dioKin(getProd(l.productId),p)||l.productId===p.id)l._A=null});render();return}
  const h=e.target.closest('[data-head]');
- if(h){const c=CATALOG.find(x=>x.name===h.dataset.cat),rows=S.products.filter(p=>p.name===c.name);
-  if(rows.length){for(const r of rows.slice())if(!removeProduct(r))break}else{const p=newProduct(c,'단면');if(c.joint)p.joint=false}
-  render()}
+ if(h){const c=CATALOG.find(x=>x.name===h.dataset.cat);
+  /* (UI 개편 2차 12/31) 사진을 누르면 오른쪽에 그 상품의 기본 옵션을 보여 줌 — [＋ 상품 추가]를 눌러야 담김 */
+  S.foc1=c.name;S.e1=null;S.d1=p1def(c);render()}
 });
+/* 1단계 상품 검색 (UI 개편 12/31) */
+document.addEventListener('input',e=>{if(S.step!==1||!e.target||e.target.id!=='psearch')return;S.q1=e.target.value;const bd=document.getElementById('p1body');if(bd){bd.innerHTML=r1Body();eqCards()}const q=(S.q1||'').trim();document.querySelectorAll('.g1nav [data-g1]').forEach(x=>x.setAttribute('aria-selected',String(!q&&x.dataset.g1===S.grp1)))});
 
 /* 원본 비침 슬라이더 */
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='s_bpz'){const v=$('#bpzv');if(v)v.textContent=e.target.value+'%'}if(e.target&&e.target.id==='ghost'){S.ghost=+e.target.value;const g=$('#ghv');if(g)g.textContent=S.ghost+'%';S.ghostOff=false;const img=getImg(S.selImg);if(img&&img.view&&img.view.gh)img.view.gh.style.opacity=S.ghost/100;if(S.mode!=='left'){S.mode='left'}render()}});
@@ -2383,20 +2924,29 @@ function imgItem(img,sel,drag,free){const [mw,mh]=maxMM(img),lr=lowRes(img);
 /* 직원: 지금 작업 중인 주문(주문번호·상품·받침대 옵션·경고) — 2단계(그림 올리기 · 연결) 왼쪽 */
 function ordBoxHTML(){return ADM&&S.staff&&S.custOrder?`<div style="margin:8px 12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#F7FAFC;font-size:12.5px;line-height:1.55"><b>📦 ${esc(S.custOrder.no||'')} ${esc(S.custOrder.buyer||'')}</b>${(()=>{const ids=(S.custOrder.oids&&S.custOrder.oids.length?S.custOrder.oids:[S.custOrder.orderId]).filter(Boolean);return ids.length?`<br><span style="color:var(--muted)">주문번호 ${esc(ids.join(', '))}</span>`:''})()}${(S.custOrder.products||[]).map(q=>`<br>· ${esc(q.name||q.raw||'')} <span style="color:var(--muted)">${esc(String(q.opt||'').replace(/\d+\.\s*[^:\/]+:\s*/g,''))}</span> <b>${q.qty||1}개</b>${(q.subs||[]).filter(u=>/받침대|부자재/.test((u.k||'')+(u.v||''))&&!/직사각/.test(u.v||'')).map(u=>`<br><span style="color:#C05621">  └ ${esc(String(u.k||'').replace(/^\d+\.\s*/,''))}: ${esc(u.v||'')} ${u.qty?u.qty+'개':''}</span>`).join('')}`).join('')}${(S.custOrder.warn||[]).map(w=>`<div style="margin-top:6px;color:#C53030;font-weight:600">⚠ ${esc(w)}</div>`).join('')}</div>`:''}
 function r2(){
- /* 3단계 — 화이트 (12/28 플슈님: 이미지 연결 → 화이트 → 작업). 연결한 그림(뒷면·파츠·앞판·받침대 인쇄·룸 판 포함)만 확인하면 넘어가고, 연결 안 한 그림은 아래에 따로 */
+ /* 3단계 — 화이트 확인 (UI 개편 2차 12/31: 위 막대 = 도안 이름·보기 / 아래 막대 = 칠하기 도구·확대 / 오른쪽 = 진행·확인 항목·[화이트 확인 완료]·[다음 확인 도안]).
+    연결한 그림(뒷면·파츠·앞판·받침대 인쇄·룸 판 포함)만 확인하면 넘어가고, 연결 안 한 그림은 아래에 따로 — 예전과 같음 */
  const U=usedImgs(),W=S.images.filter(i=>U.has(i.id)),F=S.images.filter(i=>!U.has(i.id));
  const img=getImg(S.selImg)||W[0]||S.images[0];if(img)S.selImg=img.id;const free=!!img&&!U.has(img.id);
  if(img&&!img._seen){img._seen=1;S.mode=whiteNeed(img)?'left':'transp';S.ghostOff=false}
- view.innerHTML=`<div class="ws"><aside class="pane l"><div class="pt">연결한 그림 <span class="c">${W.length}</span><span class="sp"></span></div>
-  <div class="scrollY"><div class="list">${W.map(i=>imgItem(i,i.id===S.selImg)).join('')||'<p class="hint" style="margin:10px 12px">연결한 그림이 없어요. 2단계에서 그림을 상품에 연결해 주세요.</p>'}${F.length?`<div class="grp">연결 안 한 그림 ${F.length} · 화이트 확인 안 해도 돼요</div><div class="used3">${F.map(i=>imgItem(i,i.id===S.selImg,false,true)).join('')}</div>`:''}</div></div></aside>
- <section class="stage">${img?`<div class="board" id="board"></div>
-  <div class="tbcol">${whiteNeed(img)?`<div class="wokbox${img.wok?' on':''}"><label class="wokcb wokbar${img.wok?' on':''}" title="화이트가 빠지는 곳·옅은 곳을 확인했으면 체크해 주세요"><input type="checkbox" id="wok" ${img.wok?'checked':''}><span>${img.wok?'화이트 확인함':'화이트를 확인했어요'}</span></label><small>${img.wok?'화이트 확인을 마쳤어요':free?'연결 안 한 그림이라 확인하지 않아도 돼요':'체크해야 다음 단계로 넘어갈 수 있어요'}</small></div>`:''}<div class="tb tbw"><div class="seg" role="group" aria-label="보기"><button data-mode="transp" aria-pressed="${S.mode==='transp'}" aria-keyshortcuts="Control+Q" title="원본 보기 · ${qKey()}를 누를 때마다 화이트 보기와 번갈아 바뀌어요">원본</button><button data-mode="left" aria-pressed="${S.mode==='left'}" aria-keyshortcuts="Control+Q" title="화이트 보기 · ${qKey()}를 누를 때마다 원본과 번갈아 바뀌어요">화이트 보기</button></div>${S.mode==='left'?`<button class="ghtg" data-ghtg aria-pressed="${!S.ghostOff}" title="흰 부분 밑에 비치는 원본 그림을 켜고 꺼요">${ic('eye')}원본 그림 ${S.ghostOff?'끔':'켬'}</button><button class="ghtg" data-semired aria-pressed="${!!S.semiRed}" title="반투명한 곳(덜 지워진 곳)을 빨갛게 표시해요">반투명 빨간 표시 ${S.semiRed?'켬':'끔'}</button><button class="ghtg" data-holered aria-pressed="${!S.holeRedOff}" title="화이트가 비어 있는 곳을 빨갛게 칠해 보여요. 끄면 밑의 그림이 보여요">빈 곳 빨간 표시 ${S.holeRedOff?'끔':'켬'}</button>`:''}<span class="dv"></span>
-  <div class="seg" role="group" aria-label="채우기 도구"><button data-tool="none" aria-pressed="${S.tool==='none'}">보기</button><button data-tool="brush" aria-pressed="${S.tool==='brush'}" title="드래그해서 칠하기">붓</button><button data-tool="bucket" aria-pressed="${S.tool==='bucket'}" title="빈틈을 눌러 채우기 · 드래그해서 상자 안의 빈 곳을 한 번에 채우기">통</button><button data-tool="erase" aria-pressed="${S.tool==='erase'}" title="칠한 곳 지우기">지우개</button></div>
+ const T=wTodo(),need=W.filter(whiteNeed),nd=need.length-T.length,flt=S.f3w==='todo'?'todo':'all',LW=flt==='todo'?T:W;
+ const left=`<aside class="pane l"><div class="pt">연결한 도안 <span class="c">${W.length}</span><span class="sp"></span></div>${W.length?`<div class="p2top"><div class="p2f" role="group" aria-label="도안 거르기"><button data-f3w="all" aria-pressed="${flt==='all'}">전체 ${W.length}</button><button data-f3w="todo" aria-pressed="${flt==='todo'}">확인 필요 ${T.length}</button></div></div>`:''}
+  <div class="scrollY"><div class="list">${LW.map(i=>imgItem(i,i.id===S.selImg)).join('')||(W.length?'<p class="hint" style="margin:10px 12px">화이트 확인이 남은 도안이 없어요</p>':'<p class="hint" style="margin:10px 12px">연결한 도안이 없어요. 2단계에서 도안을 상품에 연결해 주세요.</p>')}${F.length&&flt==='all'?`<div class="grp">연결 안 한 도안 ${F.length} · 화이트 확인 안 해도 돼요</div><div class="used3">${F.map(i=>imgItem(i,i.id===S.selImg,false,true)).join('')}</div>`:''}</div></div></aside>`;
+ const pl=img?[...new Set(S.links.filter(l=>l.imageId===img.id||l.backId===img.id||l.srcId===img.id).map(l=>getProd(l.productId)).filter(Boolean).map(plabel))]:[];
+ const stage=img?`<section class="stage st3"><div class="sbar top"><div class="sti"><b title="${esc(img.name)}">${esc(dname(img.name))}</b><small>${pl.length?esc(pl.join(' · ')):free?'연결 안 한 도안 · 화이트 확인 안 해도 돼요':'상품 안에 함께 들어가는 도안'}</small></div><span class="sp"></span>
+  ${S.mode==='left'?`<button class="ghtg" data-ghtg aria-pressed="${!S.ghostOff}" title="흰 부분 밑에 비치는 원본 그림을 켜고 꺼요">${ic('eye')}원본 그림 ${S.ghostOff?'끔':'켬'}</button><button class="ghtg" data-semired aria-pressed="${!!S.semiRed}" title="반투명한 곳(덜 지워진 곳)을 빨갛게 표시해요">반투명 빨간 표시 ${S.semiRed?'켬':'끔'}</button><button class="ghtg" data-holered aria-pressed="${!S.holeRedOff}" title="화이트가 비어 있는 곳을 빨갛게 칠해 보여요. 끄면 밑의 그림이 보여요">빈 곳 빨간 표시 ${S.holeRedOff?'끔':'켬'}</button>`:''}
+  <div class="seg vseg" role="group" aria-label="보기"><button data-mode="transp" aria-pressed="${S.mode==='transp'}" aria-keyshortcuts="Control+Q" title="원본 보기 · ${qKey()}를 누를 때마다 화이트 보기와 번갈아 바뀌어요">원본</button><button data-mode="left" aria-pressed="${S.mode==='left'}" aria-keyshortcuts="Control+Q" title="화이트 보기 · ${qKey()}를 누를 때마다 원본과 번갈아 바뀌어요">화이트 보기</button></div></div>
+  <div class="board" id="board"></div>
+  <div class="sbar bot"><span class="sbl">화이트 채우기</span><div class="seg" role="group" aria-label="채우기 도구"><button data-tool="none" aria-pressed="${S.tool==='none'}">보기</button><button data-tool="brush" aria-pressed="${S.tool==='brush'}" title="드래그해서 칠하기">붓</button><button data-tool="bucket" aria-pressed="${S.tool==='bucket'}" title="빈틈을 눌러 채우기 · 드래그해서 상자 안의 빈 곳을 한 번에 채우기">통</button><button data-tool="erase" aria-pressed="${S.tool==='erase'}" title="칠한 곳 지우기">지우개</button></div>
   ${S.tool==='brush'||S.tool==='erase'?`<div class="seg" role="group" aria-label="붓 크기">${[['S','작게'],['M','보통'],['L','크게']].map(([k,t])=>`<button data-bs="${k}" aria-pressed="${S.bsize===k}">${t}</button>`).join('')}</div>`:''}
-  <button class="ib-btn" id="pundo2" title="채우기 되돌리기 (Ctrl+Z)" aria-label="채우기 되돌리기" ${img.pundo&&img.pundo.length?'':'disabled'}>${ic('undo')}</button><span class="dv"></span>
-  <button class="ib-btn" data-z="-" aria-label="축소">${ic('minus')}</button><span class="zv tn">${Math.round(S.zoom*100)}%</span><button class="ib-btn" data-z="+" aria-label="확대">${ic('plus')}</button><button class="ib-btn" data-z="0" aria-label="화면에 맞춤">${ic('fit')}</button></div></div>`
-  :`<div class="drop"><div><strong>화이트를 확인할 그림이 없어요</strong>2단계(그림 올리기 · 연결)에서 그림을 올리고 상품에 연결해 주세요</div></div>`}</section>
- <aside class="pane r"><div class="pt">그림 확인</div><div class="scrollY" id="det">${img?detailHTML(img):'<p class="hint" style="padding:12px 16px">연결한 그림의 해상도, 크기, 배경 상태를 검사해요.</p>'}</div></aside></div>`;
+  <button class="ib-btn" id="pundo2" title="채우기 되돌리기 (Ctrl+Z)" aria-label="채우기 되돌리기" ${img.pundo&&img.pundo.length?'':'disabled'}>${ic('undo')}</button><span class="sp"></span>
+  <button class="ib-btn" data-z="-" aria-label="축소">${ic('minus')}</button><span class="zv tn">${Math.round(S.zoom*100)}%</span><button class="ib-btn" data-z="+" aria-label="확대">${ic('plus')}</button><button class="btn sm zfit" data-z="0" aria-label="화면에 맞춤">${ic('fit')}화면 맞춤</button></div></section>`
+  :`<section class="stage st3"><div class="drop"><div><strong>화이트를 확인할 도안이 없어요</strong>2단계(도안 올리기 · 연결)에서 도안을 올리고 상품에 연결해 주세요</div></div></section>`;
+ const oth=T.filter(i=>!img||i.id!==img.id);
+ const act=img?`<div class="w3act">${whiteNeed(img)?`<label class="btn xl wokb${img.wok?' on':''}" title="화이트가 빠지는 곳·옅은 곳을 확인했으면 눌러 주세요"><input type="checkbox" id="wok" ${img.wok?'checked':''}>${img.wok?ic('check')+'화이트 확인함':'화이트 확인 완료'}</label><small class="w3s${img.wok?' on':''}">${img.wok?'다시 누르면 확인을 풀어요':free?'연결 안 한 도안이라 확인하지 않아도 돼요':'빨간 곳·옅은 곳을 보고 눌러 주세요 — 눌러야 다음 단계로 넘어가요'}</small>`:`<p class="w3ok">${ic('check')}이 도안은 화이트 확인이 필요 없어요</p>`}
+  ${oth.length?`<button class="btn lg w3nx" data-wnext>다음 확인 도안 →<i>${oth.length}개 남음</i></button>`:!T.length&&W.length?`<button class="btn lg w3nx" data-wgo4>편집하기 →</button>`:''}</div>`:'';
+ const right=`<aside class="pane r w3r"><div class="pt">화이트 확인</div>${need.length?`<div class="w3prog"><div class="bar"><i style="width:${Math.round(nd/need.length*100)}%"></i></div><span>${nd}/${need.length} 완료</span></div>`:''}<div class="scrollY" id="det">${img?detailHTML(img):'<p class="hint" style="padding:12px 16px">연결한 도안의 해상도, 크기, 배경 상태를 검사해요.</p>'}</div>${act}</aside>`;
+ view.innerHTML=`<div class="ws ws3w">${left}${stage}${right}</div>`;
  if(img)drawHoleThumbs(img);
  if(img)drawPreview(img);
 }
@@ -2410,7 +2960,7 @@ function wTodo(){return wUsed().filter(i=>!whiteOK(i))}
 function wPick(){const W=wUsed(),T=W.filter(i=>!whiteOK(i)),cur=getImg(S.selImg);if(cur&&T.includes(cur))return;const t=T[0]||(cur&&W.includes(cur)?cur:W[0])||cur||S.images[0];if(t&&t!==cur){S.selImg=t.id;S.zoom=1}}
 /* 화이트 확인이 남은 그림으로 데려가기 (플슈님 12/22): 다음을 눌렀거나 "화이트 확인 N개 남음"을 누르면 첫 그림을 열고 목록에서 깜빡여 줌 */
 function whiteGoNext(){const L=wTodo();if(!L.length)return;const cur=getImg(S.selImg),t=cur&&L.includes(cur)?cur:L[0];if(t!==cur)S.zoom=1;S.selImg=t.id;S.step=3;render();
- const nm=L.map(i=>fname(i.name));toast(`화이트 확인이 안 된 그림 ${L.length}개: ${nm.slice(0,3).join(', ')}${nm.length>3?` 외 ${nm.length-3}개`:''} — 그림을 보고 그림 아래 가운데 "화이트를 확인했어요"에 체크해 주세요`);
+ const nm=L.map(i=>fname(i.name));toast(`화이트 확인이 안 된 그림 ${L.length}개: ${nm.slice(0,3).join(', ')}${nm.length>3?` 외 ${nm.length-3}개`:''} — 도안을 보고 오른쪽 아래 [화이트 확인 완료]를 눌러 주세요`);
  setTimeout(()=>{for(const i of L){const el=document.querySelector(`.pane.l [data-img="${i.id}"]`);if(el){el.classList.remove('wflash');void el.offsetWidth;el.classList.add('wflash')}}const el=document.querySelector(`.pane.l [data-img="${t.id}"]`);if(el)el.scrollIntoView({block:'nearest'});const cb=document.querySelector('.wokcb');if(cb){cb.closest('details')?.setAttribute('open','');cb.scrollIntoView({block:'center'});cb.classList.remove('wflash');void cb.offsetWidth;cb.classList.add('wflash')}},60)}
 function holeFilled(img,q){return !q.cells.some(k=>!img.paint[k])}
 /* 채울 때는 뚫린 곳 + 바로 옆 한 칸(그림 테두리의 반투명 점)까지 칠함 — 다시 비울 때도 그 옆 한 칸을 같이 지워야 흰 테두리가 안 남음 (플슈님 12/22).
@@ -2457,7 +3007,7 @@ function whiteCardHTML(img){const v=buildViews(img),hs=v.holes,left=holesLeft(im
   <p class="hint sm"><b>큰 그림에서도</b> 뚫린 곳에 마우스를 올리면 동그라미가 나타나요. <b>동그라미를 누르면</b> 바로 채워지고, 한 번 더 누르면 다시 비워요.</p><p class="hint sm">작은 그림에 <b>마우스를 올리면</b> 큰 그림에서 그 자리를 동그라미로 짚어 줘요. 손과 몸 사이처럼 <b>원래 뚫려 있어야 하는 곳</b>은 비워 두세요. 그림을 그리다 생긴 틈은 채우는 게 좋아요.</p>`:''}
  ${semi?`<div class="iss w" style="margin:8px 0 0">${ic('alert')}<div><b>반투명한 곳이 있어요</b>망사·연기·옅은 천처럼 반투명한 곳은 아래 '화이트 방식'에 따라 화이트가 옅게(반투명) 또는 꽉(불투명) 들어가요. 몇 곳만 또렷하게 하고 싶으면 "직접 손보기"의 붓으로 칠해 주세요.</div></div>`:''}
  ${wmHTML(img,semi)}
- ${need?`<p class="hint sm" style="margin:10px 0 0">다 봤으면 화면 아래 도구 막대의 <b>☐ 화이트를 확인했어요</b>에 체크해 주세요.</p>`:''}</div>`}
+ ${need?`<p class="hint sm" style="margin:10px 0 0">다 봤으면 아래 <b>[화이트 확인 완료]</b>를 눌러 주세요.</p>`:''}</div>`}
 /* 화이트 방식 고르기 (플슈님 12/24): 반투명 / 불투명 + 반투명일 때 옅은 곳 화이트 진하기 */
 function wmHTML(img,semi){const wm=img.wm||(wImgOf(null,img)?'i':'v'),wg=img.wg!=null?+img.wg:100;
  return `<div class="wmrow"><span class="wml">화이트 방식</span><div class="seg" role="group" aria-label="화이트 방식"><button data-wm="i" aria-pressed="${wm==='i'}">반투명</button><button data-wm="v" aria-pressed="${wm==='v'}">불투명</button></div>${img.wm?'':'<span class="hint sm" style="margin:0">자동</span>'}</div>
@@ -2575,6 +3125,9 @@ function drawPreview(img){
 }
 view.addEventListener('click',e=>{
  if(S.step!==3)return;const img=getImg(S.selImg);
+ {const f=e.target.closest('[data-f3w]');if(f){S.f3w=f.dataset.f3w;render();return}}
+ if(e.target.closest('[data-wnext]')){const L=wTodo().filter(i=>i.id!==S.selImg);if(L.length){S.selImg=L[0].id;S.zoom=1;render()}return}
+ if(e.target.closest('[data-wgo4]')){$('#next').click();return}
  const it=e.target.closest('[data-img]');if(it){S.selImg=+it.dataset.img;S.zoom=1;render();return}
  const md=e.target.closest('[data-mode]');if(md){S.mode=md.dataset.mode;render();return}
  if(e.target.closest('[data-ghtg]')){S.ghostOff=!S.ghostOff;S.mode='left';render();return}
@@ -2652,19 +3205,38 @@ window.addEventListener('keydown',e=>{if(S.step!==3||!(e.ctrlKey||e.metaKey)||e.
 let rsT;window.addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(S.step===3&&S.selImg&&$('#board'))drawPreview(getImg(S.selImg));if(S.step===4&&S.view==='2d')draw2D();if(S.step===4&&S.view==='all')drawAll()},120)});
 
 /* 3단계 — 연결 */
+/* 큰 미리보기(2단계 오른쪽 "선택한 도안") — 작은 썸네일(104px)이 흐리지 않게 따로 만들어 둠 */
+const PVTH=new WeakMap();
+function thumbL(img){const c0=PVTH.get(img);if(c0&&c0.v===img.ver)return c0.u;let u=img.thumb;try{const bb=img.bb,s=Math.min(1,560/Math.max(bb.w,bb.h)),c=mkCanvas(Math.max(1,Math.round(bb.w*s)),Math.max(1,Math.round(bb.h*s))),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img.cv,bb.x0,bb.y0,bb.w,bb.h,0,0,c.width,c.height);u=c.toDataURL()}catch(e){}PVTH.set(img,{v:img.ver,u});return u}
 function r3(){
- /* 2단계 — 그림 올리기 · 연결 (12/28 플슈님: 이미지 연결 → 화이트 → 작업). 그림을 여기서 올리고(＋ · 끌어다 놓기 · 📁) 바로 상품에 연결 */
+ /* 2단계 — 도안 올리기 · 연결 (UI 개편 2차 12/31: 왼쪽 올린 도안·거르기 / 가운데 올리기 칸 + 상품별 연결 목록 / 오른쪽 연결 상태·고른 도안 크게).
+    연결 방법(고르고 [여기에 연결]·끌어다 놓기·여러 장·뒷면·룸·디오라마·쉐이커)은 예전과 같음 */
  const noImg=!S.images.length,one=autoOne(),UP='<input type="file" data-up multiple accept="image/png,image/jpeg,image/webp" hidden>';
- view.innerHTML=`<div class="ws2"><aside class="pane l"><div class="pt">파일 <span class="c">${S.images.length}</span><span class="sp"></span>${S.images.length?'<button class="delall" id="delall" title="불러온 파일을 모두 지워요">모두 지우기</button>':''}${ADM&&S.staff?`<button class="ib-btn" title="공유 폴더에서 고객을 찾아 원본파일을 가져와요" aria-label="고객 폴더에서 가져오기" onclick="custPick()">📁</button>`:''}<label class="ib-btn" title="그림 파일 추가" aria-label="그림 파일 추가">${ic('plus')}${UP}</label></div>${ordBoxHTML()}<div class="scrollY"><div class="list">${noImg?'<p class="hint" style="margin:12px">아직 올린 그림이 없어요</p>':`<label class="addup" title="그림 파일을 더 올려요 · 화면에 끌어다 놓아도 돼요">${ic('plus')}<span>그림 더 올리기<small>끌어다 놓아도 돼요</small></span>${UP}</label>${list3HTML()}`}</div></div></aside>
- <section class="page2"><div class="col"><h1>${noImg?'그림을 올려 주세요':'그림을 상품에 연결하세요'}</h1><p class="lead">${noImg?`만들 그림 파일을 아래 칸에 끌어다 놓거나 눌러서 골라요. 여러 장을 한 번에 올릴 수 있어요.${one?' 상품이 하나라서 올린 그림은 <b>알아서 이 상품에 연결</b>돼요.':' 올린 뒤에 어느 그림으로 어느 상품을 만들지 짝지어 주세요.'}`:`어느 그림으로 어느 상품을 만들지 짝지어 주세요. 왼쪽 그림을 고른 뒤 상품 아래 <b>"여기에 연결"</b>을 누르면 돼요(끌어다 놓아도 돼요).${S.products.some(isRoomP)?' <b>룸</b>은 왼쪽 파일을 칸으로 <b>끌어다 놓아서</b> 넣어요 — 이름에 판 이름이 있는 파일은 이미 들어가 있어요.':''} 그림을 더 올리려면 왼쪽 <b>＋</b>를 누르거나 화면에 끌어다 놓아요. 화이트는 다음 화면에서 확인하고, 크기와 수량은 마지막 화면에서도 바꿀 수 있어요.`}</p>${noImg?`<label class="drop inl" for="fin2"><div><span class="gl">${ic('upload')}</span><strong>그림 파일을 끌어다 놓거나 <u>찾아보기</u></strong>여러 장을 한 번에 올릴 수 있어요<small>배경이 투명한 PNG가 가장 좋아요 · 배경이 남아 있으면 다음 화면(화이트)에서 알려 드려요</small>${ADM&&S.staff?`<button type="button" class="btn" style="margin:18px auto 0;display:inline-flex" onclick="event.preventDefault();event.stopPropagation();custPick()">📁 공유 폴더에서 고객 찾아 가져오기</button>`:''}</div><input type="file" id="fin2" data-up multiple accept="image/png,image/jpeg,image/webp" hidden></label>`:''}<details class="tipd"><summary>여러 장을 한 번에 · 뒷면 그림</summary><p>Ctrl·Shift를 누른 채 여러 장을 골라 한 번에 연결할 수 있어요. 이름에 "뒤"·"뒷면"이 붙은 파일은 양면 상품에서 앞면과 자동으로 묶여요. 크기는 (가로+세로) 합, 가로, 세로 중 편한 기준으로 적으면 돼요.</p></details>
+ const g=list3G(),all=S.images.filter(i=>!i.forBase),flt=S.f3==='un'?'un':'all',sel=sel3();
+ const left=`<aside class="pane l p2l"><div class="pt">업로드한 도안 <span class="c">${S.images.length}</span><span class="sp"></span>${S.images.length?'<button class="delall" id="delall" title="불러온 파일을 모두 지워요">모두 지우기</button>':''}${ADM&&S.staff?`<button class="ib-btn" title="공유 폴더에서 고객을 찾아 원본파일을 가져와요" aria-label="고객 폴더에서 가져오기" onclick="custPick()">📁</button>`:''}</div>${ordBoxHTML()}
+  <div class="p2top"><label class="btn p2up" title="도안 파일을 더 올려요 · 화면에 끌어다 놓아도 돼요">${ic('plus')}도안 추가${UP}</label>${all.length?`<div class="p2f" role="group" aria-label="도안 거르기"><button data-f3="all" aria-pressed="${flt==='all'}">전체 ${all.length}</button><button data-f3="un" aria-pressed="${flt==='un'}">미연결 ${g.a.length}</button></div>`:''}</div>
+  <div class="scrollY"><div class="list">${noImg?'<p class="hint" style="margin:12px">아직 올린 도안이 없어요</p>':flt==='un'?(g.a.map(x=>imgItem(x,sel.includes(x.id),true)).join('')||'<p class="hint" style="margin:12px">모든 도안을 연결했어요</p>'):list3HTML()}</div></div></aside>`;
+ const lead=noImg?`만들 도안 파일을 올려 주세요. 여러 장을 한 번에 올릴 수 있어요.${one?' 상품이 하나라서 올린 도안은 <b>알아서 이 상품에 연결</b>돼요.':' 올린 뒤에 어느 도안으로 어느 상품을 만들지 짝지어 주세요.'}`
+  :`${one?'상품이 하나라서 올린 도안은 <b>알아서 연결</b>돼요. 크기와 수량을 확인해 주세요.':'왼쪽에서 도안을 고른 뒤 상품의 <b>[＋ 여기에 연결]</b>을 눌러 주세요(끌어다 놓아도 돼요).'}${S.products.some(isRoomP)?' <b>룸</b>은 왼쪽 파일을 칸으로 <b>끌어다 놓아서</b> 넣어요 — 이름에 판 이름이 있는 파일은 이미 들어가 있어요.':''} 화이트는 다음 화면에서 확인하고, 크기와 수량은 마지막 화면에서도 바꿀 수 있어요.`;
+ const drop=`<label class="drop inl drop2${noImg?'':' sm'}" for="fin2"><span class="gl">${ic('upload')}</span><span class="dtx"><strong>도안 파일을 끌어다 놓거나 <u>찾아보기</u></strong><small>PNG · JPG · WEBP · 여러 파일을 한 번에 올릴 수 있어요${noImg?'<br>배경이 투명한 PNG가 가장 좋아요 · 배경이 남아 있으면 다음 화면(화이트)에서 알려 드려요':''}</small></span><span class="btn pri dbt">파일 선택</span>${ADM&&S.staff?`<button type="button" class="btn dbt2" onclick="event.preventDefault();event.stopPropagation();custPick()">📁 공유 폴더에서 가져오기</button>`:''}<input type="file" id="fin2" data-up multiple accept="image/png,image/jpeg,image/webp" hidden></label>`;
+ const center=`<section class="page2 p2c"><div class="col"><h1>도안을 올리고 상품에 연결해 주세요</h1><p class="lead">${lead}</p>${drop}<details class="tipd"><summary>여러 장을 한 번에 · 뒷면 도안</summary><p>Ctrl·Shift를 누른 채 여러 장을 골라 한 번에 연결할 수 있어요. 이름에 "뒤"·"뒷면"이 붙은 파일은 양면 상품에서 앞면과 자동으로 묶여요. 크기는 (가로+세로) 합, 가로, 세로 중 편한 기준으로 적으면 돼요.</p></details>
+  <div class="p2h"><h2>상품별 연결 목록</h2><span class="sp"></span><button class="btn sm" data-go1>${ic('plus')}상품 추가 · 변경</button></div>
  ${S.products.map(p=>{const ls=S.links.filter(l=>l.productId===p.id),q=ls.reduce((s,l)=>s+(+l.qty||0),0),dbl=p.side==='양면';
-  return `<section class="prod"><div class="ph"><span class="gl">${ic(KIC[p.kind])}</span><div><b>${esc(plabel(p))}</b><span>${isRoomP(p)?`판 그림 ${Object.values(roomOf(p).a).reduce((s,a)=>s+(a.in?1:0)+(a.out?1:0),0)}개 · 스탠드 ${ls.length}개 (메인 ${ls.filter(l=>l.rrole==='main').length} · 추가 ${ls.filter(l=>l.rrole==='sub').length} · 천장 ${ls.filter(l=>l.rrole==='ceil').length})`:p.kind==='디오라마'?`스탠드 ${ls.length}개 · ${ls.length?dioQty(p):0}세트${dioSets(p).length>1?'':' · 도안이 다른 세트는 [세트 추가]로 나눠요'}`:`파일 ${ls.length} · 수량 ${q}개`}</span>${typeof custQtyHTML==='function'?custQtyHTML(p,ls):''}</div>${p.kind==='디오라마'?dioSetBtns3(p):''}</div>${isRoomP(p)?roomPanelsHTML(p)+roomStandsHTML(p):''}
-  ${ls.length&&!isRoomP(p)?`<table class="ltab"><colgroup><col style="width:56px"><col>${dbl?'<col style="width:190px">':''}<col style="width:200px"><col style="width:130px"><col style="width:48px"></colgroup><thead><tr><th></th><th>${isSKK(p)?'뒷판 그림':'파일'}</th>${dbl?`<th>${isSKK(p)?'뒷판 뒷면':'뒷면 그림'}</th>`:''}<th>${isSSP(p)?'모양 · 크기':'크기 (합·가로·세로)'}</th><th>수량</th><th></th></tr></thead><tbody>
+  return `<section class="prod p2card"><div class="ph"><img class="pth" src="${PIMG[catOf(p).img]}" alt=""><div><b>${esc(plabel(p))}</b><span>${isRoomP(p)?`판 그림 ${Object.values(roomOf(p).a).reduce((s,a)=>s+(a.in?1:0)+(a.out?1:0),0)}개 · 스탠드 ${ls.length}개 (메인 ${ls.filter(l=>l.rrole==='main').length} · 추가 ${ls.filter(l=>l.rrole==='sub').length} · 천장 ${ls.filter(l=>l.rrole==='ceil').length})`:p.kind==='디오라마'?`스탠드 ${ls.length}개 · ${ls.length?dioQty(p):0}세트${dioSets(p).length>1?'':' · 도안이 다른 세트는 [세트 추가]로 나눠요'}`:`도안 ${ls.length}개 · 수량 ${q}개`}</span>${typeof custQtyHTML==='function'?custQtyHTML(p,ls):''}</div>${p.kind==='디오라마'?dioSetBtns3(p):''}</div>${isRoomP(p)?roomPanelsHTML(p)+roomStandsHTML(p):''}
+  ${ls.length&&!isRoomP(p)?`<table class="ltab"><colgroup><col style="width:56px"><col>${dbl?'<col style="width:190px">':''}<col style="width:200px"><col style="width:130px"><col style="width:48px"></colgroup><thead><tr><th></th><th>${isSKK(p)?'뒷판 도안':'도안'}</th>${dbl?`<th>${isSKK(p)?'뒷판 뒷면':'뒷면 도안'}</th>`:''}<th>${isSSP(p)?'모양 · 크기':'크기 (합·가로·세로)'}</th><th>수량</th><th></th></tr></thead><tbody>
   ${ls.map(l=>{const img=getImg(l.imageId),{W,H}=dims(l),[mw,mh]=maxMM(img),SSl=isSS(l)?ssTpl(l):null,lw=linkLow(l);return `<tr><td><img src="${img.thumb}" alt=""></td><td><div class="nm" title="${esc(img.name)}">${esc(dname(img.name))}</div><div class="mt tn">${f1(W)} × ${f1(H)} mm${lw?` · <b class="lowr">해상도 부족 · 현재 ${lw.dpi}dpi</b>`:''}</div></td>
    ${dbl?`<td><select class="inp" data-bk="${l.id}" aria-label="뒷면 그림"><option value="0">앞면과 같은 그림</option>${S.images.filter(i=>i.id!==l.imageId).map(i=>`<option value="${i.id}" ${l.backId===i.id?'selected':''}>${esc(fname(i.name))}</option>`).join('')}</select></td>`:''}
    <td>${SSl?`<select class="inp szsel" style="width:86px" data-l="${l.id}" data-f="ssshape" aria-label="모양"><option value="sq" ${SSl.shape==='sq'?'selected':''}>사각형</option><option value="cf" ${SSl.shape==='cf'?'selected':''}>관형</option></select> <select class="inp szsel" style="width:92px" data-l="${l.id}" data-f="sssize" aria-label="크기"><option value="R" ${SSl.size==='R'?'selected':''}>R (100)</option><option value="L" ${SSl.size==='L'?'selected':''}>L (150)</option></select>`:`<select class="inp szsel" data-l="${l.id}" data-f="mode" aria-label="크기 기준">${Object.entries(SZM).map(([k,t])=>`<option value="${k}" ${(l.sizeMode||'sum')===k?'selected':''}>${t}</option>`).join('')}</select><input type="number" min="1" max="900" step="0.1" value="${nfmt(sizeVal(l))}" data-l="${l.id}" data-f="sum" aria-label="크기"><span class="u">mm</span>`}</td><td><input type="number" min="1" max="9999" value="${l.qty}" data-l="${l.id}" data-f="qty" aria-label="수량"><span class="u">개</span></td>
    <td style="text-align:right"><button class="ib-btn" data-del="${l.id}" aria-label="연결 지우기">${ic('x')}</button></td></tr>${isSKK(p)?`<tr class="skr"><td></td><td colspan="${dbl?5:4}">${skSlotsHTML(l)}</td></tr>`:''}`}).join('')}</tbody></table>`:''}
-  ${p.kind==='디오라마'&&ls.length?dioBase3HTML(p):''}<button class="dz" data-p="${p.id}">${ic('plus')}${isRoomP(p)?'여기에 끌어다 놓으면 파일 이름을 보고 판·스탠드로 알아서 넣어요':isSKK(p)?(ls.length?'뒷판 그림 연결 (쉐이커 하나 더)':'뒷판 그림을 여기에 연결'):'여기에 연결'}</button></section>`}).join('')}</div></section></div>`;
+  ${p.kind==='디오라마'&&ls.length?dioBase3HTML(p):''}<button class="dz" data-p="${p.id}">${ic('plus')}${isRoomP(p)?'여기에 끌어다 놓으면 파일 이름을 보고 판·스탠드로 알아서 넣어요':isSKK(p)?(ls.length?'뒷판 그림 연결 (쉐이커 하나 더)':'뒷판 그림을 여기에 연결'):'여기에 연결'}</button></section>`}).join('')}</div></section>`;
+ const qt=S.links.reduce((s,l)=>s+(+l.qty||0),0),cur=sel.includes(S.selImg)?getImg(S.selImg):getImg(sel[sel.length-1]);
+ const pv=cur?(()=>{const [mw,mh]=maxMM(cur),lr=lowRes(cur),ps=[...new Set(S.links.filter(l=>l.imageId===cur.id||l.backId===cur.id||l.srcId===cur.id).map(l=>l.productId))].map(getProd).filter(Boolean);
+  return `<div class="p2pv"><img src="${thumbL(cur)}" alt=""></div><b class="p2nm" title="${esc(cur.name)}">${esc(dname(cur.name))}</b><small class="p2mt">${cur.w} × ${cur.h} px · 최대 ${f1(mw)}×${f1(mh)}mm</small>${lr?`<p class="owarn">⚠ 해상도 부족 · 현재 ${lr.dpi}dpi</p>`:''}
+  <h4>연결 상품</h4>${ps.length?`<ul class="p2lk">${ps.map(P=>`<li>${esc(plabel(P))}</li>`).join('')}</ul>`:usedImgs().has(cur.id)?'<p class="p2none">상품 안에 함께 들어가요</p>':'<p class="p2none">아직 연결하지 않았어요 — 상품의 [＋ 여기에 연결]을 눌러요</p>'}<button class="btn ghost p2del" data-delimg="${cur.id}">도안 삭제</button>`})():'<p class="p1empty">왼쪽에서 도안을 누르면<br>여기에서 크게 볼 수 있어요.</p>';
+ const right=`<aside class="pane r p2r"><div class="pt">연결 상태</div><div class="scrollY"><dl class="osum p2sum"><dt>선택 상품</dt><dd>${S.products.filter(done).length}종</dd><dt>업로드 도안</dt><dd>${all.length}개</dd><dt>연결 완료</dt><dd class="okc">${g.b.length}개</dd><dt>미연결</dt><dd class="${g.a.length?'wnc':''}">${g.a.length}개</dd><dt>전체 수량</dt><dd>${qt}개</dd></dl>
+  <section class="p2sel"><h3>선택한 도안${sel.length>1?` <i>${sel.length}개 고름</i>`:''}</h3>${pv}</section>
+  <div class="p2next"><b>다음: 화이트 확인</b><small>투명한 아크릴에 흰색(화이트)이 들어갈 곳을 확인해요.</small></div></div></aside>`;
+ view.innerHTML=`<div class="ws ws3s">${left}${center}${right}</div>`;
  view.querySelectorAll('input[type=file][data-up]').forEach(i=>i.onchange=()=>addFiles2(i.files));
 }
 function addLink(pid,iid,quiet){const say=quiet?(()=>{}):toast;let img=getImg(iid);const P=getProd(pid);let backId=null;
@@ -2690,7 +3262,7 @@ function list3G(){const U=usedImgs(),all=S.images.filter(i=>!i.forBase),rm=S.pro
  return {a:all.filter(i=>!U.has(i.id)&&!ref(i)),b:all.filter(i=>U.has(i.id)),c:all.filter(i=>!U.has(i.id)&&ref(i))}}
 function list3v(){const g=list3G();return [...g.a,...g.b,...g.c].map(i=>i.id)}
 function list3HTML(){const g=list3G(),sel=sel3(),it=x=>imgItem(x,sel.includes(x.id),true);if(!g.b.length&&!g.c.length)return g.a.map(it).join('');
- return `<div class="grp">아직 안 넣은 파일 ${g.a.length}</div>${g.a.map(it).join('')||'<p class="hint" style="margin:2px 10px 6px">모두 넣었어요</p>'}${g.b.length?`<div class="grp">넣은 파일 ${g.b.length}</div><div class="used3">${g.b.map(it).join('')}</div>`:''}${g.c.length?`<div class="grp">참고용 — 넣지 않아요 ${g.c.length}</div><div class="used3">${g.c.map(it).join('')}</div>`:''}`}
+ return `<div class="grp">아직 연결 안 한 도안 ${g.a.length}</div>${g.a.map(it).join('')||'<p class="hint" style="margin:2px 10px 6px">모두 연결했어요</p>'}${g.b.length?`<div class="grp">연결한 도안 ${g.b.length}</div><div class="used3">${g.b.map(it).join('')}</div>`:''}${g.c.length?`<div class="grp">참고용 — 넣지 않아요 ${g.c.length}</div><div class="used3">${g.c.map(it).join('')}</div>`:''}`}
 /* 룸 판·스탠드 자동 넣기 (플슈님 12/24 "최대한 자동으로"): 2→3단계로 넘어갈 때, 아직 아무 데도 안 넣은 파일을 이름으로 알맞은 자리에.
    판 이름(좌측벽 내부·천장·바닥·문 등)이 있으면 그 면이 비어 있을 때만 넣고, 이름에 "스탠드"가 있으면 스탠드로. 이름으로 모르는 파일은 그대로 둠(직접 끌어 넣기).
    룸 말고 다른 상품도 있으면 이름에 "룸"이 든 파일만, 룸 상품이 여럿이면 이름에 그 상품 이름(원룸·투룸)이 든 파일만. 한 번 본 파일은 다시 넣지 않음(빼 둔 파일이 다시 들어가지 않게) */
@@ -2764,6 +3336,8 @@ view.addEventListener('drop',e=>{/* 바탕화면에서 끌어 온 그림 파일:
   const bz=e.target.closest('.dbz');if(bz){e.preventDefault();e.stopPropagation();document.body.classList.remove('dragging');const id=+(e.dataTransfer.getData('text/x-img')||'').split(',')[0],P=getProd(+bz.dataset.dbz);if(id&&P)dioSetBase(P,id);return}
   const sz=e.target.closest('.skz');if(sz&&S.step===2){e.preventDefault();e.stopPropagation();sz.classList.remove('over');document.body.classList.remove('dragging');const ids=(e.dataTransfer.getData('text/x-img')||'').split(',').map(Number).filter(Boolean),[lid,role]=sz.dataset.skz.split(':');if(ids.length)skSlotSet(+lid,role,ids);return}}const dz=e.target.closest('.dz');document.body.classList.remove('dragging');if(dz&&S.step===2){e.preventDefault();e.stopPropagation();const ids=e.dataTransfer.getData('text/x-img').split(',').map(Number).filter(Boolean);if(ids.length)addLinks(+dz.dataset.p,ids)}});
 view.addEventListener('click',e=>{if(S.step!==2)return;
+ {const f=e.target.closest('[data-f3]');if(f){S.f3=f.dataset.f3;render();return}}
+ if(e.target.closest('[data-go1]')){S.step=1;render();return}
  const it=e.target.closest('[data-img]');if(it){const id=+it.dataset.img,cur=sel3();
   if(e.ctrlKey||e.metaKey){S.selImgs=cur.includes(id)?cur.filter(x=>x!==id):[...cur,id];S.selImg=id}
   else if(e.shiftKey&&S.selImg){const L=list3v()/* 화면에 보이는 순서대로 (넣은 파일은 아래에 따로) */,a=L.indexOf(S.selImg),b=L.indexOf(id);S.selImgs=a<0||b<0?[id]:L.slice(Math.min(a,b),Math.max(a,b)+1)}
@@ -2794,21 +3368,19 @@ function r4(){
  const groups=S.products.map(p=>{const ls=S.links.filter(l=>l.productId===p.id);if(!ls.length&&!isRoomP(p))return '';
   return `<div class="grp">${esc(plabel(p))}</div>`+(isRoomP(p)?(()=>{const D=roomOf(p),np=Object.values(D.a).reduce((s,a)=>s+(a.in?1:0)+(a.out?1:0),0);return `<button class="item" data-room="${p.id}" aria-selected="${!L&&S.selRoom===p.id}"><span class="rth">${ic('img')}</span><div><div class="nm">${esc(RT(p).nm)} 판 전체</div><div class="mt tn">판 그림 ${np}개 · 스탠드 ${ls.length}개 · ${D.qty||1}세트</div></div></button>`})():'')+ls.map(l=>{const img=getImg(l.imageId),{W,H}=dims(l);const mo=(S.msel||[]).includes(l.id);return `<button class="item${mo?' mon':''}" data-link="${l.id}" title="${esc(img.name)}" aria-selected="${l.id===S.selLink&&!S.selRoom}"><span class="mck${mo?' on':''}" data-msel="${l.id}" title="여러 개 골라 크기·수량·칼선 여백을 한꺼번에 바꾸기 (Ctrl·Shift+클릭도 돼요)">${mo?'✓':''}</span><img src="${img.thumb}" alt=""><div><div class="nm" title="${esc(img.name)}">${esc(dname(img.name))}</div><div class="mt tn">${isSS(l)||isDT(l)||isTB(l)||isRoomP(p)?`${f1(W)} × ${f1(H)} mm`:`<b style="color:#1F2937">합 ${f1(W+H)}</b> · ${f1(W)}×${f1(H)}`} · ${isRoomP(p)?(RROLE[l.rrole]||'스탠드')+(l.rrole&&l.rrole!=='main'?' · '+lsideOf(l):''):l.qty+(isDT(l)?'매':'개')}</div></div>${hwUnset(l)?'<span class="hwtag">부자재</span>':''}<span class="dot ${imgState(img)}"></span></button>`}).join('')}).join('');
  view.innerHTML=`<div class="ws"><aside class="pane l"><div class="pt">작업 항목 <span class="c">${S.links.length}</span></div>${mselL()?`<div class="mselb" style="margin:0 12px 6px;padding:6px 8px;border-radius:8px;background:#FFF1F0">✓ ${mselL().length}개 같이 고치는 중 — 위 크기·비율·수량·부자재, 오른쪽 칼선 여백·받침대가 모두에 적용돼요<button data-mselclr>풀기</button></div>`:S.links.length>1?`<p class="hint sm" style="margin:0 12px 6px">그림 왼쪽 위 네모를 눌러 여러 개 고르면 크기·수량·칼선 여백을 한꺼번에 바꿀 수 있어요</p>`:''}<div class="scrollY"><div class="list${mselL()?' msel':''}">${groups}</div></div></aside>
- <section class="stage${L&&hwNeed(L)&&!isDT(L)&&!isSS(L)?' hwon':''}">${L&&isDT(L)?`<div class="szbar"><label>크기<div class="seg" role="group" aria-label="크기">${['S','M','L'].map(k=>`<button data-dtz="${k}" aria-pressed="${(L.dtf||'S')===k}" title="${DTF[k]}×${DTF[k]}mm">${k} <small>${DTF[k]}mm</small></button>`).join('')}</div></label><span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="${DTF.unit}" step="${DTF.unit}"><i>매</i></span></label><span class="hint sm" style="margin:0">${DTF.unit}매 단위로 만들어요</span></div>`:L&&isTB(L)?(()=>{const o=tbOptL(L),tot=tbTotal(getProd(L.productId)),bad=tot%TB.unit;return `<div class="szbar"><label>크기<div class="seg" role="group" aria-label="크기"><button data-tbz="sq" aria-pressed="${o.sz==='sq'}">정사각 <small>40×40</small></button><button data-tbz="re" aria-pressed="${o.sz==='re'}">직사각 <small>40×50</small></button></div></label><span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="1"><i>매</i></span></label><span class="hint sm" style="margin:0;${bad?'color:#C53030;font-weight:700':''}">합계 ${tot}매${bad?` — ${TB.unit}매 단위가 아니에요`:` (${TB.unit}매 단위)`}</span></div>`})():L&&isSS(L)?(()=>{const T=ssTpl(L);return `<div class="szbar"><label>모양<div class="seg" role="group" aria-label="모양"><button data-sshape="sq" aria-pressed="${T.shape==='sq'}">사각형</button><button data-sshape="cf" aria-pressed="${T.shape==='cf'}">관형</button></div></label><span class="dv"></span><label>크기<div class="seg" role="group" aria-label="크기"><button data-ssize="R" aria-pressed="${T.size==='R'}" title="60×110mm">R</button><button data-ssize="L" aria-pressed="${T.size==='L'}" title="80×150mm">L</button></div></label><span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="1"><i>개</i></span></label></div>`})():L?`<div class="szbar"><label>크기<div class="seg" role="group" aria-label="크기 기준">${Object.entries(SZM).map(([k,t])=>`<button data-szm="${k}" aria-pressed="${(L.sizeMode||'sum')===k}" title="${k==='sum'?'가로+세로 합':k==='w'?'가로 길이':'세로 길이'}">${t}</button>`).join('')}</div><span class="bx"><input type="number" id="s_sum" step="0.1" value="${nfmt(sizeVal(L))}" min="1" max="900"><i>mm</i></span></label><label title="지금 크기의 몇 %로 바꿀지 넣으면 가로세로 비율 그대로 줄이거나 키워요 (여러 개 골랐으면 모두 같은 비율로)">비율<span class="bx"><input type="number" id="s_pct" value="100" min="10" max="400" step="5" style="width:64px"><i>%</i></span></label>${(()=>{const T=scaleTargets(L);if(T.length<2)return '';const R=T.includes(L)?L:scaleRef(T),rn=getImg(R.imageId).name;return `<button class="btn ghost sm" data-samescale title="지금 고른 그림(${esc(rn)}, 지금 ${esc(sizeLabel(R))})을 기준으로, 나머지 ${T.length-1}개를 원본 크기 비례 그대로 맞춰요. 기준 그림 크기를 먼저 정해 두세요." style="white-space:nowrap;padding:4px 8px">📐 같은 배율</button>`})()}${isRoom(L)?'':`<span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="1"><i>개</i></span></label>`}</div>${hwNeed(L)?`<div class="hwbar"><label class="hwq${L.hw?'':' need'}">부자재 <b class="req">필수</b>${hwSel(L,'s_hwb')}</label><span class="hint sm" style="margin:0">${L.hw?(L.hw==='none'?'아크릴만 보내 드려요':'고른 부자재를 달아서 보내 드려요'):'필요 없으면 "선택 안 함"을 골라 주세요'}</span></div>`:''}${sizeAskHTML(L)}`:''}<div class="chips" id="chips"${needSize(L)?' hidden':''}></div><div class="board" id="board"></div>
-  <div class="tb"><div class="seg" role="group" aria-label="보기">${L?`<button data-v="2d" aria-pressed="${S.view==='2d'}">2D</button>${isDT(L)?'':`<button data-v="3d" aria-pressed="${S.view==='3d'}" title="${isTB(L)?'완성된 모습을 돌려 보고, 스티커를 눌러 끌어 떼어 봐요':'완성된 모습을 돌려 보고, 500원 동전과 크기를 비교해요'}">${RP?'3D 조립':'3D 미리보기'}</button>`}<button data-v="all" aria-pressed="${S.view==='all'}">모아 보기</button>${isDio(L)?`<button data-v="dio" aria-pressed="${S.view==='dio'}">디오라마</button>`:''}`:''}${RP?`<button data-v="rarr" aria-pressed="${S.view==='rarr'}">스탠드 배치</button><button data-v="room" aria-pressed="${S.view==='room'}">${esc(RT(RP).nm)} 판</button>${L?'':`<button data-v="3d" aria-pressed="${S.view==='3d'}">3D 조립</button>`}`:''}</div>
- ${RP&&S.view==='3d'?`<span class="dv"></span><label><input type="checkbox" id="w3d" ${S.w3d?'checked':''}>화이트 강조</label><span class="dv"></span><label><input type="checkbox" id="d3d" ${S.d3d!==false?'checked':''}>문 열기</label><span class="dv"></span>${(()=>{const LL=getLink(S.selLink);return LL&&isND(LL)?`<label title="컵라면 뚜껑이나 책상 모서리에 걸린 모습으로 보여요"><input type="checkbox" id="v3desk" ${S.ndDesk!==false?'checked':''}>책상에 걸기</label><span class="dv"></span>`:''})()}<label class="tbsel">비교<select id="v3cmp">${[['coin','500원 동전'],['card','신용카드'],['none','없음']].map(([v,t])=>`<option value="${v}" ${cmpOf()===v?'selected':''}>${t}</option>`).join('')}</select></label><span class="dv"></span><span class="tbt">끌어서 돌려 보고, 휠로 확대해요</span>`:S.view==='room'?roomTB():S.view==='rarr'?`<span class="dv"></span><span class="tbt">홈(초록 칸)이나 스탠드를 끌어 자리를 옮겨요 · 눌러서 고르면 위의 크기 칸으로 크기를 바꿀 수 있어요</span>`:S.view==='all'?`<span class="dv"></span><span class="tbt">모서리 ◢ 를 끌면 비율 그대로 커지고 작아져요 · 점선 가이드는 위아래로 옮길 수 있어요</span>`:S.view==='2d'?`<span class="dv"></span><label><input type="checkbox" id="wht" ${S.white?'checked':''}>화이트</label>${L&&isSS(L)?'':`<span class="dv"></span><button class="btn sm ${S.cdraw?'pri':'ghost'}" id="cdraw" title="붓·점·사각형·원으로 칼선을 직접 더해요">${S.cdraw?(S.cdCav&&SHL(L)!==L?'공간 그리기 끝내기':'칼선 그리기 끝내기'):'칼선 그리기'}</button>`}${L&&rndOK(L)?`<button class="btn sm ${S.crnd?'pri':'ghost'}" data-crnd="1" title="뾰족한 칼선 모서리를 눌러 그 부분만 둥글게">${S.crnd?'모서리 둥글게 끝내기':'모서리 둥글게'}</button>`:''}`:`<span class="dv"></span><button class="btn sm ghost" id="v3front">앞면</button>${L&&isTB(L)?'<button class="btn sm ghost" id="v3peel0" title="떼어 낸 스티커를 다시 붙여요">↺ 다시 붙이기</button>':'<button class="btn sm ghost" id="v3back">뒷면</button>'}<span class="dv"></span>${(()=>{const LL=getLink(S.selLink);return LL&&isND(LL)?`<label title="컵라면 뚜껑이나 책상 모서리에 걸린 모습으로 보여요"><input type="checkbox" id="v3desk" ${S.ndDesk!==false?'checked':''}>책상에 걸기</label><span class="dv"></span>`:''})()}<label class="tbsel">비교<select id="v3cmp">${[['coin','500원 동전'],['card','신용카드'],['none','없음']].map(([v,t])=>`<option value="${v}" ${cmpOf()===v?'selected':''}>${t}</option>`).join('')}</select></label>`}</div></section>
- <aside class="pane r"><div class="pt ptr"><span class="ptl">속성</span>${L?`<b class="ptn" title="${esc(getImg(L.imageId).name)}">${esc(fname(getImg(L.imageId).name))}</b>`:RP?`<b class="ptn">${esc(RT(RP).nm)} 판 전체</b>`:''}</div><div class="scrollY" id="det">${S.staff?'':`<div class="autoinfo">${ic('ok')}<div><b>알아서 맞춰 뒀어요</b>칼선·받침대·화이트는 아카굿즈 기준에 맞게 자동으로 정했어요. <b>그대로 주문해도 돼요.</b> 바꾸고 싶을 때만 아래 항목을 열어 보세요.</div></div>`}${L?settingsHTML(L):RP?roomSetHTML(RP):''}</div>
- <div class="export">${S.staff?`<label class="field">파일 이름 앞에 붙일 말 (선택 · 캐릭터 이름 등)<input id="job" value="${esc(S.job)}" placeholder="예: 캐릭터 이름"></label>`:`<input id="job" type="hidden" value="${esc(S.job)}">`}<div class="hint" id="fnprev" style="margin:0"></div>
- <div class="ordsteps"><b>주문은 이 순서로 해 주세요</b>
-  <div class="os"><i>1</i>${ADM&&S.staff?`<button class="btn pri lg" id="xpdf">${ic('dl')}작업 파일(PDF) 저장</button>`:`<button class="btn pri lg" id="xord">${ic('dl')}주문 파일 저장</button>`}</div>
-  <div class="os"><i>2</i><button class="btn ssbtn lg" id="xss">${ic('cart')}스마트스토어에서 주문</button><button class="btn lg c24btn" id="xc24">${ic('cart')}자사몰에서 주문</button></div>
-  <div class="os"><i>3</i><a class="btn lg" id="xmail" href="mailto:akagoods@naver.com?subject=${encodeURIComponent('성함_연락처_주문번호')}&body=${encodeURIComponent('1번에서 저장한 '+(ADM&&S.staff?'PDF 파일':'주문 파일(.zip)')+'을 그대로 첨부해 주세요.\n\n성함:\n연락처:\n주문번호:\n요청사항:')}" target="_blank" rel="noopener">메일로 ${ADM&&S.staff?'PDF':'주문 파일'} 보내기</a></div>
-  <small>3번: 1번에서 저장한 ${ADM&&S.staff?'PDF를':'<b>주문 파일(.zip)</b>을 압축을 풀지 말고 그대로'} 첨부해 akagoods@naver.com 으로 보내 주세요. 메일 제목은 <b>성함_연락처_주문번호</b>예요(주문번호는 2번 주문을 마치면 나와요).</small></div>
- ${ADM&&S.staff?`<button class="btn pri" id="xai" title="레이어가 나뉜 일러스트 파일로 만들어 고른 폴더(예: 4. 작업파일)에 넣어요. 접수용 PC의 작업파일 도우미가 일러스트로 만들어요">일러스트(.ai)로 만들기</button><button class="btn" id="xzip">레이어별 PDF로 내보내기</button><button class="btn ghost" id="xord">주문 파일로 저장 (나중에 다시 열기)</button>`:''}</div></aside></div>`;
+ <section class="stage st4"><div class="sbar top"><div class="sti">${L?`<b title="${esc(getImg(L.imageId).name)}">${esc(dname(getImg(L.imageId).name))}</b><small>${esc(plabel(getProd(L.productId)))}</small>`:RP?`<b>${esc(RT(RP).nm)} 판 전체</b><small>${esc(plabel(RP))}</small>`:''}</div><span class="sp"></span><div class="seg vseg" role="group" aria-label="보기">${L?`<button data-v="2d" aria-pressed="${S.view==='2d'}">2D</button>${isDT(L)?'':`<button data-v="3d" aria-pressed="${S.view==='3d'}" title="${isTB(L)?'완성된 모습을 돌려 보고, 스티커를 눌러 끌어 떼어 봐요':'완성된 모습을 돌려 보고, 500원 동전과 크기를 비교해요'}">${RP?'3D 조립':'3D 미리보기'}</button>`}<button data-v="all" aria-pressed="${S.view==='all'}">모아 보기</button>${isDio(L)?`<button data-v="dio" aria-pressed="${S.view==='dio'}">디오라마</button>`:''}`:''}${RP?`<button data-v="rarr" aria-pressed="${S.view==='rarr'}">스탠드 배치</button><button data-v="room" aria-pressed="${S.view==='room'}">${esc(RT(RP).nm)} 판</button>${L?'':`<button data-v="3d" aria-pressed="${S.view==='3d'}">3D 조립</button>`}`:''}</div></div>${L&&needSize(L)?sizeAskHTML(L):''}<div class="chips" id="chips"${needSize(L)?' hidden':''}></div><div class="board" id="board"></div>
+  <div class="sbar bot">${RP&&S.view==='3d'?`<span class="dv"></span><label><input type="checkbox" id="w3d" ${S.w3d?'checked':''}>화이트 강조</label><span class="dv"></span><label><input type="checkbox" id="d3d" ${S.d3d!==false?'checked':''}>문 열기</label><span class="dv"></span>${(()=>{const LL=getLink(S.selLink);return LL&&isND(LL)?`<label title="컵라면 뚜껑이나 책상 모서리에 걸린 모습으로 보여요"><input type="checkbox" id="v3desk" ${S.ndDesk!==false?'checked':''}>책상에 걸기</label><span class="dv"></span>`:''})()}<label class="tbsel">비교<select id="v3cmp">${[['coin','500원 동전'],['card','신용카드'],['none','없음']].map(([v,t])=>`<option value="${v}" ${cmpOf()===v?'selected':''}>${t}</option>`).join('')}</select></label><span class="dv"></span><span class="tbt">끌어서 돌려 보고, 휠로 확대해요</span>`:S.view==='room'?roomTB():S.view==='rarr'?`<span class="dv"></span><span class="tbt">홈(초록 칸)이나 스탠드를 끌어 자리를 옮겨요 · 눌러서 고르면 위의 크기 칸으로 크기를 바꿀 수 있어요</span>`:S.view==='all'?`<span class="dv"></span><span class="tbt">모서리 ◢ 를 끌면 비율 그대로 커지고 작아져요 · 점선 가이드는 위아래로 옮길 수 있어요</span>`:S.view==='2d'?`<span class="dv"></span><label><input type="checkbox" id="wht" ${S.white?'checked':''}>화이트</label>${L&&isSS(L)?'':`<span class="dv"></span><button class="btn sm ${S.cdraw?'pri':'ghost'}" id="cdraw" title="붓·점·사각형·원으로 칼선을 직접 더해요">${S.cdraw?(S.cdCav&&SHL(L)!==L?'공간 그리기 끝내기':'칼선 그리기 끝내기'):'칼선 그리기'}</button>`}${L&&rndOK(L)?`<button class="btn sm ${S.crnd?'pri':'ghost'}" data-crnd="1" title="뾰족한 칼선 모서리를 눌러 그 부분만 둥글게">${S.crnd?'모서리 둥글게 끝내기':'모서리 둥글게'}</button>`:''}`:`<span class="dv"></span><button class="btn sm ghost" id="v3front">앞면</button>${L&&isTB(L)?'<button class="btn sm ghost" id="v3peel0" title="떼어 낸 스티커를 다시 붙여요">↺ 다시 붙이기</button>':'<button class="btn sm ghost" id="v3back">뒷면</button>'}<span class="dv"></span>${(()=>{const LL=getLink(S.selLink);return LL&&isND(LL)?`<label title="컵라면 뚜껑이나 책상 모서리에 걸린 모습으로 보여요"><input type="checkbox" id="v3desk" ${S.ndDesk!==false?'checked':''}>책상에 걸기</label><span class="dv"></span>`:''})()}<label class="tbsel">비교<select id="v3cmp">${[['coin','500원 동전'],['card','신용카드'],['none','없음']].map(([v,t])=>`<option value="${v}" ${cmpOf()===v?'selected':''}>${t}</option>`).join('')}</select></label>`}</div></section>
+ <aside class="pane r r4p"><div class="pt">제작 설정</div><div class="scrollY r4s" id="r4s">${S.staff?'':`<div class="autoinfo">${ic('ok')}<div><b>알아서 맞춰 뒀어요</b>칼선·받침대·화이트는 아카굿즈 기준에 맞게 자동으로 정했어요. <b>그대로 주문해도 돼요.</b> 바꾸고 싶을 때만 아래 항목을 열어 보세요.</div></div>`}${essHTML(L)}<div id="det">${L?settingsHTML(L):RP?roomSetHTML(RP):''}</div></div>
+ <div class="export ordgo"><p>${ic('check')}<span>설정을 다 봤으면 오른쪽 아래 <b>[주문 확인 →]</b>을 눌러요. 주문 파일 저장·주문 방법은 다음 화면에 있어요.</span></p></div></aside></div>`;
  if(S.view==='dio'&&!isDio(L))S.view='2d';
  if(S.view==='room')drawRoom();else if(S.view==='rarr')drawRarr();else if(S.view==='2d')draw2D();else if(S.view==='all')drawAll();else if(S.view==='dio')drawDio();else show3D();
  setTimeout(exportSummary,60);
 }
+/* 4단계 오른쪽 "기본 설정" (UI 개편 2차 12/31): 예전 작업판 위 크기·수량 막대와 부자재 칸을 오른쪽 맨 위로. 칸 id·data는 그대로(누르기·고치기 동작 같음) */
+function essHTML(L){if(!L)return '';const x=L&&isDT(L)?`<div class="szbar"><label>크기<div class="seg" role="group" aria-label="크기">${['S','M','L'].map(k=>`<button data-dtz="${k}" aria-pressed="${(L.dtf||'S')===k}" title="${DTF[k]}×${DTF[k]}mm">${k} <small>${DTF[k]}mm</small></button>`).join('')}</div></label><span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="${DTF.unit}" step="${DTF.unit}"><i>매</i></span></label><span class="hint sm" style="margin:0">${DTF.unit}매 단위로 만들어요</span></div>`:L&&isTB(L)?(()=>{const o=tbOptL(L),tot=tbTotal(getProd(L.productId)),bad=tot%TB.unit;return `<div class="szbar"><label>크기<div class="seg" role="group" aria-label="크기"><button data-tbz="sq" aria-pressed="${o.sz==='sq'}">정사각 <small>40×40</small></button><button data-tbz="re" aria-pressed="${o.sz==='re'}">직사각 <small>40×50</small></button></div></label><span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="1"><i>매</i></span></label><span class="hint sm" style="margin:0;${bad?'color:#C53030;font-weight:700':''}">합계 ${tot}매${bad?` — ${TB.unit}매 단위가 아니에요`:` (${TB.unit}매 단위)`}</span></div>`})():L&&isSS(L)?(()=>{const T=ssTpl(L);return `<div class="szbar"><label>모양<div class="seg" role="group" aria-label="모양"><button data-sshape="sq" aria-pressed="${T.shape==='sq'}">사각형</button><button data-sshape="cf" aria-pressed="${T.shape==='cf'}">관형</button></div></label><span class="dv"></span><label>크기<div class="seg" role="group" aria-label="크기"><button data-ssize="R" aria-pressed="${T.size==='R'}" title="60×110mm">R</button><button data-ssize="L" aria-pressed="${T.size==='L'}" title="80×150mm">L</button></div></label><span class="dv"></span><label>수량<span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="1"><i>개</i></span></label></div>`})():L?`<div class="szbar esz"><div class="ef"><span class="el">크기 기준</span><div class="seg" role="group" aria-label="크기 기준">${Object.entries(SZM).map(([k,t])=>`<button data-szm="${k}" aria-pressed="${(L.sizeMode||'sum')===k}" title="${k==='sum'?'가로+세로 합':k==='w'?'가로 길이':'세로 길이'}">${t}</button>`).join('')}</div></div>
+ <div class="ef2"><label class="ef"><span class="el">${{sum:'크기 (가로+세로 합)',w:'가로 길이',h:'세로 길이'}[L.sizeMode||'sum']}</span><span class="bx"><input type="number" id="s_sum" step="0.1" value="${nfmt(sizeVal(L))}" min="1" max="900"><i>mm</i></span></label><label class="ef" title="지금 크기의 몇 %로 바꿀지 넣으면 가로세로 비율 그대로 줄이거나 키워요 (여러 개 골랐으면 모두 같은 비율로)"><span class="el">비율</span><span class="bx"><input type="number" id="s_pct" value="100" min="10" max="400" step="5"><i>%</i></span></label></div>
+ <small class="eh">${(()=>{const {W,H}=dims(L);return `가로 ${f1(W)} × 세로 ${f1(H)} mm`})()}</small>${(()=>{const T=scaleTargets(L);if(T.length<2)return '';const R=T.includes(L)?L:scaleRef(T),rn=getImg(R.imageId).name;return `<button class="btn ghost sm esame" data-samescale title="지금 고른 그림(${esc(rn)}, 지금 ${esc(sizeLabel(R))})을 기준으로, 나머지 ${T.length-1}개를 원본 크기 비례 그대로 맞춰요. 기준 그림 크기를 먼저 정해 두세요.">📐 같은 배율로 맞추기</button>`})()}
+ ${isRoom(L)?'':`<label class="ef"><span class="el">수량</span><span class="bx"><input type="number" id="s_qty" value="${L.qty}" min="1"><i>개</i></span></label>`}</div>${hwNeed(L)?`<div class="hwbar"><label class="hwq${L.hw?'':' need'}"><span class="el">부자재 <b class="req">필수</b></span>${hwSel(L,'s_hwb')}</label><span class="hint sm">${L.hw?(L.hw==='none'?'아크릴만 보내 드려요':'고른 부자재를 달아서 보내 드려요'):'필요 없으면 "선택 안 함"을 골라 주세요'}</span></div>`:''}`:'';return x?`<section class="ess"><h3 class="essh">기본 설정</h3>${x}</section>`:''}
 /* 크기 고르기(플슈님 12/10): 크기는 고객만 정할 수 있는 값이라, 파일 이름에 크기가 없으면 말없이 100mm로 두지 않고 먼저 물어봄. 세로(키) 기준 — '가로+세로 합'보다 떠올리기 쉬움 */
 const needSize=L=>!!L&&L.sizeSet===false&&!isSS(L)&&!isDT(L)&&!isTB(L)&&!isRoom(L)&&!isDio(L);
 function sizeAskHTML(L){if(!needSize(L))return '';const img=getImg(L.imageId),[mw,mh]=maxMM(img),r=img.bb.w/img.bb.h;let sp=null;try{sp=ssItem(L).sp}catch(e){}
@@ -2920,7 +3492,7 @@ ${G.dio?(isRoom(L)?roomStandHTML(L,G):dioSetHTML(L,G)):`  <div class="sec">받�
   ${BI?`<label class="field" style="margin-top:8px">좌우 반전<select id="s_bm"><option value="a">자동 (${BI.auto?'반전':'반전 안 함'})</option><option value="1" ${L.backMirror===true?'selected':''}>반전</option><option value="0" ${L.backMirror===false?'selected':''}>반전 안 함</option></select></label><p class="hint">외곽 일치율 — 그대로 ${Math.round(BI.same*100)}% · 반전 ${Math.round(BI.flip*100)}%. 높은 쪽으로 맞춰 앞면과 같은 크기·같은 가운데에 넣어요.</p>`:`<p class="hint">앞면 그림을 반전 없이 그대로 겹쳐 인쇄해요(컬러2 → 화이트 → 컬러). 뒤에서 보면 좌우가 뒤집혀 보이고, 외곽은 앞면과 똑같이 맞아요.</p>`}</div>`;
  if(G.ss)o+=`<div class="sec">화이트 (그림 밑 흰색 인쇄)</div><div class="ib"><p class="hint" style="margin:0">화이트는 템플릿의 화이트 모양 그대로 <b>K100</b>으로 넣어요. 그림이 인쇄 영역을 다 채우지 않으면 그림이 있는 곳에만(그림보다 ${SET.inK}mm 안쪽) 들어가요.</p></div>`;
  else o+=`<div class="sec">화이트 (그림 밑 흰색 인쇄)</div><div class="ib"><label class="field">화이트 넣는 방식<select id="s_wm"><option value="">3단계(화이트) 설정대로 (지금: ${wImgOf(null,img,L.whiteHoles)?WNM.i:WNM.v})</option><option value="v" ${L.whiteMode==='v'?'selected':''}>${WNM.v} — 그림 모양대로 꽉 채워요</option><option value="i" ${L.whiteMode==='i'?'selected':''}>${WNM.i} — 옅은 곳은 화이트도 옅게</option></select></label><label class="field" style="margin-top:8px">그림 안쪽 작은 구멍<select id="s_wh">${[['small','작은 구멍만 메우기 (기본)'],['all','안쪽 구멍 모두 메우기'],['none','그대로 두기']].map(([v,t])=>`<option value="${v}" ${(L.whiteHoles||'small')===v?'selected':''}>${t}</option>`).join('')}</select></label><p class="hint">${(L.whiteHoles||'small')==='all'?'그림 안쪽의 빈틈을 모두 화이트로 덮어요. 일부러 뚫어 둔 곳(팔 사이 등)도 화이트가 들어가니 확인해 주세요.':(L.whiteHoles==='none'?'안쪽 빈틈을 그대로 둬요.':`${SET.whiteSpeck}mm²보다 작은 투명 점만 화이트로 덮어요. 그 밖에 메우고 싶은 곳은 3단계(화이트)의 붓으로 칠해 주세요.`)}${G.A.wfilled?` 지금 ${G.A.wfilled}곳을 메웠어요.`:''}</p><p class="hint">${G.whiteImg?`'${WNM.i}'로 만들어요. 연기·빛 번짐처럼 옅은 곳은 화이트도 그만큼 옅게 들어가 비치는 느낌이 살아요.${img.wg!=null&&+img.wg!==100?` 옅은 곳 화이트 진하기 <b>${img.wg}%</b> (3단계 화이트에서 바꿀 수 있어요).`:''}`:`'${WNM.v}'로 만들어요. 그림 모양대로 화이트를 꽉 채워 색이 선명해요.`}${L.whiteMode?'':' 3단계 화이트 확인에서 그림마다 고를 수 있어요.'}</p></div>`;
- o+=`<div class="sec">확인</div><div class="ib">${notes.length?notes.map(n=>`<div class="iss w">${ic('alert')}<div>${esc(n)}</div></div>`).join(''):`<div class="iss ok">${ic('ok')}<div><b>확인할 것 없음</b></div></div>`}${(G.infos||[]).length?`<p class="hint" style="margin:10px 0 2px;font-weight:600">자동으로 다듬은 곳 (따로 할 일 없어요)</p>${G.infos.map(n=>`<div class="iss ok">${ic('ok')}<div>${esc(n)}</div></div>`).join('')}`:''}</div>`;
+ o+=`<div class="sec">제작 검사</div><div class="ib">${notes.length?notes.map(n=>`<div class="iss w">${ic('alert')}<div>${esc(n)}</div></div>`).join(''):`<div class="iss ok">${ic('ok')}<div><b>확인할 것 없음</b></div></div>`}${(G.infos||[]).length?`<p class="hint" style="margin:10px 0 2px;font-weight:600">자동으로 다듬은 곳 (따로 할 일 없어요)</p>${G.infos.map(n=>`<div class="iss ok">${ic('ok')}<div>${esc(n)}</div></div>`).join('')}`:''}</div>`;
  if(S.staff)o+=`<div class="sec">레이어</div><div class="ib"><div class="lgd"><span><i class="sw" style="background:var(--cut)"></i>칼선 · Cut3</span>${G.nd?`<span><i class="sw" style="background:var(--slot)"></i>끼움 타공 · Cut1</span>`:G.stand?`<span><i class="sw" style="background:${P.joint?'#7FB23A':'var(--slot)'}"></i>받침대 홈 · ${P.joint?'Cut5 (접합)':'Cut1'}</span>`:'<span><i class="sw" style="background:#F08A00"></i>타공 · Cut9</span>'}<span><i class="sw" style="background:var(--wp)"></i>화이트</span><span><i class="sw" style="background:var(--t3)"></i>컬러${lsideOf(L,P)==='양면'?' · 컬러2':''}</span></div></div>`;
  o+=`<details class="lead-help"><summary><span class="q">?</span>칼선에 이상한 삐침이 있어요!</summary><div class="lh"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 60 C30 58 52 40 60 22 C64 34 80 44 110 40" fill="none" stroke="var(--cut)" stroke-width="3"/><path d="M60 22 L78 6" stroke="var(--cut)" stroke-width="3"/><path d="M96 20 L82 10" stroke="#E0262C" stroke-width="3"/><path d="M78 6 l9 2 -3 -8z" fill="#E0262C" transform="translate(4 3) rotate(10 84 6)"/></svg><p><b>오류가 아니에요!</b><br>레이저는 처음 빔을 쏘는 자리에 하얀 열 자국을 남겨요. 그 시작점을 제품 밖으로 빼서 완성도를 높이는 선이에요.</p><ul><li>키링: 타공 고리와 칼선이 만나는 곳</li><li>스탠드: 촉과 바닥이 만나는 곳</li><li>타공 구멍: 구멍 안쪽에서 시작</li></ul></div></details>`;
  if(S.staff)o+=`<details class="std"><summary>${ic('chev')}작업 기준값</summary><div class="ib"><p class="hint" style="margin-top:0">아카굿즈 작업 규칙 기준이에요. 바꾸면 모든 항목에 적용돼요 (mm).</p><div class="grid2">${Object.keys(SET).map(k=>`<label class="field">${SET_LABEL[k]}<input type="number" step="0.05" data-set="${k}" value="${SET[k]}"></label>`).join('')}</div></div></details>`;
@@ -3007,10 +3579,10 @@ view.addEventListener('click',e=>{if(S.step!==4)return;
  /* 내보내기·주문 단추는 고른 항목이 없어도(룸 판 전체만 고른 상태) 눌려야 함 */
  {const id0=e.target.closest('button')?.id;if(id0==='xpdf'||id0==='xzip'||id0==='xss'||id0==='xc24'||id0==='xord'||id0==='xai'){
    /* 저장·주문 전에: 크기를 아직 안 정한 항목, 화이트 확인이 안 된 그림이 있으면 먼저 그쪽으로 안내 */
-   const ns=S.links.find(needSize);if(ns){S.selLink=ns.id;toast('크기를 먼저 정해 주세요');render();return}
-   const nw=wTodo()[0];if(nw){if(S.selImg!==nw.id)S.zoom=1;S.selImg=nw.id;S.step=3;render();toast(`화이트 확인이 남은 그림이 있어요 — ${fname(nw.name)} (확인하고 [다음]을 눌러 주세요)`);return}
-   if(id0==='xss'||id0==='xc24'||id0==='xord'){const nh=S.links.find(hwUnset);if(nh){S.selLink=nh.id;if(S.view!=='2d'&&S.view!=='3d')S.view='2d';render();toast('부자재를 골라 주세요 — 필요 없으면 "선택 안 함"을 골라요');setTimeout(()=>{const q=document.getElementById('s_hwb');if(q){q.closest('.hwq')?.classList.add('shake');q.focus()}},60);return}}
-   if(id0==='xss'){openSS();return}if(id0==='xc24'){openSS('c24');return}if(id0==='xord'){orderSave();return}if(id0==='xai'){if(typeof exportAI==='function')exportAI();return}if(typeof exportPDF==='function')exportPDF(id0==='xzip');return}}
+   const ns=S.links.find(needSize);if(ns){S.ordv=false;S.selLink=ns.id;toast('크기를 먼저 정해 주세요');render();return}
+   const nw=wTodo()[0];if(nw){if(S.selImg!==nw.id)S.zoom=1;S.selImg=nw.id;S.step=3;render();toast(`화이트 확인이 남은 그림이 있어요 — ${fname(nw.name)} (확인하고 오른쪽 아래 단추를 눌러 주세요)`);return}
+   if(id0==='xss'||id0==='xc24'||id0==='xord'){const nh=S.links.find(hwUnset);if(nh){S.ordv=false;S.selLink=nh.id;if(S.view!=='2d'&&S.view!=='3d')S.view='2d';render();toast('부자재를 골라 주세요 — 필요 없으면 "선택 안 함"을 골라요');setTimeout(()=>{const q=document.getElementById('s_hwb');if(q){q.closest('.hwq')?.classList.add('shake');q.focus()}},60);return}}
+   if(id0==='xss'||id0==='xc24'){openSS(id0==='xc24'?'c24':undefined);S._oStore=true;if(S.ordv)render();return}if(id0==='xord'){orderSave();return}if(id0==='xai'){if(typeof exportAI==='function')exportAI();return}if(typeof exportPDF==='function')exportPDF(id0==='xzip');return}}
  const L=getLink(S.selLink);if(!L)return;const id=e.target.closest('button')?.id;
  if(id==='s_mkreset'){L.mk=null;refresh4();return}
   if(id==='s_hoff'||id==='s_hon'){L.noHole=id==='s_hoff';if(L.noHole){L.addHole=false;L.chainBelow=null}L.hole2=null;L._A=null;L._B=null;render();toast(L.noHole?'타공을 뺐어요 — 고리·부자재 없이 만들어요':'타공을 다시 넣었어요');return}
@@ -3221,9 +3793,10 @@ function accordify(d){if(!S.accOpen)S.accOpen={};
   const sum=summaryOf(key,b);if(sum&&!h.querySelector('.sp')){const sp=document.createElement('span');sp.className='sum';sp.textContent=sum;h.appendChild(sp)}
   h.insertAdjacentHTML('beforeend','<svg class="chv" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>');
   h.setAttribute('role','button');h.tabIndex=0;
-  const open=S.accOpen[key]!=null?S.accOpen[key]:(key==='확인'&&warn);w.classList.toggle('open',!!open);h.setAttribute('aria-expanded',!!open);
+  const open=S.accOpen[key]!=null?S.accOpen[key]:key==='제작 검사';w.dataset.k=key;w.classList.toggle('open',!!open);h.setAttribute('aria-expanded',!!open);
   const tg=e=>{if(e.target.closest('button,a,input,select,label')&&e.target.closest('.sec')!==e.target&&!e.target.closest('.chv'))return;w.classList.remove('noanim');const o=!w.classList.contains('open');w.classList.toggle('open',o);h.setAttribute('aria-expanded',o);S.accOpen[key]=o};
   h.addEventListener('click',tg);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg(e)}})});
+ {const ck=[...d.children].find(a=>a.classList.contains('acc')&&a.dataset.k==='제작 검사');if(ck&&d.firstElementChild!==ck)d.insertBefore(ck,d.firstElementChild)}
  requestAnimationFrame(()=>d.querySelectorAll('.acc.noanim').forEach(a=>a.classList.remove('noanim')))}
 function summaryOf(key,b){const sel=id=>{const e=b.querySelector('#'+id);return e&&e.selectedOptions&&e.selectedOptions[0]?e.selectedOptions[0].textContent.replace(/\s*\(.*\)$/,'').replace(/ — .*/,''):''};
  if(key==='칼선')return sel('s_mg')?'여백 '+sel('s_mg'):'';
@@ -3231,7 +3804,7 @@ function summaryOf(key,b){const sel=id=>{const e=b.querySelector('#'+id);return 
  if(key==='받침대'||key==='디오라마 받침대'){const pr=b.querySelector('[data-bp="1"],[data-dbp="1"]'),on=b.querySelector('[data-bp="1"][aria-pressed="true"],[data-dbp="1"][aria-pressed="true"]'),v=id=>{const e=b.querySelector('#'+id);return e?e.value:''},da=b.querySelector('#d_auto');
   return [sel('s_bshape')||sel('d_shape'),b.querySelector('#s_bfw')?`${v('s_bfw')}×${v('s_bfh')}`:sel('s_bsize'),da?(da.checked?'크기 자동':`${v('d_w')}×${v('d_h')}`):'',sel('s_bt'),sel('s_ndD'),pr?(on?'인쇄함':'인쇄 안 함'):''].filter(Boolean).join(' · ')}
  if(key==='키링 타공'){const c=b.querySelector('#s_shole');return c&&c.checked?'넣음':'없음'}
- if(key==='확인'){const n=b.querySelectorAll('.iss.w,.iss.e').length;return n?`${n}건`:'이상 없음'}
+ if(key==='제작 검사'){const n=b.querySelectorAll('.iss.w,.iss.e').length;return n?`${n}건`:'이상 없음'}
  return ''}
 async function skUpload(L,files,front){const n0=S.images.length,sel=S.selImg;await addFiles(front?[files[0]]:files);const sk=skOf(L),news=S.images.slice(n0);
  for(const im of news){im.forBase=true;if(front){if(isSS(L)){sk.frontSrc=im.id;sk.fdx=sk.fdy=0;L._A=null}else sk.front=im.id}else sk.parts.push({img:im.id,size:null})}S.selImg=sel;if(news.length)toast(front?'앞판 그림을 넣었어요':`파츠 ${news.length}개를 넣었어요`);refresh4();exportSummary()}
@@ -4878,9 +5451,9 @@ async function orderBlob(){const files=[],imgs=[];let n=0;
  const o={app:'easyaka',ver:1,made:new Date().toISOString(),uid,job:S.job||'',products:ordSer(S.products),links:ordSer(S.links),room:ordSer(S.room||{}),dio:ordSer(S.dio||{}),images:imgs};
  let txt='';try{txt=ordText()}catch(e){console.error(e)}
  return zip([{name:'이지아카주문.json',data:enc.encode(JSON.stringify(o))},{name:'주문내용.txt',data:enc.encode('﻿'+txt)},...files])}
-async function orderSave(){const board=$('#board'),busy=document.createElement('div');busy.className='busy';busy.textContent='주문 파일 만드는 중…';board&&board.parentNode.appendChild(busy);await new Promise(r=>setTimeout(r,30));
+async function orderSave(){const board=$('#board'),busy=document.createElement('div');busy.className='busy';busy.textContent='주문 파일 만드는 중…';(board?board.parentNode:document.body).appendChild(busy);await new Promise(r=>setTimeout(r,30));
  try{const blob=await orderBlob(),d=new Date(),p2=v=>String(v).padStart(2,'0'),first=S.images.find(i=>!i.forBase)||S.images[0];
-  await saveFile(`이지아카주문_${safe(S.job||(first?fname(first.name):'그림')).slice(0,30)}_${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.zip`,blob);
+  await saveFile(`이지아카주문_${safe(S.job||(first?fname(first.name):'그림')).slice(0,30)}_${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.zip`,blob);S._oSaved=true;if(S.step===4&&S.ordv)render();
   if(!(ADM&&S.staff))toast('주문 파일을 저장했어요. 2번 주문을 마친 뒤 이 파일을 메일에 첨부해 주세요')}
  catch(e){console.error(e);toast('주문 파일을 만들지 못했어요 — 화면을 새로 고친 뒤 다시 해 주세요')}busy.remove()}
 
@@ -4962,6 +5535,7 @@ window.__easyaka={setTW:v=>{FIT_TW=v},S,SET,addLink,skRegionMask,skPack,skPart,b
 
 /* 데스크탑 설치 */
 (async()=>{try{if(!window.claude||!window.claude.use)return;const d=await window.claude.use('desktop');if(d&&d.install&&await d.install.state()==='available'){const b=$('#install');b.style.display='inline-block';b.onclick=()=>d.install.request().catch(()=>{})}}catch(e){}})();
+entryFromUrl();
 render();
 }
 </script></body></html>
