@@ -1577,10 +1577,18 @@ function sgLenT(sg){const N=40,cum=[0];let pr=sg.a;for(let i=1;i<=N;i++){const q
 const sgDir=(sg,t)=>{const a=sgAt(sg,Math.max(0,t-0.01)),b=sgAt(sg,Math.min(1,t+0.01)),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l]};
 function cornerAt(path,pt){const S=pathSegs(path);for(let k=0;k<S.length;k++){const e=sgEnd(S[k]);if(Math.hypot(e[0]-pt[0],e[1]-pt[1])<0.06){const ti=sgDir(S[k],0.97),to=sgDir(S[(k+1)%S.length],0.03);let b=[to[0]-ti[0],to[1]-ti[1]];const l=Math.hypot(...b);b=l>1e-6?[b[0]/l,b[1]/l]:[-ti[1],ti[0]];return {k,bis:b,turn:Math.acos(Math.max(-1,Math.min(1,ti[0]*to[0]+ti[1]*to[1])))}}}return null}
 function filletPath(path,cs){let S=pathSegs(path);const list=cs.filter(c=>c.r>0.05).map(c=>({...c,ca:cornerAt(path,[c.x,c.y])})).filter(c=>c.ca).sort((a,b)=>b.ca.k-a.ca.k);
- for(const c of list){const n=S.length,k=c.ca.k,k2=(k+1)%n,s1=S[k],s2=S[k2],l1=sgLenT(s1),l2=sgLenT(s2),r=Math.min(c.r,l1.len*0.9,l2.len*0.9);if(r<0.05)continue;
-  const ta=l1.tAt(l1.len-r),tb=l2.tAt(r),A=sgSplit(s1,ta)[0],B=sgSplit(s2,tb)[1],pa=sgEnd(A),pb=B.a,da=sgDir(s1,ta),db=sgDir(s2,tb),ch=Math.hypot(pb[0]-pa[0],pb[1]-pa[1]),th=Math.acos(Math.max(-1,Math.min(1,da[0]*db[0]+da[1]*db[1]))),R=ch/(2*Math.sin(Math.max(th,1e-3)/2)),h=Math.min(ch,(4/3)*Math.tan(th/4)*R);
+ for(const c of list){const n=S.length,k=S.findIndex(sg=>{const e=sgEnd(sg);return Math.hypot(e[0]-c.x,e[1]-c.y)<0.06});if(k<0)continue;const k2=(k+1)%n,s1=S[k],s2=S[k2],l1=sgLenT(s1),l2=sgLenT(s2);
+  /* (12/31) 이음매 옆 조각이 짧으면, 매끄럽게 이어진 옆 조각까지 넘어가서 자름 — 짧은 조각 때문에 고른 만큼 안 둥글어지지 않게(꺾인 곳은 넘지 않음) */
+  const LN=i=>sgLenT(S[i]).len,sm=i=>{const a=sgDir(S[i],0.97),b=sgDir(S[(i+1)%n],0.03);return a[0]*b[0]+a[1]*b[1]>0.985},bk=[k],fw=[k2];let lb=l1.len,lf=l2.len;
+  while(lb*0.9<c.r&&bk.length+fw.length<n-1){const i=(bk[bk.length-1]-1+n)%n;if(fw.includes(i)||!sm(i))break;bk.push(i);lb+=LN(i)}
+  while(lf*0.9<c.r&&bk.length+fw.length<n-1){const i=(fw[fw.length-1]+1)%n;if(bk.includes(i)||!sm((i-1+n)%n))break;fw.push(i);lf+=LN(i)}
+  const r=Math.min(c.r,lb*0.9,lf*0.9);if(r<0.05)continue;
+  let rb=r,jb=0;while(jb<bk.length-1&&rb>LN(bk[jb])){rb-=LN(bk[jb]);jb++}let rf=r,jf=0;while(jf<fw.length-1&&rf>LN(fw[jf])){rf-=LN(fw[jf]);jf++}
+  const sA=S[bk[jb]],sB=S[fw[jf]],lA=jb?sgLenT(sA):l1,lB=jf?sgLenT(sB):l2;
+  const ta=lA.tAt(Math.max(0,lA.len-rb)),tb=lB.tAt(Math.min(lB.len,rf)),A=sgSplit(sA,ta)[0],B=sgSplit(sB,tb)[1],pa=sgEnd(A),pb=B.a,da=sgDir(sA,ta),db=sgDir(sB,tb),ch=Math.hypot(pb[0]-pa[0],pb[1]-pa[1]),th=Math.acos(Math.max(-1,Math.min(1,da[0]*db[0]+da[1]*db[1]))),R=ch/(2*Math.sin(Math.max(th,1e-3)/2)),h=Math.min(ch,(4/3)*Math.tan(th/4)*R);
   const F={a:pa,t:'C',p:[[pa[0]+da[0]*h,pa[1]+da[1]*h],[pb[0]-db[0]*h,pb[1]-db[1]*h],pb]};
-  if(k2===0){S[k]=A;S[0]=B;S.push(F)}else S.splice(k,2,A,F,B)}
+  if(!jb&&!jf){if(k2===0){S[k]=A;S[0]=B;S.push(F)}else S.splice(k,2,A,F,B)}
+  else{const out=[B];for(let i=(fw[jf]+1)%n;i!==bk[jb];i=(i+1)%n)out.push(S[i]);out.push(A,F);S=out}}
  if(S[S.length-1]&&Math.hypot(sgEnd(S[S.length-1])[0]-S[0].a[0],sgEnd(S[S.length-1])[1]-S[0].a[1])>1e-6)S.push({a:sgEnd(S[S.length-1]),t:'L',p:[S[0].a]});
  return {start:S[0].a,segs:S.map(g=>[g.t,...g.p])}}
 /* ───── 칼선 모서리 둥글게 (12/23 플슈님) ─────
@@ -1663,6 +1671,42 @@ function mergeRings(r,R,err){const n=r.length,TAU=2*Math.PI,which=r.map(q=>{for(
   const aA=Math.atan2(Ap[1]-hy,Ap[0]-hx),aB=Math.atan2(Bn[1]-hy,Bn[0]-hx),d1=((aB-aA)%TAU+TAU)%TAU,d2=d1-TAU,mid=d=>[hx+Rr*Math.cos(aA+d/2),hy+Rr*Math.sin(aA+d/2)];
   const in1=inPoly(mid(d1),r),in2=inPoly(mid(d2),r),d=in1===in2?(Math.abs(d1)>Math.abs(d2)?d1:d2):(in1?d2:d1);segs.push(...arcSegs(hx,hy,Rr,aA,aA+d))}
  return {path:{start,segs},merged,joints}}
+/* (12/31 플슈님) 타공 고리 합치기 — 원래 칼선(타공을 뺐을 때와 같은 선)은 그대로 두고, 고리 원 안으로 들어간 부분만 잘라 낸 뒤 고리 원호로 이어 붙임.
+   예전에는 합칠 때 바깥 칼선을 처음부터 다시 그렸는데, 키링 칼선 단순화가 0.3mm(12/18)라 곧은 변도 최대 0.3mm까지 출렁였음.
+   이음매 옆 조각이 6mm보다 짧으면 옆 조각과 하나로 다시 맞춤(0.02mm 안일 때만) — 이음 모서리 둥글기가 짧은 조각 때문에 덜 둥글어지지 않게.
+   합칠 수 없으면(고리 하나가 칼선을 여러 번 넘나듦, 고리끼리 겹침 등) null → 예전 방식(mergeRings) */
+function spliceRings(P,r,R){if(!P||!P.segs||!P.segs.length||!R.length)return null;const TAU=2*Math.PI,S=[];let cur=P.start;
+ for(const g of P.segs){const e=g[g.length-1];S.push(g[0]==='L'?[cur,e]:[cur,g[1],g[2],e]);cur=e}
+ if(Math.hypot(cur[0]-P.start[0],cur[1]-P.start[1])>1e-6)S.push([cur,P.start]);
+ const N=S.length,at=(s,t)=>{if(s.length===2)return [s[0][0]+(s[1][0]-s[0][0])*t,s[0][1]+(s[1][1]-s[0][1])*t];const u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t;return [a*s[0][0]+b*s[1][0]+c*s[2][0]+d*s[3][0],a*s[0][1]+b*s[1][1]+c*s[2][1]+d*s[3][1]]},
+  plen=s=>{let L=0;for(let j=1;j<s.length;j++)L+=Math.hypot(s[j][0]-s[j-1][0],s[j][1]-s[j-1][1]);return L},
+  which=q=>{for(let k=0;k<R.length;k++)if(Math.hypot(q[0]-R[k].x,q[1]-R[k].y)<R[k].R)return k;return -1},ev=[];
+ for(let i=0;i<N;i++){const s=S[i],n=Math.max(24,Math.ceil(plen(s)/0.05));let t0=0,w0=which(at(s,0));
+  for(let j=1;j<=n;j++){const t1=j/n,w1=which(at(s,t1));
+   if(w1!==w0){if(w0>=0&&w1>=0)return null;let a=t0,b=t1;for(let it=0;it<44;it++){const m=(a+b)/2;if(which(at(s,m))===w0)a=m;else b=m}ev.push({i,t:(a+b)/2,k:w0>=0?w0:w1,enter:w1>=0})}
+   t0=t1;w0=w1}}
+ const merged=R.map((g,k)=>ev.some(e=>e.k===k)||inPoly([g.x,g.y],r));
+ if(!ev.length)return which(P.start)>=0?null:{path:P,merged,joints:[]};
+ const m=ev.length,e0=ev.findIndex(e=>!e.enter);if(m%2||e0<0)return null;
+ for(let k=0;k<R.length;k++){const c=ev.filter(e=>e.k===k).length;if(c&&c!==2)return null}
+ for(let j=0;j<m;j++){const a=ev[(e0+j)%m],b=ev[(e0+j+1)%m];if(j%2?(!a.enter||b.enter||a.k!==b.k):(a.enter||!b.enter))return null}
+ const split=(s,t)=>{if(s.length===2){const p=at(s,t);return [[s[0],p],[p,s[1]]]}const l=(p,q)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],a=l(s[0],s[1]),b=l(s[1],s[2]),c=l(s[2],s[3]),d=l(a,b),e=l(b,c),f=l(d,e);return [[s[0],a,d,f],[f,e,c,s[3]]]},
+  sub=(s,t0,t1)=>{let q=s;if(t1<1)q=split(q,t1)[0];if(t0>0)q=split(q,t1>0?t0/t1:0)[1];return q},
+  dir=(s,end)=>{const p=end?s[s.length-1]:s[0];for(const q of (end?s.slice(0,-1).reverse():s.slice(1))){const v=[q[0]-p[0],q[1]-p[1]],l=Math.hypot(v[0],v[1]);if(l>1e-9)return [v[0]/l,v[1]/l]}return null},
+  join=(a,b)=>{const t1=dir(a,false),t2=dir(b,true);if(!t1||!t2)return null;const d=[];for(let i=0;i<=24;i++)d.push(at(a,i/24));for(let i=1;i<=24;i++)d.push(at(b,i/24));const out=[];fitCubic(d,0,d.length-1,t1,t2,0.02,out);return out.length===1?out[0]:null};
+ const segs=[],joints=[];let start=null;
+ for(let j=0;j<m;j+=2){const a=ev[(e0+j)%m],b=ev[(e0+j+1)%m],c=ev[(e0+j+2)%m],pa=at(S[a.i],a.t),pb=at(S[b.i],b.t);
+  /* 고리에서 나온 곳(pa) → 다음 고리로 들어가는 곳(pb): 원래 칼선 그대로 */
+  let run=[];if(b.i===a.i&&b.t>a.t)run.push(sub(S[a.i],a.t,b.t));else{run.push(sub(S[a.i],a.t,1));for(let i=(a.i+1)%N;i!==b.i;i=(i+1)%N)run.push(S[i]);run.push(sub(S[b.i],0,b.t))}
+  run=run.filter(q=>plen(q)>1e-4);
+  for(let g=0;g<3&&run.length>1&&plen(run[0])<6;g++){const q=join(run[0],run[1]);if(!q)break;run.splice(0,2,q)}
+  for(let g=0;g<3&&run.length>1&&plen(run[run.length-1])<6;g++){const q=join(run[run.length-2],run[run.length-1]);if(!q)break;run.splice(run.length-2,2,q)}
+  if(!run.length)return null;
+  if(!start)start=pa;joints.push(pa,pb);for(const q of run)segs.push(q.length===2?['L',q[1]]:['C',q[1],q[2],q[3]]);
+  /* pb → 같은 고리에서 다시 나오는 곳(pc): 고리 원호(칼선 바깥으로 도는 쪽) */
+  const g=R[b.k],pc=at(S[c.i],c.t),aA=Math.atan2(pb[1]-g.y,pb[0]-g.x),aB=Math.atan2(pc[1]-g.y,pc[0]-g.x),d1=((aB-aA)%TAU+TAU)%TAU,d2=d1-TAU,mid=d=>[g.x+g.R*Math.cos(aA+d/2),g.y+g.R*Math.sin(aA+d/2)];
+  const in1=inPoly(mid(d1),r),in2=inPoly(mid(d2),r),d=in1===in2?(Math.abs(d1)>Math.abs(d2)?d1:d2):(in1?d2:d1);segs.push(...arcSegs(g.x,g.y,g.R,aA,aA+d))}
+ return {path:{start,segs},merged,joints}}
 function geomB(L){
  const A=geomA(L),stand=A.stand;
  const nh=stand||isCB(L)||isND(L)||isSS(L)||isDT(L)||isTB(L)||noHole(L);if(!nh&&!L.hole)L.hole=defaultHole(A);
@@ -1717,7 +1761,7 @@ function geomB(L){
   if(!rolyR){const yb=Math.max(...raw[0].map(q=>q[1]));raw[0]=raw[0].map(q=>q[1]>yb-c*1.5?[q[0],yb]:q)}else ssTip=null;raw=raw.map((l,i)=>i===0&&!rolyR?l:smoothLoop(l,true,A))} /* 오뚝이는 바닥까지 둥글어서 바깥 칼선도 매끄럽게 */
  const B={key,tabHint,ssTip,ssF,ringMerged:false,ring2Merged:false,loops:raw.map(l=>({p:rdp(l,0.05),cn:null,path:rectPath||fitClosed(l,err)}))};
  {const rings=[];if(!nh&&L.merge&&raw.length){if(!A.inHole)rings.push({x:L.hole.x,y:L.hole.y,R:h1R(L),k:1});if(has2(L)&&L.hole2&&!A.inHole2)rings.push({x:L.hole2.x,y:L.hole2.y,R:h2R(L),k:2})}
- if(rings.length){let mr=mergeRings(raw[0],rings,err);
+ if(rings.length){let mr=spliceRings(B.loops[0].path,raw[0],rings)||mergeRings(raw[0],rings,err);
   if(!mr){const m=A.cut.slice();for(const g of rings){const R=g.R,hx=g.x,hy=g.y;for(let y=Math.max(0,Math.floor((hy-R)/c+ox-1));y<=Math.min(gh-1,Math.ceil((hy+R)/c+ox+1));y++)for(let x=Math.max(0,Math.floor((hx-R)/c+ox-1));x<=Math.min(gw-1,Math.ceil((hx+R)/c+ox+1));x++)if(Math.hypot(mm(x)-hx,mm(y)-hy)<=R)m[y*gw+x]=1}
    const r2=contours(fillHoles(m,gw,gh),gw,gh).map(toMM).filter(l=>Math.abs(area(l))>0.5).sort((a,b)=>Math.abs(area(b))-Math.abs(area(a)));
    B.loops=r2.map(l=>({p:rdp(l,err),cn:null,path:fitClosed(l,err)}));for(const g of rings){if(g.k===1)B.ringMerged=true;else B.ring2Merged=true}}
