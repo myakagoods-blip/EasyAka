@@ -1096,6 +1096,12 @@ body>.busy{position:fixed;z-index:60}
  .st3 .sbar.top>.ghtg,.st3 .sbar.top>.seg{flex:none}
  .st3 .sbar.top>.sp{flex:0 0 0}
 }
+
+/* 단축키 글자 (v3.16): 비교 보기 [원본 그림] 단추 아래에 작게 Ctrl+Q — 막대 높이는 그대로(단추 아래 빈 자리에). 두 줄로 접히는 화면에서는 아래 자리를 띄움, 휴대폰·터치 화면에서는 숨김 */
+.ghtg.kc{position:relative}
+.ghtg .kcap{position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);font-size:10.5px;line-height:12px;font-weight:600;color:var(--t3);letter-spacing:.1px;white-space:nowrap;pointer-events:none}
+@media(max-width:1199px){.st3 .sbar.top .ghtg.kc{margin-bottom:12px}}
+@media(max-width:860px),(pointer:coarse){.ghtg .kcap{display:none}.st3 .sbar.top .ghtg.kc{margin-bottom:0}}
 </style>
 </head>
 <body>
@@ -2965,11 +2971,11 @@ function r2(){
   <div class="scrollY"><div class="list">${LW.map(i=>imgItem(i,i.id===S.selImg)).join('')||(W.length?'<p class="hint" style="margin:10px 12px">화이트 확인이 남은 도안이 없어요</p>':'<p class="hint" style="margin:10px 12px">연결한 도안이 없어요. 2단계에서 도안을 상품에 연결해 주세요.</p>')}${F.length&&flt==='all'?`<div class="grp">연결 안 한 도안 ${F.length} · 화이트 확인 안 해도 돼요</div><div class="used3">${F.map(i=>imgItem(i,i.id===S.selImg,false,true)).join('')}</div>`:''}</div></div></aside>`;
  const pl=img?[...new Set(S.links.filter(l=>l.imageId===img.id||l.backId===img.id||l.srcId===img.id).map(l=>getProd(l.productId)).filter(Boolean).map(plabel))]:[];
  const stage=img?`<section class="stage st3${S.mode==='left'?' wdark':''}"><div class="sbar top"><div class="sti"><b title="${esc(img.name)}">${esc(dname(img.name))}</b><small>${pl.length?esc(pl.join(' · ')):free?'연결 안 한 도안 · 화이트 확인 안 해도 돼요':'상품 안에 함께 들어가는 도안'}</small></div><span class="sp"></span>
-  ${S.mode==='left'||S.mode==='cmp'?`<button class="ghtg" data-ghtg aria-pressed="${!S.ghostOff}" title="${S.mode==='cmp'?'화이트 미리보기 밑에 깔린 원본 그림을 켜고 꺼요':'흰 부분 밑에 비치는 원본 그림을 켜고 꺼요'}">${ic('eye')}원본 그림 ${S.ghostOff?'끔':'켬'}</button><button class="ghtg" data-semired aria-pressed="${!!S.semiRed}" title="반투명한 곳(덜 지워진 곳)을 빨갛게 표시해요">반투명 빨간 표시 ${S.semiRed?'켬':'끔'}</button><button class="ghtg" data-holered aria-pressed="${!S.holeRedOff}" title="화이트가 비어 있는 곳을 빨갛게 칠해 보여요. 끄면 밑의 그림이 보여요">빈 곳 빨간 표시 ${S.holeRedOff?'끔':'켬'}</button>`:''}
+  ${S.mode==='left'||S.mode==='cmp'?`<button class="ghtg${S.mode==='cmp'?' kc':''}" data-ghtg aria-pressed="${!S.ghostOff}"${S.mode==='cmp'?' aria-keyshortcuts="Control+Q"':''} title="${S.mode==='cmp'?`화이트 미리보기 밑에 깔린 원본 그림을 켜고 꺼요 (${qKey()})`:'흰 부분 밑에 비치는 원본 그림을 켜고 꺼요'}">${ic('eye')}원본 그림 ${S.ghostOff?'끔':'켬'}${S.mode==='cmp'?`<small class="kcap" aria-hidden="true">${qKey()}</small>`:''}</button><button class="ghtg" data-semired aria-pressed="${!!S.semiRed}" title="반투명한 곳(덜 지워진 곳)을 빨갛게 표시해요">반투명 빨간 표시 ${S.semiRed?'켬':'끔'}</button><button class="ghtg" data-holered aria-pressed="${!S.holeRedOff}" title="화이트가 비어 있는 곳을 빨갛게 칠해 보여요. 끄면 밑의 그림이 보여요">빈 곳 빨간 표시 ${S.holeRedOff?'끔':'켬'}</button>`:''}
   <div class="seg vseg" role="group" aria-label="보기"><button data-mode="cmp" aria-pressed="${S.mode==='cmp'}" title="원본과 화이트를 나란히 봐요 — 화이트 쪽은 어두운 바탕이라 옅은(반투명) 화이트가 회색으로 보여요">원본 · 화이트 비교</button><button data-mode="transp" aria-pressed="${S.mode==='transp'}" aria-keyshortcuts="Control+Q" title="원본 보기 · ${qKey()}를 누를 때마다 화이트 보기와 번갈아 바뀌어요">원본</button><button data-mode="left" aria-pressed="${S.mode==='left'}" aria-keyshortcuts="Control+Q" title="화이트 보기 · ${qKey()}를 누를 때마다 원본과 번갈아 바뀌어요">화이트 보기</button></div></div>
   <div class="board" id="board"></div>
   <div class="sbar bot"><span class="sbl">화이트 채우기</span><div class="seg" role="group" aria-label="채우기 도구"><button data-tool="none" aria-pressed="${S.tool==='none'}">보기</button><button data-tool="brush" aria-pressed="${S.tool==='brush'}" title="드래그해서 칠하기">붓</button><button data-tool="bucket" aria-pressed="${S.tool==='bucket'}" title="빈틈을 눌러 채우기 · 드래그해서 상자 안의 빈 곳을 한 번에 채우기">통</button><button data-tool="erase" aria-pressed="${S.tool==='erase'}" title="칠한 곳 지우기">지우개</button></div>
-  ${S.tool==='brush'||S.tool==='erase'?`<div class="seg" role="group" aria-label="붓 크기">${[['S','작게'],['M','보통'],['L','크게']].map(([k,t])=>`<button data-bs="${k}" aria-pressed="${S.bsize===k}">${t}</button>`).join('')}</div>`:''}
+  ${S.tool==='brush'||S.tool==='erase'?`<div class="seg" role="group" aria-label="붓 크기">${[['S','작게'],['M','보통'],['L','크게']].map(([k,t])=>`<button data-bs="${k}" aria-pressed="${S.bsize===k}" title="붓 크기 ${t} · [ 키로 작게, ] 키로 크게">${t}</button>`).join('')}</div>`:''}
   <button class="ib-btn" id="pundo2" title="채우기 되돌리기 (Ctrl+Z)" aria-label="채우기 되돌리기" ${img.pundo&&img.pundo.length?'':'disabled'}>${ic('undo')}</button><span class="sp"></span>
   <button class="ib-btn" data-z="-" aria-label="축소">${ic('minus')}</button><span class="zv tn">${Math.round(S.zoom*100)}%</span><button class="ib-btn" data-z="+" aria-label="확대">${ic('plus')}</button><button class="btn sm zfit" data-z="0" aria-label="화면에 맞춤">${ic('fit')}화면 맞춤</button></div></section>`
   :`<section class="stage st3"><div class="drop"><div><strong>화이트를 확인할 도안이 없어요</strong>2단계(도안 올리기 · 연결)에서 도안을 올리고 상품에 연결해 주세요</div></div></section>`;
@@ -3030,7 +3036,7 @@ function drawHoleThumbs(img){const v=img.view;if(!v)return;document.querySelecto
 function whiteCardHTML(img){const v=buildViews(img),hs=v.holes,left=holesLeft(img),semi=img.st.inSemi>0.005,need=hs.length>0||semi,MAXT=24;
  return `<div class="tcard wcard${need&&!img.wok?' need':''}"><div class="tt">${ic('brush')}화이트 확인${need?(img.wok?'<span class="wbadge ok">확인함</span>':'<span class="wbadge">꼭 확인</span>'):''}</div>
  <p class="hint" style="margin-top:0">투명한 아크릴에는 그림 밑에 <b>흰색(화이트)</b>을 한 겹 깔아야 색이 또렷해요. 화이트가 없는 곳은 <b>뒤가 비쳐 보여요.</b></p>
- <p class="hint sm qkey" style="margin:-4px 0 8px">⌨ <b>${qKey()}</b>를 누를 때마다 <b>원본 ↔ 화이트 보기</b>가 바뀌어요.</p>
+ <p class="hint sm qkey" style="margin:-4px 0 8px">⌨ <b>${qKey()}</b>를 누를 때마다 ${S.mode==='cmp'?'화이트 미리보기의 <b>원본 그림</b>이 꺼졌다 켜져요':'<b>원본 ↔ 화이트 보기</b>가 바뀌어요'}. 붓 크기는 <b>[</b> <b>]</b> 키로 줄이고 키워요.</p>
  ${!need?`<div class="iss ok" style="margin:0">${ic('ok')}<div><b>화이트가 그림 전체에 꽉 들어가요</b>따로 확인할 곳이 없어요.</div></div>`:''}
  ${hs.length?`<div class="iss ${left?'w':'ok'}" style="margin:0 0 8px">${ic(left?'alert':'ok')}<div><b>${left?`그림 안쪽에 뚫린 곳 ${left}군데`:'뚫린 곳을 모두 채웠어요'}</b>${left?`<span style="color:#E0262C;font-weight:600">빨간</span> 곳에는 화이트가 들어가지 않아 뒤가 비쳐요. 아래 그림을 하나씩 눌러 채울지, 그대로 비워 둘지 골라 주세요.`:'채운 곳을 다시 누르면 비울 수 있어요.'}</div></div>
   <div class="hgrid">${hs.slice(0,MAXT).map((q,i)=>{const f=holeFilled(img,q);return `<button class="hth" data-hole="${i}" aria-pressed="${f}" title="${f?'눌러서 다시 비우기':'눌러서 화이트로 채우기'}"><canvas data-hc="${i}" width="112" height="112"></canvas><span>${f?'채움':'비어 있음'}</span></button>`}).join('')}</div>${hs.length>MAXT?`<p class="hint sm">작은 곳 ${hs.length-MAXT}군데는 "화이트 보기" 화면에서 확인해 주세요.</p>`:''}
@@ -3235,13 +3241,30 @@ async function custToSian(only){const h=S.custH;if(!h)return;SI.dirH=null;SI.mis
  S.admTab='sian';location.hash='#admin';await new Promise(r=>setTimeout(r,400));try{siStatus('고객 폴더 읽는 중…');await siAddFolder(await siWalkH(h),{h,only:only&&only.files&&only.files.length?only:null});if(only&&only.files&&only.files.length&&SI.items.length)toast(`방금 저장한 작업파일로 시안을 만들어요 — 폴더의 다른 파일·이전 파일은 넣지 않았어요`)}catch(e){console.error(e);toast('시안 만들기에서 고객 폴더를 읽지 못했어요. [고객 폴더 고르기]로 다시 골라 주세요')}}
 function wsReset(){S.links=[];S.products=[];S.images=[];S.selImg=null;S.selLink=null;S.custH=null;S.custOrder=null;S.custName='';S.ordMode=null;S.job='';S.step=1;S.cdraw=false;try{U4.st=[];U4.last=null}catch(e){}render();scrollTo({top:0});toast('초기화했어요. 주문을 가져오거나 [주문 없음]을 눌러 시작해요')}
 /* 원본 ↔ 화이트 보기 번갈아 보기 (12/28 플슈님): 3단계(화이트)에서 Ctrl+Q를 누를 때마다 바뀜(12/28 단계 순서 바꾸기 전에는 2단계).
+   (12/31 플슈님 영상) [원본 · 화이트 비교]에서는 Ctrl+Q = 화이트 미리보기의 원본 그림 켬/끔([원본 그림] 단추와 같음) — 비교 보기는 그대로.
    한글 입력 상태(ㅂ)에서도 되게 키 자리(KeyQ)로 봄. 누르고 있어도 한 번만 바뀜. 확대·스크롤 자리는 render가 그대로 둠.
    맥은 control+Q — ⌘Q는 브라우저가 꺼지는 키라 쓰지 않음(안내 글자도 맥이면 control+Q) */
 function qKey(){return /Mac|iPhone|iPad|iPod/i.test(navigator.platform||navigator.userAgent||'')?'control+Q':'Ctrl+Q'}
 window.addEventListener('keydown',e=>{if(S.step!==3||!e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;const k=(e.key||'').toLowerCase();if(!(e.code==='KeyQ'||k==='q'||k==='ㅂ'))return;
  if(ADM&&location.hash==='#admin')return;e.preventDefault();if(e.repeat)return;const img=getImg(S.selImg);if(!img)return;
  const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))ae.blur()/* 적던 숫자는 먼저 반영 */;
+ if(S.mode==='cmp'){S.ghostOff=!S.ghostOff;render();bcurShow();return}
  S.mode=S.mode==='left'?'transp':'left';render()});
+/* 붓 크기 단축키 (12/31 플슈님): [ = 한 단계 작게, ] = 한 단계 크게 (작게·보통·크게 — 포토샵과 같은 키).
+   3단계 화이트 붓·지우개, 4단계 칼선 직접 그리기(붓·점 찍기·지우개)의 굵기. 글 적는 칸에 있을 때·칠하는 중에는 그대로.
+   한글 입력 상태에서도 되게 키 자리(BracketLeft/Right)로도 봄. 바꾼 뒤 붓 동그라미는 마우스 자리에 바로 다시 보임 */
+const BKPOS={x:-1,y:-1,down:false};
+window.addEventListener('pointermove',e=>{BKPOS.x=e.clientX;BKPOS.y=e.clientY},{capture:true,passive:true});
+window.addEventListener('pointerdown',e=>{BKPOS.x=e.clientX;BKPOS.y=e.clientY;BKPOS.down=true},{capture:true,passive:true});
+for(const t of ['pointerup','pointercancel'])window.addEventListener(t,()=>{BKPOS.down=false},{capture:true,passive:true});
+window.addEventListener('blur',()=>{BKPOS.down=false});
+function bcurShow(){const fr=$('#board .frame'),cur=fr&&fr.querySelector('.bcur');if(!cur||BKPOS.x<0)return;const el=document.elementFromPoint(BKPOS.x,BKPOS.y);if(!el||!fr.contains(el))return;const r=fr.getBoundingClientRect();cur.style.display='block';cur.style.left=(BKPOS.x-r.left)+'px';cur.style.top=(BKPOS.y-r.top)+'px'}
+window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const dn=e.code==='BracketLeft'||e.key==='[',up=e.code==='BracketRight'||e.key===']';if(!dn&&!up)return;
+ const tg=e.target;if(tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable))return;
+ const ORD=['S','M','L'],nxt=c=>{const i=ORD.indexOf(c),j=(i<0?1:i)+(up?1:-1);return j<0||j>2?null:ORD[j]};
+ if(S.step===3&&(S.tool==='brush'||S.tool==='erase')&&getImg(S.selImg)){e.preventDefault();if(BKPOS.down)return;const n=nxt(S.bsize);if(!n){if(!e.repeat)toast(up?'가장 큰 붓이에요':'가장 작은 붓이에요');return}S.bsize=n;render();bcurShow();return}
+ if(S.step===4&&S.cdraw&&S.view==='2d'&&(S.ct==='brush'||S.ct==='pen'||S.ct==='erase')&&getLink(S.selLink)){e.preventDefault();if(BKPOS.down)return;const n=nxt(S.cw);if(!n){if(!e.repeat)toast(up?'가장 굵은 굵기예요':'가장 가는 굵기예요');return}S.cw=n;draw2D();return}
+});
 /* 입자 고르기 (12/28): Delete(또는 Backspace) = 고른 입자 지우기, Esc = 고르기 풀기 — 글 적는 칸에 있을 때는 그대로 */
 window.addEventListener('keydown',e=>{if(S.step!==3||e.ctrlKey||e.metaKey||e.altKey||!(e.key==='Delete'||e.key==='Backspace'||e.key==='Escape'))return;const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable))return;
  const img=S.selImg&&getImg(S.selImg),P=img&&img.parts;if(!P||!P.sel||!P.sel.size)return;e.preventDefault();if(e.key==='Escape'){P.sel.clear();partRefresh(img)}else{removeParticles(img,P.sel);render()}});
@@ -3751,7 +3774,7 @@ function shapeSVG(o,i,on){const c=`csh${o.t==='line'?' line':''}${o.sub?' er':''
 const CT_TIP={sel:'칼선을 눌러 고르고 끌어서 옮겨요. Delete로 지워요.',brush:'끌어서 칠하듯 그어요. 삐뚤어도 규칙대로 매끄럽게 다듬어요.',pen:'점을 콕콕 찍고, 첫 점을 다시 누르거나 Enter·더블클릭으로 마쳐요.',rect:'끌어서 그려요. Shift를 누르면 정사각형.',ell:'끌어서 그려요. Shift를 누르면 정원.',erase:'끌어서 그은 자리를 흔들리는 공간에서 빼요. 지운 획(빨간색)도 "선택·이동"으로 골라 옮기거나 지울 수 있어요.'};
 function cdbarHTML(L){const has=S.csel!=null&&(SHL(L).shapes||[])[S.csel],n=(SHL(L).shapes||[]).length,dis=has?'':'disabled',cav=S.cdCav&&SHL(L)!==L;if(S.ct==='erase'&&!cav)S.ct='brush';
  return `<div class="cdbar" id="cdbar">${S.cdCav&&SHL(L)!==L?'<div class="lb" style="color:#7A3FD0;font-weight:700">흔들리는 공간 그리기</div>':''}<div class="lb">도구</div><div class="seg" role="group" aria-label="칼선 그리기 도구">${Object.entries(CT_NM).concat(cav?[['erase','지우개']]:[]).map(([k,t])=>`<button data-ct="${k}" aria-pressed="${S.ct===k}"${k==='sel'||k==='erase'?' style="grid-column:1/-1"':''}${k==='erase'?' class="er" title="끌어서 그은 자리를 흔들리는 공간에서 빼요"':''}>${t}</button>`).join('')}</div>
- ${S.ct==='brush'||S.ct==='pen'||S.ct==='erase'?`<div class="lb">굵기</div><div class="seg c3" role="group" aria-label="굵기">${[['S','가늘게'],['M','보통'],['L','굵게']].map(([k,t])=>`<button data-cw="${k}" aria-pressed="${S.cw===k}" title="${CW[k]}mm">${t}</button>`).join('')}</div>`:''}
+ ${S.ct==='brush'||S.ct==='pen'||S.ct==='erase'?`<div class="lb">굵기</div><div class="seg c3" role="group" aria-label="굵기">${[['S','가늘게'],['M','보통'],['L','굵게']].map(([k,t])=>`<button data-cw="${k}" aria-pressed="${S.cw===k}" title="${CW[k]}mm · [ 키로 가늘게, ] 키로 굵게">${t}</button>`).join('')}</div>`:''}
  <div class="tip">${CT_TIP[S.ct]||''}</div>
  ${has&&has.t==='rect'?`<div class="lb">모서리 라운드</div><div class="g2" style="align-items:center"><input type="number" id="cr_r" min="0.5" max="50" step="0.5" value="${has.r!=null?has.r:SET.rectR}" style="height:28px;width:100%;padding:0 6px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:12px"><span class="hint" style="margin:0">mm (0.5 이상)</span></div>`:''}
  <div class="lb">그림 기준 정렬${has?'':' (칼선을 고르세요)'}</div><div class="g2"><button class="btn sm ghost" data-al="c" ${dis}>가운데</button><button class="btn sm ghost" data-al="cx" ${dis}>가로 가운데</button></div><div class="g2"><button class="btn sm ghost" data-al="t" ${dis}>위</button><button class="btn sm ghost" data-al="b" ${dis}>아래</button><button class="btn sm ghost" data-al="l" ${dis}>왼쪽</button><button class="btn sm ghost" data-al="r" ${dis}>오른쪽</button></div>
