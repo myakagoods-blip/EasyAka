@@ -3093,9 +3093,14 @@ function drawPreview(img){
  const board=$('#board'),v=buildViews(img);
  const fit=Math.min((board.clientWidth-96)/v.dw,(board.clientHeight-120)/v.dh),s=fit*S.zoom,fw=v.dw*s,fh=v.dh*s;
  board.innerHTML=`<div class="frame ${S.mode==='left'?'ckd':'ck'}" style="width:${fw}px;height:${fh}px;margin:${Math.max(40,(board.clientHeight-fh)/2-16)}px auto 80px"></div>`;
- const fr=board.firstChild,cv=S.mode==='left'?leftNoRed(v,S.semiRed?'leftR':'left'):v[S.mode];fr.appendChild(cv);if(s>=1)fr.classList.add('px');
+ const fr=board.firstChild,cv=S.mode==='left'?leftNoRed(v,S.semiRed?'leftR':'left'):v[S.mode];if(s>=1)fr.classList.add('px');
+ /* 붓·통으로 칠한 곳(흰색)이 붓 모양대로 튀어 보이지 않게 (플슈님 12/31 "붓 자국이 너무 선명해서 그 부분에만 화이트가 인쇄되는 것처럼 보인다"). 예전엔 칠한 곳이 맨 위에 새하얗게 덮여 선·그림이 지워진 듯 보였음.
+    - 화이트 보기: 칠한 흰색을 원본 비침(35%)보다 밑에 → 다른 화이트와 똑같이 보이고, 원래 화이트가 있던 곳은 칠해도 그대로, 빈 곳·옅은 곳만 하얗게 채워짐
+    - 원본 보기: 칠한 흰색을 그림 밑에 → 완성품처럼 그림이 위에 보이고, 비어 있던 곳만 하얗게
+    화이트 계산(작업파일)은 그대로 */
+ if(!v.pcv){v.pcv=mkCanvas(v.dw,v.dh);v.pcv.className='pcv'}if(S.mode==='left'){fr.appendChild(cv);fr.appendChild(v.pcv)}else{fr.appendChild(v.pcv);fr.appendChild(cv)}
  /* 남은 배경: 흰 곳 밑으로 원본이 옅게 비침(플슈님 12/2) */if(S.mode==='left'){if(!v.gh){v.gh=mkCanvas(v.dw,v.dh);v.gh.getContext('2d').drawImage(v.transp,0,0);v.gh.className='ghc'}v.gh.style.opacity=S.ghostOff?0:(S.ghost??35)/100;fr.appendChild(v.gh)}
- if(!v.pcv){v.pcv=mkCanvas(v.dw,v.dh);v.pcv.className='pcv'}fr.appendChild(v.pcv);paintRedraw(img);holeTint(img);
+ paintRedraw(img);holeTint(img);
  fr.ondragstart=e=>e.preventDefault();fr.onselectstart=e=>{if(S.tool!=='none')e.preventDefault()};
  if(S.tool!=='none')setupPaint(img,fr,s);
  board.oncontextmenu=e=>e.preventDefault();
