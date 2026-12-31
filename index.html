@@ -1117,6 +1117,10 @@ body>.busy{position:fixed;z-index:60}
 .wqfull{margin-top:-2px}
 .wqh{margin:-2px 0 0;font-size:12px;line-height:17px;color:var(--t3)}
 .wqh b{color:var(--t1)}
+
+/* 붓 크기 점 단추 (v3.18): 6단계, 점 크기 = 붓 크기 느낌 */
+.seg.bsz button{min-width:26px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center}
+.bsd{display:inline-block;border-radius:50%;background:currentColor;flex:none}
 </style>
 </head>
 <body>
@@ -1346,6 +1350,9 @@ function removeParticles(img,only){
 function undoParticles(img){const ch=img.undo.pop();if(!ch)return;const A=img.data.data;for(let k=0;k<ch.length;k+=2)A[ch[k]]=ch[k+1];commitPixels(img);if(img.partOn)findParticles(img);toast('되돌렸어요')}
 /* 입자 고르기 (12/28 플슈님): '보기' 도구에서 주황 원을 누르면 하나씩 고르고(빨강), 그림 위에서 끌면 네모 안의 입자를 한꺼번에 고름.
    Shift·Ctrl(⌘)을 누른 채 끌면 지금 고른 것에 더함. 원을 다시 누르면 빠짐. Delete 키 = 고른 입자 지우기, Esc = 고르기 풀기 */
+/* (12/31 플슈님 "입자 찾기를 할 때 화이트는 간섭이 없게 — 자꾸 화이트가 눌린다") 찾은 입자가 있는 동안(보기 도구)은 입자 고르기만:
+   큰 그림의 뚫린 곳 동그라미·채우기/비우기는 쉼(오른쪽 작은 그림·[모두 채우기]로는 됨). [입자 표시 끄기]로 끝내면 다시 됨 */
+function partBusy(img){return !!(img&&img.parts&&img.parts.list&&img.parts.list.length&&S.tool==='none')}
 function partHit(img,x,y,u){let best=null,bd=1e9;for(const p of img.parts.list){const [a,b,c,d]=p.box,cx=(a+c+1)/2,cy=(b+d+1)/2,r=Math.max(9*u,(c-a+4)/1.4)+3*u,dd=Math.hypot(x-cx,y-cy);if(dd<=r&&dd/r<bd){bd=dd/r;best=p}}return best}
 function partRefresh(img){const b=$('#board'),sc=()=>b?[b,...b.querySelectorAll('.cmps')]:[],keep=sc().map(e=>[e.scrollLeft,e.scrollTop]);drawPreview(img);sc().forEach((e,i)=>{if(keep[i]){e.scrollLeft=keep[i][0];e.scrollTop=keep[i][1]}});const d=$('#det');if(d){const sc=d.scrollTop;d.innerHTML=detailHTML(img);drawHoleThumbs(img);d.scrollTop=sc}}
 function setupPartPick(img,fr,s){const P=img.parts;if(!P.sel)P.sel=new Set();fr.style.cursor='crosshair';const u=1/s,v=img.view;
@@ -2980,7 +2987,7 @@ function r2(){
     연결한 그림(뒷면·파츠·앞판·받침대 인쇄·룸 판 포함)만 확인하면 넘어가고, 연결 안 한 그림은 아래에 따로 — 예전과 같음 */
  const U=usedImgs(),W=S.images.filter(i=>U.has(i.id)),F=S.images.filter(i=>!U.has(i.id));
  const img=getImg(S.selImg)||W[0]||S.images[0];if(img)S.selImg=img.id;const free=!!img&&!U.has(img.id);
- if(img&&!img._seen){img._seen=1;/* (12/31) 화이트 확인이 필요한 도안은 PC에서 [원본 · 화이트 비교]로 시작 — 직접 고른 보기가 있으면 그것으로 */S.mode=whiteNeed(img)?(S.modePick==='left'||S.modePick==='cmp'?S.modePick:innerWidth>860?'cmp':'left'):'transp';S.ghostOff=false}
+ if(img&&!img._seen){img._seen=1;/* (12/31) 화이트 확인이 필요한 도안은 PC에서 [원본 · 화이트 비교]로 시작 — 직접 고른 보기가 있으면 그것으로 */S.mode=whiteNeed(img)?(S.modePick==='left'||S.modePick==='cmp'?S.modePick:innerWidth>860?'cmp':'left'):'transp';S.ghostOff=true/* (12/31 플슈님) 화이트 작업은 '원본 그림 끔'(화이트만 보임)이 기본 */}
  const T=wTodo(),need=W.filter(whiteNeed),nd=need.length-T.length,flt=S.f3w==='todo'?'todo':'all',LW=flt==='todo'?T:W;
  const left=`<aside class="pane l"><div class="pt">연결한 도안 <span class="c">${W.length}</span><span class="sp"></span></div>${W.length?`<div class="p2top"><div class="p2f" role="group" aria-label="도안 거르기"><button data-f3w="all" aria-pressed="${flt==='all'}">전체 ${W.length}</button><button data-f3w="todo" aria-pressed="${flt==='todo'}">확인 필요 ${T.length}</button></div></div>`:''}
   <div class="scrollY"><div class="list">${LW.map(i=>imgItem(i,i.id===S.selImg)).join('')||(W.length?'<p class="hint" style="margin:10px 12px">화이트 확인이 남은 도안이 없어요</p>':'<p class="hint" style="margin:10px 12px">연결한 도안이 없어요. 2단계에서 도안을 상품에 연결해 주세요.</p>')}${F.length&&flt==='all'?`<div class="grp">연결 안 한 도안 ${F.length} · 화이트 확인 안 해도 돼요</div><div class="used3">${F.map(i=>imgItem(i,i.id===S.selImg,false,true)).join('')}</div>`:''}</div></div></aside>`;
@@ -2990,7 +2997,7 @@ function r2(){
   <div class="seg vseg" role="group" aria-label="보기"><button data-mode="cmp" aria-pressed="${S.mode==='cmp'}" title="원본과 화이트를 나란히 봐요 — 화이트 쪽은 어두운 바탕이라 옅은(반투명) 화이트가 회색으로 보여요">원본 · 화이트 비교</button><button data-mode="transp" aria-pressed="${S.mode==='transp'}" aria-keyshortcuts="Control+Q" title="원본 보기 · ${qKey()}를 누를 때마다 화이트 보기와 번갈아 바뀌어요">원본</button><button data-mode="left" aria-pressed="${S.mode==='left'}" aria-keyshortcuts="Control+Q" title="화이트 보기 · ${qKey()}를 누를 때마다 원본과 번갈아 바뀌어요">화이트 보기</button></div></div>
   <div class="board" id="board"></div>
   <div class="sbar bot"><span class="sbl">화이트 채우기</span><div class="seg" role="group" aria-label="채우기 도구"><button data-tool="none" aria-pressed="${S.tool==='none'}">보기</button><button data-tool="brush" aria-pressed="${S.tool==='brush'}" title="드래그해서 칠하기">붓</button><button data-tool="bucket" aria-pressed="${S.tool==='bucket'}" title="빈틈을 눌러 채우기 · 드래그해서 상자 안의 빈 곳을 한 번에 채우기">통</button><button data-tool="erase" aria-pressed="${S.tool==='erase'}" title="칠한 곳 지우기">지우개</button></div>
-  ${S.tool==='brush'||S.tool==='erase'?`<div class="seg" role="group" aria-label="붓 크기">${[['S','작게'],['M','보통'],['L','크게']].map(([k,t])=>`<button data-bs="${k}" aria-pressed="${S.bsize===k}" title="붓 크기 ${t} · [ 키로 작게, ] 키로 크게">${t}</button>`).join('')}</div>`:''}
+  ${S.tool==='brush'||S.tool==='erase'?`<div class="seg bsz" role="group" aria-label="붓 크기">${BSO.map((k,i)=>`<button data-bs="${k}" aria-pressed="${S.bsize===k}" aria-label="붓 크기 ${BSN[k]}" title="붓 크기 ${BSN[k]} · [ 키로 작게, ] 키로 크게"><i class="bsd" style="width:${[3,5,7,10,13,16][i]}px;height:${[3,5,7,10,13,16][i]}px"></i></button>`).join('')}</div>`:''}
   <button class="ib-btn" id="pundo2" title="채우기 되돌리기 (Ctrl+Z)" aria-label="채우기 되돌리기" ${img.pundo&&img.pundo.length?'':'disabled'}>${ic('undo')}</button><span class="sp"></span>
   <button class="ib-btn" data-z="-" aria-label="축소">${ic('minus')}</button><span class="zv tn">${Math.round(S.zoom*100)}%</span><button class="ib-btn" data-z="+" aria-label="확대">${ic('plus')}</button><button class="btn sm zfit" data-z="0" aria-label="화면에 맞춤">${ic('fit')}화면 맞춤</button></div></section>`
   :`<section class="stage st3"><div class="drop"><div><strong>화이트를 확인할 도안이 없어요</strong>2단계(도안 올리기 · 연결)에서 도안을 올리고 상품에 연결해 주세요</div></div></section>`;
@@ -3039,6 +3046,7 @@ function holeHover(i,keep){const img=getImg(S.selImg),fr=document.querySelector(
 document.addEventListener('pointerover',e=>{if(S.step!==3||!e.target.closest)return;const th=e.target.closest('.hth[data-hole]');if(th){const i=+th.dataset.hole;if(S.hovHole!==i)holeHover(i)}else if(S.hovHole!=null&&!e.target.closest('#board .frame'))holeHover(null)});
 /* 큰 그림 위: 뚫린 곳(동그라미 안)에 마우스를 올리면 그 곳을 짚어 주고, 누르면 채우기·비우기(플슈님 12/15) */
 document.addEventListener('pointermove',e=>{if(S.step!==3||S.tool!=='none'||!e.target.closest)return;const fr=e.target.closest('#board .frame');if(!fr)return;const img=getImg(S.selImg),v=img&&img.view;if(!v||!v.holes||!v.holes.length)return;
+ if(partBusy(img)){if(S.hovHole!=null)holeHover(null);return}/* 입자 고르는 중 — 뚫린 곳 동그라미 안 띄움(v3.18) */
  const r=fr.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*v.dw,py=(e.clientY-r.top)/r.height*v.dh,u=v.dw/Math.max(1,r.width);let best=null,bd=1e9;
  v.holes.forEach((q,i)=>{if(!q._c){let x0=1e9,y0=1e9,x1=-1,y1=-1;for(const k of q.cells){const cx=k%v.dw,cy=(k/v.dw)|0;if(cx<x0)x0=cx;if(cx>x1)x1=cx;if(cy<y0)y0=cy;if(cy>y1)y1=cy}q._c=[(x0+x1+1)/2,(y0+y1+1)/2,Math.hypot(x1-x0+1,y1-y0+1)/2]}
   const d=Math.hypot(px-q._c[0],py-q._c[1]),rr=Math.max(20*u,q._c[2]+10*u);if(d<=rr&&d/rr<bd){bd=d/rr;best=i}});
@@ -3071,8 +3079,8 @@ function wquickHTML(img,semi){const wm=img.wm||(wImgOf(null,img)?'i':'v'),wg=img
  </div>`}
 function partQuickHTML(img){const P=img.parts,pk=P&&P.sel?P.sel.size:0,many=P&&P.list.length;
  return `<div class="wqr"><span class="wql">입자</span><div class="wqc"><button class="btn sm" id="pfind" title="배경에 떨어진 작은 조각을 찾아 주황 원으로 표시해요">입자 찾기</button>${!many&&img.undo.length?`<button class="btn sm ghost" id="pundo">${ic('undo')}되돌리기</button>`:''}</div></div>
-  ${many?`<div class="wqc wqfull"><button class="btn sm pri" id="pdelsel" ${pk?'':'disabled'}>고른 ${pk}개 지우기</button><button class="btn sm" id="pdel">모두 ${P.list.length}개 지우기</button><button class="btn sm ghost" id="psel">${pk&&pk===P.list.length?'고르기 풀기':'모두 고르기'}</button>${img.undo.length?`<button class="btn sm ghost" id="pundo">${ic('undo')}되돌리기</button>`:''}</div>`:''}
-  ${P?`<p class="wqh">${many?`떨어진 작은 조각 <b>${P.list.length}개</b>를 주황 원으로 표시했어요. 원을 누르면 하나씩, 끌면 네모 안이 한꺼번에 골라져요(Shift·Ctrl = 더 고르기, Delete = 지우기).${S.tool!=='none'?` <b style="color:var(--warn)">지금은 칠하기 도구라 고를 수 없어요 — 아래 도구 막대에서 [보기]를 눌러 주세요.</b>`:''}`:'떨어진 작은 조각이 없어요.'}</p>`:''}`}
+  ${many?`<div class="wqc wqfull"><button class="btn sm pri" id="pdelsel" ${pk?'':'disabled'}>고른 ${pk}개 지우기</button><button class="btn sm" id="pdel">모두 ${P.list.length}개 지우기</button><button class="btn sm ghost" id="psel">${pk&&pk===P.list.length?'고르기 풀기':'모두 고르기'}</button>${img.undo.length?`<button class="btn sm ghost" id="pundo">${ic('undo')}되돌리기</button>`:''}<button class="btn sm ghost" id="poff" title="주황 원을 지우고 입자 고르기를 끝내요 — 큰 그림에서 뚫린 곳 누르기가 다시 돼요">입자 표시 끄기</button></div>`:''}
+  ${P?`<p class="wqh">${many?`떨어진 작은 조각 <b>${P.list.length}개</b>를 주황 원으로 표시했어요. 원을 누르면 하나씩, 끌면 네모 안이 한꺼번에 골라져요(Shift·Ctrl = 더 고르기, Delete = 지우기). 고르는 동안엔 큰 그림의 뚫린 곳(화이트)이 눌리지 않아요.${S.tool!=='none'?` <b style="color:var(--warn)">지금은 칠하기 도구라 고를 수 없어요 — 아래 도구 막대에서 [보기]를 눌러 주세요.</b>`:''}`:'떨어진 작은 조각이 없어요.'}</p>`:''}`}
 function wmHelpHTML(img,semi){const wm=img.wm||(wImgOf(null,img)?'i':'v');
  return `<p class="hint sm" style="margin:8px 0 0">화이트 방식 ${wm==='i'?'<b>반투명</b>: 연기·빛 번짐처럼 옅은 곳은 화이트도 그만큼 옅게 들어가 살짝 비쳐요.':'<b>불투명</b>: 그림 모양대로 화이트를 꽉 채워 색이 또렷해요. 아주 옅은 곳(절반보다 옅은 곳)에는 화이트가 들어가지 않아요.'}</p>
   ${wm==='i'&&semi?`<p class="hint sm" style="margin:2px 0 0"><b>옅은 곳 화이트 진하기</b>: 그라데이션(옅은 곳)만 바뀌고, 진한 곳은 그대로예요. 100% = 그림 투명도 그대로 · 낮추면 더 비치고, 높이면 더 하얗게 · 0%면 옅은 곳엔 화이트가 없어요.</p>`:''}`}
@@ -3092,8 +3100,8 @@ function detailHTML(img){
   <dl class="mmkv"><dt>캔버스 전체</dt><dd class="tn" title="${img.w} × ${img.h} px">${f1(mm(img.w))} × ${f1(mm(img.h))} mm</dd><dt>저장 해상도</dt><dd>${m.dpi?m.dpi+' dpi':'저장 안 됨'}</dd><dt>투명 영역</dt><dd class="tn">${f1(img.st.tr*100)}%</dd></dl></div>
 `,issBody=al.length?al.map(([k,t,d])=>`<div class="iss ${k}">${ic(k==='e'?'err':'alert')}<div><b>${t}</b>${d}</div></div>`).join(''):`<div class="iss ok">${ic('ok')}<div><b>출력 가능</b>배경이 깔끔하게 지워져 있어요.</div></div>`,
   pk=P&&P.sel?P.sel.size:0,partH=` <div class="tcard"><div class="tt">${ic('eraser')}입자 정리</div><p class="hint">${P?(P.list.length?`떨어진 작은 조각 <b>${P.list.length}개</b>를 주황 원으로 표시했어요. 작품의 일부가 아닌지 확인하고 지우세요.`:'떨어진 작은 조각이 없어요.'):'배경에 떨어진 작은 조각을 찾아 지워요.'}</p>
-  ${P&&P.list.length?`<p class="hint sm" style="margin-top:-2px">지울 것만 고를 수 있어요: 그림 위 <b>원을 누르면</b> 하나씩 골라지고(빨강, 다시 누르면 빠짐), 그림 위에서 <b>끌면</b> 네모 안의 조각이 한꺼번에 골라져요. Shift·Ctrl을 누른 채 끌면 더 골라요. 고른 뒤 Delete 키로도 지워요.${S.tool!=='none'?` <b style="color:var(--warn)">지금은 칠하기 도구라 고를 수 없어요 — 아래 도구 막대에서 [보기]를 눌러 주세요.</b>`:''}</p>`:''}
-  <div class="row"><button class="btn sm" id="pfind">입자 찾기</button>${P&&P.list.length?`<button class="btn sm pri" id="pdelsel" ${pk?'':'disabled'}>고른 ${pk}개 지우기</button><button class="btn sm" id="pdel">모두 ${P.list.length}개 지우기</button><button class="btn sm ghost" id="psel">${pk&&pk===P.list.length?'고르기 풀기':'모두 고르기'}</button>`:''}${img.undo.length?`<button class="btn sm ghost" id="pundo">${ic('undo')}되돌리기</button>`:''}</div></div>
+  ${P&&P.list.length?`<p class="hint sm" style="margin-top:-2px">지울 것만 고를 수 있어요: 그림 위 <b>원을 누르면</b> 하나씩 골라지고(빨강, 다시 누르면 빠짐), 그림 위에서 <b>끌면</b> 네모 안의 조각이 한꺼번에 골라져요. Shift·Ctrl을 누른 채 끌면 더 골라요. 고른 뒤 Delete 키로도 지워요. 고르는 동안엔 큰 그림의 뚫린 곳(화이트)이 눌리지 않아요 — 다 했으면 [입자 표시 끄기].${S.tool!=='none'?` <b style="color:var(--warn)">지금은 칠하기 도구라 고를 수 없어요 — 아래 도구 막대에서 [보기]를 눌러 주세요.</b>`:''}</p>`:''}
+  <div class="row"><button class="btn sm" id="pfind">입자 찾기</button>${P&&P.list.length?`<button class="btn sm pri" id="pdelsel" ${pk?'':'disabled'}>고른 ${pk}개 지우기</button><button class="btn sm" id="pdel">모두 ${P.list.length}개 지우기</button><button class="btn sm ghost" id="psel">${pk&&pk===P.list.length?'고르기 풀기':'모두 고르기'}</button>`:''}${img.undo.length?`<button class="btn sm ghost" id="pundo">${ic('undo')}되돌리기</button>`:''}${P&&P.list.length?`<button class="btn sm ghost" id="poff" title="주황 원을 지우고 입자 고르기를 끝내요 — 큰 그림에서 뚫린 곳 누르기가 다시 돼요">입자 표시 끄기</button>`:''}</div></div>
 `,brH=` <div class="tcard"><div class="tt">${ic('brush')}붓으로 화이트 채우기</div><p class="hint">그림 안쪽 빈틈은 아래 도구 막대의 <b>통</b>(한 번에) 또는 <b>붓</b>(칠하기)으로 채워요. 채운 곳엔 화이트만 들어가고 그림 색은 그대로예요.</p>
   ${(img.paint&&img.paint.some(x=>x))?`<div class="row"><span class="hint" style="margin:0"><i class="sw" style="background:#fff;box-shadow:inset 0 0 0 1px #9aa0a6;margin-right:6px"></i>채운 곳 있음</span><button class="btn sm ghost" id="pclear">모두 지우기</button></div>`:''}
   <p class="hint sm">오른쪽 버튼 끌기 = 화면 옮기기 · 휠 = 확대·축소 · Ctrl+Z = 되돌리기</p></div>
@@ -3113,6 +3121,8 @@ function holeTint(img){const v=img.view;if(!v||!v.holes||!v.holes.length)return;
  for(const q of v.holes)for(const k of q.cells){const o=k*4;if(pm[k]){D[o]=D[o+1]=D[o+2]=255;D[o+3]=255}else if(nr)D[o+3]=0;else{D[o]=235;D[o+1]=40;D[o+2]=40;D[o+3]=255}}x.putImageData(id,0,0)}}
 function paintCommit(img){img.pver=(img.pver||0)+1;holeTint(img);S.links.forEach(l=>{if(l.imageId===img.id){l._A=null;l._B=null}});const d=$('#det');if(d){const sc=d.scrollTop;d.innerHTML=detailHTML(img);drawHoleThumbs(img);d.scrollTop=sc}const u=$('#pundo2');if(u)u.disabled=!img.pundo.length}
 function pushUndo(img){img.pundo.push(img.paint.slice());if(img.pundo.length>20)img.pundo.shift()}
+/* 붓 크기 (12/31 플슈님 "작은 크기와 큰 크기를 더해 세밀하고 다양하게"): 화면 칸(화이트 판 한 칸) 반지름. 예전 작게(2)·보통(5)·크게(12)는 그대로 */
+const BSZ={XS:1,S:2,M:5,L:12,XL:20,XXL:32},BSO=['XS','S','M','L','XL','XXL'],BSN={XS:'아주 작게',S:'작게',M:'보통',L:'크게',XL:'아주 크게',XXL:'가장 크게'};
 function setupPaint(img,fr,s){const v=img.view,{dw,dh}=v;fr.style.cursor=S.tool==='bucket'?'cell':'none';
  const at=ev=>{const r=fr.getBoundingClientRect();return [Math.floor((ev.clientX-r.left)/s),Math.floor((ev.clientY-r.top)/s)]};
  if(S.tool==='bucket'){fr.onclick=ev=>{if(ev.button!==0)return;const [x,y]=at(ev);if(x<0||y<0||x>=dw||y>=dh)return;const k0=y*dw+x;
@@ -3142,7 +3152,7 @@ function setupPaint(img,fr,s){const v=img.view,{dw,dh}=v;fr.style.cursor=S.tool=
    if(!hit.length){toast('상자 안에 채울 빈 곳(빨간 곳)이 없어요');return}
    pushUndo(img);for(const q of hit)for(const k of q.cells){img.paint[k]=1;const cx=k%dw;for(const j of [cx>0?k-1:-1,cx<dw-1?k+1:-1,k-dw,k+dw])if(j>=0&&j<dw*dh&&!v.solid[j]&&v.inside[j])img.paint[j]=1}
    paintRedraw(img);paintCommit(img);toast(`상자 안의 빈 곳 ${hit.length}개를 채웠어요 (되돌리기: Ctrl+Z)`)};return}
- const R={S:2,M:5,L:12}[S.bsize]||5,val=S.tool==='erase'?0:1;let on=false,last=null,changed=false;
+ const R=BSZ[S.bsize]||5,val=S.tool==='erase'?0:1;let on=false,last=null,changed=false;
  const dab=(x,y)=>{for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){if(i*i+j*j>R*R)continue;const X=x+i,Y=y+j;if(X<0||Y<0||X>=dw||Y>=dh)continue;const k=Y*dw+X;if(val&&!(v.paintOK||v.inside)[k])continue;/* (12/30) 거의 불투명한 칸(solid)도 칠함 — 칸 안의 1픽셀 실금·반투명 점이 화이트에서 빠지지 않게 */if(img.paint[k]!==val){img.paint[k]=val;changed=true}}};
  const line=(a,b)=>{const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/Math.max(1,R/2)));for(let t=0;t<=n;t++)dab(Math.round(a[0]+(b[0]-a[0])*t/n),Math.round(a[1]+(b[1]-a[1])*t/n))};
  const cur=document.createElement('div');cur.className='bcur'+(val?'':' er');const dia=Math.max(4,(2*R+1)*s);cur.style.width=cur.style.height=dia+'px';fr.appendChild(cur);
@@ -3221,13 +3231,14 @@ view.addEventListener('click',e=>{
  if(id==='pdelsel'){if(img.parts&&img.parts.sel&&img.parts.sel.size){removeParticles(img,img.parts.sel);render()}}
  if(id==='psel'){const P=img.parts;if(P){if(!P.sel)P.sel=new Set();if(P.sel.size&&P.sel.size===P.list.length)P.sel.clear();else P.list.forEach(p=>P.sel.add(p.i));partRefresh(img)}}
  if(id==='pundo'){undoParticles(img);render()}
+ if(id==='poff'){img.parts=null;img.partOn=false;render();toast('입자 표시를 껐어요 — 큰 그림에서 뚫린 곳을 다시 누를 수 있어요')}
  if(id==='pundo2'){const pr=img.pundo.pop();if(pr){img.paint=pr;paintRedraw(img);paintCommit(img)}}
  if(id==='pclear'){pushUndo(img);img.paint.fill(0);paintRedraw(img);paintCommit(img)}
 });
 view.addEventListener('click',e=>{if(S.step!==3)return;const img=getImg(S.selImg);if(!img||!img.view)return;
- const th=e.target.closest('[data-hole]');if(th){const q=img.view.holes[+th.dataset.hole];if(q){pushUndo(img);holeSet(img,q,!holeFilled(img,q));paintRedraw(img);paintCommit(img);if(S.hovHole!=null)holeHover(S.hovHole,true)}return}
+ const th=e.target.closest('[data-hole]');if(th&&th.classList.contains('hhc')&&partBusy(img))return;/* 입자 고르는 중엔 큰 그림의 뚫린 곳 누르기 쉼(v3.18) */if(th){const q=img.view.holes[+th.dataset.hole];if(q){pushUndo(img);holeSet(img,q,!holeFilled(img,q));paintRedraw(img);paintCommit(img);if(S.hovHole!=null)holeHover(S.hovHole,true)}return}
  const b=e.target.closest('#hfill,#hclear,#wsee');if(!b)return;
- if(b.id==='wsee'){S.mode='left';S.ghostOff=false;render();return}
+ if(b.id==='wsee'){S.mode='left';render();return}/* (v3.18) 원본 그림 켬·끔은 그대로 */
  pushUndo(img);for(const q of img.view.holes)holeSet(img,q,b.id==='hfill');paintRedraw(img);paintCommit(img);toast(b.id==='hfill'?'뚫린 곳을 모두 채웠어요':'모두 비웠어요')});
 view.addEventListener('change',e=>{if(S.step!==3||e.target.id!=='wok')return;const img=getImg(S.selImg);if(img){img.wok=e.target.checked;render()}});
 /* 화이트 방식(반투명·불투명)·옅은 곳 진하기 (플슈님 12/24): 고르면 이 그림의 모든 항목이 따라가고(4단계에서 따로 고른 값은 풀림), 화이트 보기에 바로 보임 */
@@ -3288,9 +3299,9 @@ window.addEventListener('blur',()=>{BKPOS.down=false});
 function bcurShow(){const fr=$('#board .frame'),cur=fr&&fr.querySelector('.bcur');if(!cur||BKPOS.x<0)return;const el=document.elementFromPoint(BKPOS.x,BKPOS.y);if(!el||!fr.contains(el))return;const r=fr.getBoundingClientRect();cur.style.display='block';cur.style.left=(BKPOS.x-r.left)+'px';cur.style.top=(BKPOS.y-r.top)+'px'}
 window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const dn=e.code==='BracketLeft'||e.key==='[',up=e.code==='BracketRight'||e.key===']';if(!dn&&!up)return;
  const tg=e.target;if(tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable))return;
- const ORD=['S','M','L'],nxt=c=>{const i=ORD.indexOf(c),j=(i<0?1:i)+(up?1:-1);return j<0||j>2?null:ORD[j]};
- if(S.step===3&&(S.tool==='brush'||S.tool==='erase')&&getImg(S.selImg)){e.preventDefault();if(BKPOS.down)return;const n=nxt(S.bsize);if(!n){if(!e.repeat)toast(up?'가장 큰 붓이에요':'가장 작은 붓이에요');return}S.bsize=n;render();bcurShow();return}
- if(S.step===4&&S.cdraw&&S.view==='2d'&&(S.ct==='brush'||S.ct==='pen'||S.ct==='erase')&&getLink(S.selLink)){e.preventDefault();if(BKPOS.down)return;const n=nxt(S.cw);if(!n){if(!e.repeat)toast(up?'가장 굵은 굵기예요':'가장 가는 굵기예요');return}S.cw=n;draw2D();return}
+ const nxt=(L,c)=>{const i=L.indexOf(c),j=(i<0?L.indexOf('M'):i)+(up?1:-1);return j<0||j>=L.length?null:L[j]};/* 3단계 화이트 붓은 6단계(v3.18), 4단계 칼선 굵기는 3단계 */
+ if(S.step===3&&(S.tool==='brush'||S.tool==='erase')&&getImg(S.selImg)){e.preventDefault();if(BKPOS.down)return;const n=nxt(BSO,S.bsize);if(!n){if(!e.repeat)toast(up?'가장 큰 붓이에요':'가장 작은 붓이에요');return}S.bsize=n;render();bcurShow();return}
+ if(S.step===4&&S.cdraw&&S.view==='2d'&&(S.ct==='brush'||S.ct==='pen'||S.ct==='erase')&&getLink(S.selLink)){e.preventDefault();if(BKPOS.down)return;const n=nxt(['S','M','L'],S.cw);if(!n){if(!e.repeat)toast(up?'가장 굵은 굵기예요':'가장 가는 굵기예요');return}S.cw=n;draw2D();return}
 });
 /* 입자 고르기 (12/28): Delete(또는 Backspace) = 고른 입자 지우기, Esc = 고르기 풀기 — 글 적는 칸에 있을 때는 그대로 */
 window.addEventListener('keydown',e=>{if(S.step!==3||e.ctrlKey||e.metaKey||e.altKey||!(e.key==='Delete'||e.key==='Backspace'||e.key==='Escape'))return;const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable))return;
