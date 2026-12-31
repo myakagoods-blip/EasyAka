@@ -1084,6 +1084,18 @@ body>.busy{position:fixed;z-index:60}
  .st3>.board.cmpm .cmpw{position:relative;inset:auto}
  .cmpw.v .cmpp{flex:none;height:44vh;min-height:240px}
 }
+
+/* 3단계 위 막대 한 줄로 (v3.15): 표시 단추 3개 + 보기 단추 3개가 1280 화면에서도 한 줄에 — 도안 이름 칸이 줄어들고 넘치면 … */
+@media(max-width:1350px){
+ .st3 .sbar.top .ghtg{padding:0 8px;font-size:12px;gap:4px}
+ .st3 .sbar.top .seg button{padding:0 9px;font-size:12.5px}
+}
+@media(min-width:1200px){
+ .st3 .sbar.top{flex-wrap:nowrap}
+ .st3 .sbar.top .sti{flex:1 1 auto;min-width:60px;max-width:none}
+ .st3 .sbar.top>.ghtg,.st3 .sbar.top>.seg{flex:none}
+ .st3 .sbar.top>.sp{flex:0 0 0}
+}
 </style>
 </head>
 <body>
@@ -2935,7 +2947,7 @@ view.addEventListener('click',e=>{
 document.addEventListener('input',e=>{if(S.step!==1||!e.target||e.target.id!=='psearch')return;S.q1=e.target.value;const bd=document.getElementById('p1body');if(bd){bd.innerHTML=r1Body();eqCards()}const q=(S.q1||'').trim();document.querySelectorAll('.g1nav [data-g1]').forEach(x=>x.setAttribute('aria-selected',String(!q&&x.dataset.g1===S.grp1)))});
 
 /* 원본 비침 슬라이더 */
-document.addEventListener('input',e=>{if(e.target&&e.target.id==='s_bpz'){const v=$('#bpzv');if(v)v.textContent=e.target.value+'%'}if(e.target&&e.target.id==='ghost'){S.ghost=+e.target.value;const g=$('#ghv');if(g)g.textContent=S.ghost+'%';S.ghostOff=false;const img=getImg(S.selImg);if(img&&img.view&&img.view.gh)img.view.gh.style.opacity=S.ghost/100;if(S.mode!=='left'){S.mode='left'}render()}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='s_bpz'){const v=$('#bpzv');if(v)v.textContent=e.target.value+'%'}if(e.target&&e.target.id==='ghost'){S.ghost=+e.target.value;const g=$('#ghv');if(g)g.textContent=S.ghost+'%';S.ghostOff=false;const img=getImg(S.selImg);if(img&&img.view&&img.view.gh)img.view.gh.style.opacity=S.ghost/100;if(S.mode!=='left'&&S.mode!=='cmp'){S.mode='left'}render()}});
 /* 2단계 — 파일 검사 */
 function imgState(img,lr){return img.st.whiteBg?'e':(img.st.filledBg||img.meta.type==='JPG'||img.st.inSemi>0.005||(lr===undefined?lowRes(img):lr))?'w':''}
 function imgItem(img,sel,drag,free){const [mw,mh]=maxMM(img),lr=lowRes(img);
@@ -2953,7 +2965,7 @@ function r2(){
   <div class="scrollY"><div class="list">${LW.map(i=>imgItem(i,i.id===S.selImg)).join('')||(W.length?'<p class="hint" style="margin:10px 12px">화이트 확인이 남은 도안이 없어요</p>':'<p class="hint" style="margin:10px 12px">연결한 도안이 없어요. 2단계에서 도안을 상품에 연결해 주세요.</p>')}${F.length&&flt==='all'?`<div class="grp">연결 안 한 도안 ${F.length} · 화이트 확인 안 해도 돼요</div><div class="used3">${F.map(i=>imgItem(i,i.id===S.selImg,false,true)).join('')}</div>`:''}</div></div></aside>`;
  const pl=img?[...new Set(S.links.filter(l=>l.imageId===img.id||l.backId===img.id||l.srcId===img.id).map(l=>getProd(l.productId)).filter(Boolean).map(plabel))]:[];
  const stage=img?`<section class="stage st3${S.mode==='left'?' wdark':''}"><div class="sbar top"><div class="sti"><b title="${esc(img.name)}">${esc(dname(img.name))}</b><small>${pl.length?esc(pl.join(' · ')):free?'연결 안 한 도안 · 화이트 확인 안 해도 돼요':'상품 안에 함께 들어가는 도안'}</small></div><span class="sp"></span>
-  ${S.mode==='left'||S.mode==='cmp'?`${S.mode==='left'?`<button class="ghtg" data-ghtg aria-pressed="${!S.ghostOff}" title="흰 부분 밑에 비치는 원본 그림을 켜고 꺼요">${ic('eye')}원본 그림 ${S.ghostOff?'끔':'켬'}</button>`:''}<button class="ghtg" data-semired aria-pressed="${!!S.semiRed}" title="반투명한 곳(덜 지워진 곳)을 빨갛게 표시해요">반투명 빨간 표시 ${S.semiRed?'켬':'끔'}</button><button class="ghtg" data-holered aria-pressed="${!S.holeRedOff}" title="화이트가 비어 있는 곳을 빨갛게 칠해 보여요. 끄면 밑의 그림이 보여요">빈 곳 빨간 표시 ${S.holeRedOff?'끔':'켬'}</button>`:''}
+  ${S.mode==='left'||S.mode==='cmp'?`<button class="ghtg" data-ghtg aria-pressed="${!S.ghostOff}" title="${S.mode==='cmp'?'화이트 미리보기 밑에 깔린 원본 그림을 켜고 꺼요':'흰 부분 밑에 비치는 원본 그림을 켜고 꺼요'}">${ic('eye')}원본 그림 ${S.ghostOff?'끔':'켬'}</button><button class="ghtg" data-semired aria-pressed="${!!S.semiRed}" title="반투명한 곳(덜 지워진 곳)을 빨갛게 표시해요">반투명 빨간 표시 ${S.semiRed?'켬':'끔'}</button><button class="ghtg" data-holered aria-pressed="${!S.holeRedOff}" title="화이트가 비어 있는 곳을 빨갛게 칠해 보여요. 끄면 밑의 그림이 보여요">빈 곳 빨간 표시 ${S.holeRedOff?'끔':'켬'}</button>`:''}
   <div class="seg vseg" role="group" aria-label="보기"><button data-mode="cmp" aria-pressed="${S.mode==='cmp'}" title="원본과 화이트를 나란히 봐요 — 화이트 쪽은 어두운 바탕이라 옅은(반투명) 화이트가 회색으로 보여요">원본 · 화이트 비교</button><button data-mode="transp" aria-pressed="${S.mode==='transp'}" aria-keyshortcuts="Control+Q" title="원본 보기 · ${qKey()}를 누를 때마다 화이트 보기와 번갈아 바뀌어요">원본</button><button data-mode="left" aria-pressed="${S.mode==='left'}" aria-keyshortcuts="Control+Q" title="화이트 보기 · ${qKey()}를 누를 때마다 원본과 번갈아 바뀌어요">화이트 보기</button></div></div>
   <div class="board" id="board"></div>
   <div class="sbar bot"><span class="sbl">화이트 채우기</span><div class="seg" role="group" aria-label="채우기 도구"><button data-tool="none" aria-pressed="${S.tool==='none'}">보기</button><button data-tool="brush" aria-pressed="${S.tool==='brush'}" title="드래그해서 칠하기">붓</button><button data-tool="bucket" aria-pressed="${S.tool==='bucket'}" title="빈틈을 눌러 채우기 · 드래그해서 상자 안의 빈 곳을 한 번에 채우기">통</button><button data-tool="erase" aria-pressed="${S.tool==='erase'}" title="칠한 곳 지우기">지우개</button></div>
@@ -3125,7 +3137,7 @@ function drawPreview(img){
     화이트 계산(작업파일)은 그대로 */
  if(!v.pcv){v.pcv=mkCanvas(v.dw,v.dh);v.pcv.className='pcv'}if(S.mode==='left'||cmp){fr.appendChild(cv);fr.appendChild(v.pcv)}else{fr.appendChild(v.pcv);fr.appendChild(cv)}
  if(cmp){if(!v.pcvO){v.pcvO=mkCanvas(v.dw,v.dh);v.pcvO.className='pcv'}frO.appendChild(v.pcvO);frO.appendChild(v.transp);frO.ondragstart=e=>e.preventDefault()}
- /* 남은 배경: 흰 곳 밑으로 원본이 옅게 비침(플슈님 12/2) */if(S.mode==='left'){if(!v.gh){v.gh=mkCanvas(v.dw,v.dh);v.gh.getContext('2d').drawImage(v.transp,0,0);v.gh.className='ghc'}v.gh.style.opacity=S.ghostOff?0:(S.ghost??35)/100;fr.appendChild(v.gh)}
+ /* 남은 배경: 흰 곳 밑으로 원본이 옅게 비침(플슈님 12/2) — 비교 보기의 화이트 미리보기에도(12/31 플슈님 "오른쪽 화이트에 그림이 깔렸으면, 껐다 켰다 할 수 있게") */if(S.mode==='left'||cmp){if(!v.gh){v.gh=mkCanvas(v.dw,v.dh);v.gh.getContext('2d').drawImage(v.transp,0,0);v.gh.className='ghc'}v.gh.style.opacity=S.ghostOff?0:(S.ghost??35)/100;fr.appendChild(v.gh)}
  paintRedraw(img);holeTint(img);
  fr.ondragstart=e=>e.preventDefault();fr.onselectstart=e=>{if(S.tool!=='none')e.preventDefault()};
  if(S.tool!=='none')setupPaint(img,fr,s);
@@ -3163,7 +3175,7 @@ view.addEventListener('click',e=>{
  if(e.target.closest('[data-wgo4]')){$('#next').click();return}
  const it=e.target.closest('[data-img]');if(it){S.selImg=+it.dataset.img;S.zoom=1;render();return}
  const md=e.target.closest('[data-mode]');if(md){S.mode=md.dataset.mode;S.modePick=S.mode;render();return}
- if(e.target.closest('[data-ghtg]')){S.ghostOff=!S.ghostOff;S.mode='left';render();return}
+ if(e.target.closest('[data-ghtg]')){S.ghostOff=!S.ghostOff;if(S.mode!=='cmp')S.mode='left';render();return}
  if(e.target.closest('[data-semired]')){S.semiRed=!S.semiRed;if(S.mode!=='cmp')S.mode='left';render();return}
  if(e.target.closest('[data-holered]')){S.holeRedOff=!S.holeRedOff;if(S.mode!=='cmp')S.mode='left';render();return}
  /* 검사 화면 접기 상태 기억 */const fsm=e.target.closest('details.fold>summary');if(fsm){const d=fsm.parentElement;(S.detOpen||(S.detOpen={}))[d.dataset.fold]=!d.open}
