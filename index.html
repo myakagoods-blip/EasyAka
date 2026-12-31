@@ -1102,6 +1102,21 @@ body>.busy{position:fixed;z-index:60}
 .ghtg .kcap{position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);font-size:10.5px;line-height:12px;font-weight:600;color:var(--t3);letter-spacing:.1px;white-space:nowrap;pointer-events:none}
 @media(max-width:1199px){.st3 .sbar.top .ghtg.kc{margin-bottom:12px}}
 @media(max-width:860px),(pointer:coarse){.ghtg .kcap{display:none}.st3 .sbar.top .ghtg.kc{margin-bottom:0}}
+
+/* 화이트 확인 칸 맨 위 '자주 쓰는 설정' (v3.17, 12/31 플슈님): 화이트 방식 · 옅은 곳 화이트 진하기 · 입자 찾기 */
+.wquick{margin:12px 16px 2px;padding:10px 12px;border-radius:10px;background:light-dark(#F5F6F8,#1D1F23);border:1px solid var(--line);display:grid;gap:9px}
+.wqr{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;column-gap:10px}
+.wql{font-size:12.5px;font-weight:700;color:var(--t1);line-height:16px;word-break:keep-all}
+.wqc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.wqc .seg{flex:none}.wquick .seg button{padding:0 11px}
+.wqs{display:grid;gap:2px}
+.wqsh{display:flex;align-items:center;gap:8px;min-height:30px}.wqsh .wql{flex:1}
+.wqsh #wgv{font-size:13.5px;min-width:40px;text-align:right}.wquick #wg0{padding:0 8px;height:28px}
+.wqs input[type=range]{width:100%;margin:2px 0 0}
+.wqa{font-size:11.5px;color:var(--t3)}
+.wqfull{margin-top:-2px}
+.wqh{margin:-2px 0 0;font-size:12px;line-height:17px;color:var(--t3)}
+.wqh b{color:var(--t1)}
 </style>
 </head>
 <body>
@@ -3042,14 +3057,25 @@ function whiteCardHTML(img){const v=buildViews(img),hs=v.holes,left=holesLeft(im
   <div class="hgrid">${hs.slice(0,MAXT).map((q,i)=>{const f=holeFilled(img,q);return `<button class="hth" data-hole="${i}" aria-pressed="${f}" title="${f?'눌러서 다시 비우기':'눌러서 화이트로 채우기'}"><canvas data-hc="${i}" width="112" height="112"></canvas><span>${f?'채움':'비어 있음'}</span></button>`}).join('')}</div>${hs.length>MAXT?`<p class="hint sm">작은 곳 ${hs.length-MAXT}군데는 "화이트 보기" 화면에서 확인해 주세요.</p>`:''}
   <div class="row" style="margin-top:8px"><button class="btn sm pri" id="hfill">모두 채우기</button><button class="btn sm ghost" id="hclear">모두 비우기</button><button class="btn sm ghost" id="wsee">큰 화면에서 보기</button></div>
   <p class="hint sm"><b>큰 그림에서도</b> 뚫린 곳에 마우스를 올리면 동그라미가 나타나요. <b>동그라미를 누르면</b> 바로 채워지고, 한 번 더 누르면 다시 비워요.</p><p class="hint sm">작은 그림에 <b>마우스를 올리면</b> 큰 그림에서 그 자리를 동그라미로 짚어 줘요. 손과 몸 사이처럼 <b>원래 뚫려 있어야 하는 곳</b>은 비워 두세요. 그림을 그리다 생긴 틈은 채우는 게 좋아요.</p>`:''}
- ${semi?`<div class="iss w" style="margin:8px 0 0">${ic('alert')}<div><b>반투명한 곳이 있어요</b>망사·연기·옅은 천처럼 반투명한 곳은 아래 '화이트 방식'에 따라 화이트가 옅게(반투명) 또는 꽉(불투명) 들어가요. 몇 곳만 또렷하게 하고 싶으면 "직접 손보기"의 붓으로 칠해 주세요.</div></div>`:''}
- ${wmHTML(img,semi)}
+ ${semi?`<div class="iss w" style="margin:8px 0 0">${ic('alert')}<div><b>반투명한 곳이 있어요</b>망사·연기·옅은 천처럼 반투명한 곳은 위 '화이트 방식'에 따라 화이트가 옅게(반투명) 또는 꽉(불투명) 들어가요. 몇 곳만 또렷하게 하고 싶으면 "직접 손보기"의 붓으로 칠해 주세요.</div></div>`:''}
+ ${wmHelpHTML(img,semi)}
  ${need?`<p class="hint sm" style="margin:10px 0 0">다 봤으면 아래 <b>[화이트 확인 완료]</b>를 눌러 주세요.</p>`:''}</div>`}
-/* 화이트 방식 고르기 (플슈님 12/24): 반투명 / 불투명 + 반투명일 때 옅은 곳 화이트 진하기 */
-function wmHTML(img,semi){const wm=img.wm||(wImgOf(null,img)?'i':'v'),wg=img.wg!=null?+img.wg:100;
- return `<div class="wmrow"><span class="wml">화이트 방식</span><div class="seg" role="group" aria-label="화이트 방식"><button data-wm="i" aria-pressed="${wm==='i'}">반투명</button><button data-wm="v" aria-pressed="${wm==='v'}">불투명</button></div>${img.wm?'':'<span class="hint sm" style="margin:0">자동</span>'}</div>
-  <p class="hint sm" style="margin:4px 0 0">${wm==='i'?'<b>반투명</b>: 연기·빛 번짐처럼 옅은 곳은 화이트도 그만큼 옅게 들어가 살짝 비쳐요.':'<b>불투명</b>: 그림 모양대로 화이트를 꽉 채워 색이 또렷해요. 아주 옅은 곳(절반보다 옅은 곳)에는 화이트가 들어가지 않아요.'}</p>
-  ${wm==='i'&&semi?`<div class="wgrow"><span>옅은 곳 화이트 진하기</span><input type="range" id="wg" min="0" max="300" step="10" value="${wg}" aria-label="옅은 곳 화이트 진하기"><b class="tn" id="wgv">${wg}%</b>${wg!==100?'<button class="btn sm ghost" id="wg0" title="100%로">처음대로</button>':''}</div><p class="hint sm" style="margin:2px 0 0">그라데이션(옅은 곳)만 바뀌고, 진한 곳은 그대로예요. 100% = 그림 투명도 그대로 · 낮추면 더 비치고, 높이면 더 하얗게 · 0%면 옅은 곳엔 화이트가 없어요.</p>`:''}`}
+/* 화이트 방식 고르기 (플슈님 12/24): 반투명 / 불투명 + 반투명일 때 옅은 곳 화이트 진하기
+   (12/31 플슈님 "자주 쓰는 '옅은 곳 화이트 진하기', '화이트 방식', '입자 찾기'를 잘 보이는 곳에 — 화이트 확인 박스 최상단")
+   → 오른쪽 '화이트 확인' 칸 맨 위(결과·크기 카드보다 위) '자주 쓰는 설정' 상자. 설명 글은 아래 반투명 안내 밑(wmHelpHTML). 입자 찾기는 직원 화면에서만 이 상자로(고객 화면은 '직접 손보기' 안 그대로) */
+function wquickHTML(img,semi){const wm=img.wm||(wImgOf(null,img)?'i':'v'),wg=img.wg!=null?+img.wg:100;
+ return `<div class="wquick">
+  <div class="wqr"><span class="wql">화이트 방식</span><div class="wqc"><div class="seg" role="group" aria-label="화이트 방식"><button data-wm="i" aria-pressed="${wm==='i'}" title="연기·빛 번짐처럼 옅은 곳은 화이트도 그만큼 옅게 들어가요">반투명</button><button data-wm="v" aria-pressed="${wm==='v'}" title="그림 모양대로 화이트를 꽉 채워요">불투명</button></div>${img.wm?'':'<span class="wqa" title="그림에 옅은 곳이 있으면 반투명, 없으면 불투명으로 골라 뒀어요">자동</span>'}</div></div>
+  ${wm==='i'&&semi?`<div class="wqs"><div class="wqsh"><span class="wql">옅은 곳 화이트 진하기</span><b class="tn" id="wgv">${wg}%</b>${wg!==100?'<button class="btn sm ghost" id="wg0" title="처음대로(100%)로 되돌려요">100%로</button>':''}</div><input type="range" id="wg" min="0" max="300" step="10" value="${wg}" aria-label="옅은 곳 화이트 진하기" title="100% = 그림 투명도 그대로 · 낮추면 더 비치고, 높이면 더 하얗게"></div>`:''}
+  ${S.staff?partQuickHTML(img):''}
+ </div>`}
+function partQuickHTML(img){const P=img.parts,pk=P&&P.sel?P.sel.size:0,many=P&&P.list.length;
+ return `<div class="wqr"><span class="wql">입자</span><div class="wqc"><button class="btn sm" id="pfind" title="배경에 떨어진 작은 조각을 찾아 주황 원으로 표시해요">입자 찾기</button>${!many&&img.undo.length?`<button class="btn sm ghost" id="pundo">${ic('undo')}되돌리기</button>`:''}</div></div>
+  ${many?`<div class="wqc wqfull"><button class="btn sm pri" id="pdelsel" ${pk?'':'disabled'}>고른 ${pk}개 지우기</button><button class="btn sm" id="pdel">모두 ${P.list.length}개 지우기</button><button class="btn sm ghost" id="psel">${pk&&pk===P.list.length?'고르기 풀기':'모두 고르기'}</button>${img.undo.length?`<button class="btn sm ghost" id="pundo">${ic('undo')}되돌리기</button>`:''}</div>`:''}
+  ${P?`<p class="wqh">${many?`떨어진 작은 조각 <b>${P.list.length}개</b>를 주황 원으로 표시했어요. 원을 누르면 하나씩, 끌면 네모 안이 한꺼번에 골라져요(Shift·Ctrl = 더 고르기, Delete = 지우기).${S.tool!=='none'?` <b style="color:var(--warn)">지금은 칠하기 도구라 고를 수 없어요 — 아래 도구 막대에서 [보기]를 눌러 주세요.</b>`:''}`:'떨어진 작은 조각이 없어요.'}</p>`:''}`}
+function wmHelpHTML(img,semi){const wm=img.wm||(wImgOf(null,img)?'i':'v');
+ return `<p class="hint sm" style="margin:8px 0 0">화이트 방식 ${wm==='i'?'<b>반투명</b>: 연기·빛 번짐처럼 옅은 곳은 화이트도 그만큼 옅게 들어가 살짝 비쳐요.':'<b>불투명</b>: 그림 모양대로 화이트를 꽉 채워 색이 또렷해요. 아주 옅은 곳(절반보다 옅은 곳)에는 화이트가 들어가지 않아요.'}</p>
+  ${wm==='i'&&semi?`<p class="hint sm" style="margin:2px 0 0"><b>옅은 곳 화이트 진하기</b>: 그라데이션(옅은 곳)만 바뀌고, 진한 곳은 그대로예요. 100% = 그림 투명도 그대로 · 낮추면 더 비치고, 높이면 더 하얗게 · 0%면 옅은 곳엔 화이트가 없어요.</p>`:''}`}
 function detailHTML(img){
  const m=img.meta,[mw,mh]=maxMM(img),bb=img.bb,P=img.parts,al=[],mm=px=>px/300*25.4,dO=S.detOpen||(S.detOpen={});
  if(img.st.whiteBg)al.push(['e','흰 배경이 꽉 찬 PNG','배경을 지우지 않아 칼선을 만들 수 없어요. 반려 대상이에요(의도한 경우 제외).']);
@@ -3075,8 +3101,9 @@ function detailHTML(img){
   <div class="ghr"><button class="ghtg" data-ghtg aria-pressed="${!S.ghostOff}">${ic('eye')}원본 그림 ${S.ghostOff?'끔':'켬'}</button><input type="range" id="ghost" min="0" max="80" step="5" value="${S.ghost??35}" ${S.ghostOff?'disabled':''} aria-label="원본 비침 진하기"><span class="tn" id="ghv">${S.ghost??35}%</span></div><p class="hint sm" style="margin-top:2px">"남은 배경" 화면에서 흰 부분 밑으로 원본 그림이 비쳐 보여요.</p></div>
 `,fileH=` ${fold('file','파일 정보',esc(m.type)+' · '+(img.size>1048576?f1(img.size/1048576)+' MB':Math.round(img.size/1024)+' KB'),`<dl class="kv"><dt>이름</dt><dd>${esc(img.name)}</dd><dt>색상 모드</dt><dd>${esc(m.mode||'?')}</dd><dt>컬러 프로필</dt><dd>${esc(m.icc||'없음')}</dd><dt>원본 픽셀</dt><dd class="tn">${img.w} × ${img.h} px</dd><dt>그림 부분</dt><dd class="tn">${bb.w} × ${bb.h} px</dd></dl>`)}`;
  /* 고객 화면: 결과 → 크기 → 화이트 확인만 먼저. 입자 정리·붓·범례는 '직접 손보기' 안에. 직원 모드는 모두 펼쳐 둠 */
- if(S.staff)return heroH+mmH+fold('iss','검사 자세히',al.length?`${al.length}건`:'이상 없음',issBody)+whiteCardHTML(img)+partH+brH+lgH+fileH;
- return heroH+mmH+whiteCardHTML(img)+fold('adv','직접 손보기 (선택)','작은 조각 지우기 · 붓',issBody+partH+brH+lgH)+fileH}
+ /* (v3.17, 12/31 플슈님) 자주 쓰는 화이트 방식·옅은 곳 화이트 진하기·입자 찾기(직원)를 칸 맨 위에 — 직원 화면의 '입자 정리' 칸은 맨 위 상자로 옮김 */
+ if(S.staff)return wquickHTML(img,img.st.inSemi>0.005)+heroH+mmH+fold('iss','검사 자세히',al.length?`${al.length}건`:'이상 없음',issBody)+whiteCardHTML(img)+brH+lgH+fileH;
+ return wquickHTML(img,img.st.inSemi>0.005)+heroH+mmH+whiteCardHTML(img)+fold('adv','직접 손보기 (선택)','작은 조각 지우기 · 붓',issBody+partH+brH+lgH)+fileH}
 function paintRedraw(img){const v=img.view,c=v.pcv.getContext('2d'),id=c.createImageData(v.dw,v.dh),D=id.data,pm=img.paint;const ok=v.paintOK||v.inside;
  for(let k=0;k<pm.length;k++)if(pm[k]&&(!ok||ok[k])){const o=k*4;D[o]=255;D[o+1]=255;D[o+2]=255;D[o+3]=255}
  c.putImageData(id,0,0);if(v.pcvO){const c2=v.pcvO.getContext('2d');c2.clearRect(0,0,v.dw,v.dh);c2.drawImage(v.pcv,0,0)}
